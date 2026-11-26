@@ -12,4 +12,4 @@ Si une clé a été publiée par erreur (commit, _issue_, journal, capture d'éc
 
 ## Surface exposée
 
-`studio ui` et `studio preview` lancent un serveur HTTP local, qui écoute par défaut sur `127.0.0.1` et qui lit et écrit les fichiers des projets. Ne les exposez pas sur un réseau.
+`studio ui` et `studio preview` (portés en phase P7) lancent un serveur HTTP local, qui écoute par défaut sur `127.0.0.1` et qui lit et écrit les fichiers des projets. Ne les exposez pas sur un réseau.

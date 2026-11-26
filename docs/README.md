@@ -1,16 +1,10 @@
-# Documentation du studio
+# Documentation
 
-| Document                           | Pour                                              |
-| ---------------------------------- | ------------------------------------------------- |
-| [guide.md](guide.md)               | faire une capsule, de l'idée au MP4               |
-| [ui.md](ui.md)                     | l'interface web (`studio ui`)                     |
-| [plans.md](plans.md)               | plans sans code : image, vidéo, titre, chiffre…   |
-| [vertical.md](vertical.md)         | vidéos verticales courtes (Shorts, Reels, TikTok) |
-| [scenes.md](scenes.md)             | écrire des scènes : API, règles, recettes         |
-| [architecture.md](architecture.md) | comprendre les composants et les choix techniques |
-| [performance.md](performance.md)   | rendre vite : GPU, workers, cache, mesures        |
-| [development.md](development.md)   | contribuer : standards, tests, extensions         |
-| [../AGENTS.md](../AGENTS.md)       | piloter le studio depuis un agent (`--json`)      |
-| [../CHANGELOG.md](../CHANGELOG.md) | historique des versions                           |
+| Document                               | Contenu                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| [migration-rust.md](migration-rust.md) | plan de migration : parité visée, architecture, phases P0 à P10, décisions |
+| [parity-backlog.md](parity-backlog.md) | registre de rattrapage de la version TypeScript et écarts acceptés         |
+| [development.md](development.md)       | organisation du code, outillage, suites de parité, règles de compatibilité |
+| [adr/](adr/)                           | décisions d'architecture, une par fichier                                  |
 
-Tenir cette documentation à jour fait partie de chaque changement : une option, une commande ou un réglage nouveau est documenté dans le même commit.
+Le guide d'écriture des capsules (`capsule.json`, plans sans code, vidéos verticales) reste celui de la version TypeScript tant que les scènes ne sont pas portées : le format de `capsule.json` est le même. Il sera repris ici avec les scènes en Rust (phase P3).

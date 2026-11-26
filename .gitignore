@@ -21,6 +21,10 @@ secrets/
 .npmrc.local
 .netrc
 
+# ── Rust ─────────────────────────────────────────────────────────────────────
+target/
+**/*.rs.bk
+
 # ── Node / TypeScript ────────────────────────────────────────────────────────
 node_modules/
 dist/
@@ -57,11 +61,9 @@ blob-report/
 .cache/
 
 # ── Projets vidéo ────────────────────────────────────────────────────────────
-# Seul le projet de référence est publié. Les autres projets de projects/ sont
-# personnels : ils restent sur la machine, hors du dépôt.
+# Le projet d'exemple publié sera choisi parmi les projets portés (voir
+# docs/migration-rust.md, D8). Les projets personnels restent hors du dépôt.
 projects/*
-!projects/tsconfig.json
-!projects/panoptique/
 
 # Dans tout projet (y compris panoptique) : cache, rendus et voix générées.
 .studio/

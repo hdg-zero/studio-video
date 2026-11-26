@@ -1,43 +1,36 @@
-# Contribuer au Studio vidéo
+# Contribuer au Studio vidéo (Rust)
 
-Merci de votre intérêt ! Rapports de bogues, idées, documentation et code sont les bienvenus.
+Rapports de bogues, idées, documentation et code sont les bienvenus.
 
 ## Signaler un bogue ou proposer une idée
 
-Ouvrez une _issue_ en précisant :
-
-- ce que vous avez lancé (commande complète, ou étape de l'interface) et ce que vous attendiez ;
-- la sortie de `studio doctor` (système, ffmpeg, Chromium, GPU, Python) ;
-- pour un problème de rendu, la planche contact (`studio stills <projet>`) ou une image extraite (`studio check <video> t`).
+Ouvrez une _issue_ en précisant ce que vous avez lancé (commande complète), ce que vous attendiez, et `studio-rs --version`. Pour un écart avec la version TypeScript, donnez la même commande lancée avec les deux outils.
 
 **Ne collez jamais de clé d'API** (OpenRouter, Brave, Tavily) dans une _issue_, un journal ou une capture. Une faille de sécurité se signale en privé : voir [SECURITY.md](SECURITY.md).
 
 ## Préparer l'environnement
 
-Prérequis : Linux, Node.js ≥ 22.12, ffmpeg, Python ≥ 3.11.
+Prérequis : Linux, [rustup](https://rustup.rs), ffmpeg. Pour la suite de parité : le studio TypeScript 1.8.1 construit (`npm run build`), avec ses `node_modules`.
 
 ```bash
-npm run setup    # dépendances Node, Chromium, .venv Python avec les outils de dev, build, diagnostic
-npm run check    # typecheck, ESLint, Prettier, Vitest, Ruff, mypy, pytest
+cargo xtask check                                    # format, clippy -D warnings, tests, cargo deny s'il est installé
+STUDIO_ORACLE_HOME=/chemin/du/studio cargo xtask parity    # parité et tests différentiels contre la version TypeScript
 ```
 
-Aucune clé n'est nécessaire pour développer : sans `OPENROUTER_API_KEY`, `studio timeline <projet> --estimate` estime les durées depuis le texte et le rendu se fait sans voix. Les tests n'appellent aucune API.
+Aucune clé n'est nécessaire : les tests n'appellent aucune API, ils utilisent des faux serveurs locaux.
 
 ## Proposer une modification
 
-1. Partez de la branche `main` à jour et créez une branche par sujet.
-2. Respectez les standards de [docs/development.md](docs/development.md) : TypeScript strict, Python typé (`mypy --strict`), commentaires en anglais dans le code, documentation en français.
-3. Ajoutez ou adaptez les tests de la logique que vous touchez.
-4. Mettez à jour la documentation (`README.md`, `docs/`, `AGENTS.md`) et ajoutez une entrée à `CHANGELOG.md` dans le même changement.
-5. Vérifiez que `npm run check` passe, puis ouvrez une _pull request_ qui explique le _pourquoi_ du changement et comment vous l'avez vérifié.
+1. Partez de `main` à jour et créez une branche par sujet (une par phase du plan de migration).
+2. Respectez [docs/development.md](docs/development.md) : pas d'`unsafe`, clippy pédantique propre, éléments publics documentés, commentaires en anglais, documentation en français.
+3. Ajoutez ou adaptez les tests. Une commande portée a son cas dans la suite de parité.
+4. Mettez à jour la documentation et `CHANGELOG.md` dans le même changement ; un écart volontaire avec la version TypeScript va dans `docs/parity-backlog.md`.
+5. Vérifiez que `cargo xtask check` passe (et `cargo xtask parity` pour une commande portée), puis ouvrez une _pull request_ qui explique le _pourquoi_ et comment vous l'avez vérifié.
 
 ## Points d'attention
 
-- **Moteur (`packages/runtime`)** : toute modification de ses sources, même un commentaire, change l'empreinte du rendu et force un rendu complet de tous les projets existants. Ne le touchez qu'avec un vrai changement du moteur, et signalez-le dans le CHANGELOG.
-- **Pixels** : un changement du pipeline de rendu qui modifie l'image sans toucher aux scènes doit incrémenter `PIPELINE_VERSION` dans `packages/cli/src/core/plan.ts`.
-- **Déterminisme des scènes** : pas de `Math.random`, `Date.now`, `performance.now`, `setTimeout` ni d'état accumulé ; les images sont rendues dans le désordre par plusieurs navigateurs (ESLint le vérifie).
-- **Fichiers générés** : ne versionnez ni voix (`voice/`), ni cache (`.studio/`), ni rendus (`out/`, `*.mp4`) ; le `.gitignore` les exclut.
-- **Projets** : seul `projects/panoptique` est publié, comme exemple de référence. Pour tester avec vos propres projets, gardez-les dans `projects/` (ignorés par git) ou pointez `STUDIO_PROJECTS` vers un autre dossier.
+- **Compatibilité des fichiers** : `timeline.json`, `voice/manifest.json`, `mix.json` et les capsules sont lus par les deux outils et entrent dans des empreintes de cache. Écrivez-les avec `studio_core::json`, qui reproduit `JSON.stringify`.
+- **Fichiers générés** : ne versionnez ni voix (`voice/`), ni cache (`.studio/`), ni rendus (`out/`, `*.mp4`).
 
 ## Licence des contributions
 

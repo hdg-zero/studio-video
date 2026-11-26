@@ -1,0 +1,16 @@
+# Décisions d'architecture
+
+Un fichier par décision. Une décision remplacée est marquée comme telle, jamais effacée.
+
+| N°   | Décision                                                                         | Statut   |
+| ---- | -------------------------------------------------------------------------------- | -------- |
+| 0001 | [Scènes en Rust](0001-scenes-en-rust.md)                                         | Acceptée |
+| 0002 | [Scènes en bibliothèque native et ABI C](0002-scenes-bibliotheque-native.md)     | Acceptée |
+| 0003 | [wgpu et fidélité à three.js](0003-wgpu-et-fidelite-threejs.md)                  | Proposée |
+| 0004 | [ffmpeg reste un processus](0004-ffmpeg-en-processus.md)                         | Acceptée |
+| 0005 | [Aperçu en flux](0005-apercu-en-flux.md)                                         | Proposée |
+| 0006 | [Générateur aléatoire de numpy reproduit au bit près](0006-numpy-rng.md)         | Proposée |
+| 0007 | [Front-end en Rust (Leptos)](0007-front-end-leptos.md)                           | Acceptée |
+| 0008 | [Aperçu rendu par le moteur Rust](0008-apercu-rendu-par-le-serveur.md)           | Acceptée |
+| 0009 | [Nouveau dépôt, cible de parité mobile](0009-nouveau-depot-cible-mobile.md)      | Acceptée |
+| 0010 | [Projets conservés](0010-projets-conserves.md)                                   | Acceptée |
