@@ -14,3 +14,5 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0008 | [Aperçu rendu par le moteur Rust](0008-apercu-rendu-par-le-serveur.md)           | Acceptée |
 | 0009 | [Nouveau dépôt, cible de parité mobile](0009-nouveau-depot-cible-mobile.md)      | Acceptée |
 | 0010 | [Projets conservés](0010-projets-conserves.md)                                   | Acceptée |
+| 0012 | [Validation compatible avec zod 4](0012-validation-compatible-zod.md)            | Acceptée |
+| 0013 | [JSON au format de JavaScript](0013-json-au-format-javascript.md)                | Acceptée |

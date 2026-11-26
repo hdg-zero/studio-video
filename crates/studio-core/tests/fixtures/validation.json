@@ -1,0 +1,2047 @@
+{
+  "empty": {
+    "capsule": {},
+    "error": "<dir>/capsule.json invalide :\n  - title: Entrée invalide : chaîne de caractères attendu, indéfini reçu\n  - segments: Entrée invalide : tableau attendu, indéfini reçu",
+    "output": null
+  },
+  "root_array": {
+    "capsule": [],
+    "error": "<dir>/capsule.json invalide :\n  - (root): Entrée invalide : objet attendu, tableau reçu",
+    "output": null
+  },
+  "root_string": {
+    "capsule": "x",
+    "error": "<dir>/capsule.json invalide :\n  - (root): Entrée invalide : objet attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "title_number": {
+    "capsule": {
+      "title": 3,
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "title_empty": {
+    "capsule": {
+      "title": "",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Trop petit : chaîne de caractères doit avoir >=1 caractères",
+    "output": null
+  },
+  "segments_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": []
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments: Trop petit : tableau doit avoir >=1 éléments",
+    "output": null
+  },
+  "segments_string": {
+    "capsule": {
+      "title": "T",
+      "segments": "x"
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments: Entrée invalide : tableau attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "seg_not_object": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        3
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0: Entrée invalide : objet attendu, nombre reçu",
+    "output": null
+  },
+  "id_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "Bad Id",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.id: minuscules, chiffres, - et _ uniquement (ex. mon-segment)",
+    "output": null
+  },
+  "id_credits": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "credits",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.id: « credits » est réservé au générique",
+    "output": null
+  },
+  "id_dup": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        },
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.1.id: identifiant « a » en double",
+    "output": null
+  },
+  "id_missing": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "text": "x"
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.id: Entrée invalide : chaîne de caractères attendu, indéfini reçu",
+    "output": null
+  },
+  "mood_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "mood": "joyeux"
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.mood: Option invalide : une valeur parmi \"intro\"|\"calm\"|\"pulse\"|\"build\"|\"explosion\"|\"suspense\"|\"bright\"|\"dark\"|\"minimal\"|\"finale\" attendue",
+    "output": null
+  },
+  "text_missing": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a"
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.text: Entrée invalide : chaîne de caractères attendu, indéfini reçu",
+    "output": null
+  },
+  "text_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": ""
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.text: Trop petit : chaîne de caractères doit avoir >=1 caractères",
+    "output": null
+  },
+  "label_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "label": 4
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.label: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "width_odd": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": 1921
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format: largeur et hauteur doivent être paires (yuv420p)",
+    "output": null
+  },
+  "width_odd_and_dup": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        },
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": 1921
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.1.id: identifiant « a » en double\n  - format: largeur et hauteur doivent être paires (yuv420p)",
+    "output": null
+  },
+  "width_odd_and_bad_mood": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "mood": "x"
+        }
+      ],
+      "format": {
+        "width": 1921
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.mood: Option invalide : une valeur parmi \"intro\"|\"calm\"|\"pulse\"|\"build\"|\"explosion\"|\"suspense\"|\"bright\"|\"dark\"|\"minimal\"|\"finale\" attendue",
+    "output": null
+  },
+  "width_negative": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": -2
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.width: Trop petit : nombre doit être >0",
+    "output": null
+  },
+  "width_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": "x"
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.width: Entrée invalide : nombre attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "width_float": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": 1920.5
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.width: Entrée invalide : entier attendu, nombre reçu",
+    "output": null
+  },
+  "width_huge": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": 1e+300
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.width: Trop grand : entier doit être <=9007199254740991",
+    "output": null
+  },
+  "fps_zero": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "fps": 0
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.fps: Trop petit : nombre doit être >=1",
+    "output": null
+  },
+  "fps_big": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "fps": 121
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.fps: Trop grand : nombre doit être <=120",
+    "output": null
+  },
+  "fps_float": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "fps": 29.97
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.fps: Entrée invalide : entier attendu, nombre reçu",
+    "output": null
+  },
+  "pixel_ratio_zero": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "pixelRatio": 0
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.pixelRatio: Trop petit : nombre doit être >0",
+    "output": null
+  },
+  "format_null": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": null
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format: Entrée invalide : objet attendu, null reçu",
+    "output": null
+  },
+  "format_array": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": []
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format: Entrée invalide : objet attendu, tableau reçu",
+    "output": null
+  },
+  "bg_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "background": "red"
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - look.background: couleur attendue, ex. #01030a",
+    "output": null
+  },
+  "msaa_big": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "msaa": 9
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - look.msaa: Trop grand : nombre doit être <=8",
+    "output": null
+  },
+  "exposure_zero": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "exposure": 0
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - look.exposure: Trop petit : nombre doit être >0",
+    "output": null
+  },
+  "fog_negative": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "fogDensity": -1
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - look.fogDensity: Trop petit : nombre doit être >=0",
+    "output": null
+  },
+  "concurrency_zero": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "voice": {
+        "concurrency": 0
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - voice.concurrency: Trop petit : nombre doit être >=1",
+    "output": null
+  },
+  "voice_voice_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "voice": {
+        "voice": 3
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - voice.voice: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "root_big": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "root": 100
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.root: Trop grand : nombre doit être <=84",
+    "output": null
+  },
+  "major_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "major": "yes"
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.major: Entrée invalide : booléen attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "gain_big": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "gain": 3
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.gain: Trop grand : nombre doit être <=2",
+    "output": null
+  },
+  "seed_float": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "seed": 1.5
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.seed: Entrée invalide : entier attendu, nombre reçu",
+    "output": null
+  },
+  "timing_negative": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "timing": {
+        "lead": -1
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - timing.lead: Trop petit : nombre doit être >=0",
+    "output": null
+  },
+  "reading_zero": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "timing": {
+        "readingSpeed": 0
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - timing.readingSpeed: Trop petit : nombre doit être >0",
+    "output": null
+  },
+  "style_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "subtitles": {
+        "style": "big"
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - subtitles.style: Option invalide : une valeur parmi \"auto\"|\"line\"|\"words\" attendue",
+    "output": null
+  },
+  "language_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "language": 3
+    },
+    "error": "<dir>/capsule.json invalide :\n  - language: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "visual_type_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "foo"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.type: Entrée invalide",
+    "output": null
+  },
+  "visual_no_type": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "src": "a.jpg"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.type: Entrée invalide",
+    "output": null
+  },
+  "visual_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": "a.jpg"
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual: Entrée invalide : objet attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "visual_null": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": null
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual: Entrée invalide : objet attendu, null reçu",
+    "output": null
+  },
+  "image_no_src": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: Entrée invalide : chaîne de caractères attendu, indéfini reçu",
+    "output": null
+  },
+  "image_src_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": ""
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: nom de fichier attendu\n  - segments.0.visual.src: nom de fichier du dossier media/, ex. tour.jpg",
+    "output": null
+  },
+  "image_src_dotdot": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "../x.jpg"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: nom de fichier du dossier media/, ex. tour.jpg",
+    "output": null
+  },
+  "image_src_dot": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": ".x.jpg"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: nom de fichier du dossier media/, ex. tour.jpg",
+    "output": null
+  },
+  "image_motion_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "motion": "spin"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.motion: Option invalide : une valeur parmi \"zoom-in\"|\"zoom-out\"|\"pan-left\"|\"pan-right\"|\"pan-up\"|\"pan-down\"|\"still\" attendue",
+    "output": null
+  },
+  "image_focus_short": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "focus": [
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.focus: Trop petit : tableau doit avoir >=2 éléments",
+    "output": null
+  },
+  "image_focus_long": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "focus": [
+              0.5,
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.focus: Trop grand : tableau doit avoir <=2 éléments",
+    "output": null
+  },
+  "image_focus_range": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "focus": [
+              2,
+              -1
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.focus.0: Trop grand : nombre doit être <=1\n  - segments.0.visual.focus.1: Trop petit : nombre doit être >=0",
+    "output": null
+  },
+  "image_focus_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "focus": "x"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.focus: Entrée invalide : tuple attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "image_fit_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "fit": "fill"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.fit: Option invalide : une valeur parmi \"cover\"|\"contain\" attendue",
+    "output": null
+  },
+  "image_dim_big": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "dim": 2
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.dim: Trop grand : nombre doit être <=1",
+    "output": null
+  },
+  "video_start_negative": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "video",
+            "src": "a.mp4",
+            "start": -1,
+            "loop": "x"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.start: Trop petit : nombre doit être >=0\n  - segments.0.visual.loop: Entrée invalide : booléen attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "title_no_text": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "title"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.text: Entrée invalide : chaîne de caractères attendu, indéfini reçu",
+    "output": null
+  },
+  "quote_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "quote",
+            "text": ""
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.text: Trop petit : chaîne de caractères doit avoir >=1 caractères",
+    "output": null
+  },
+  "stat_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "stat",
+            "value": "3"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.value: Entrée invalide : nombre attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "stat_decimals": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "stat",
+            "value": 3,
+            "decimals": 5
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.decimals: Trop grand : nombre doit être <=4",
+    "output": null
+  },
+  "stat_decimals_float": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "stat",
+            "value": 3,
+            "decimals": 1.5
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.decimals: Entrée invalide : entier attendu, nombre reçu",
+    "output": null
+  },
+  "list_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": []
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.items: Trop petit : tableau doit avoir >=1 éléments",
+    "output": null
+  },
+  "list_long": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8"
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.items: Trop grand : tableau doit avoir <=7 éléments",
+    "output": null
+  },
+  "list_item_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": [
+              "a",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.items.1: Trop petit : chaîne de caractères doit avoir >=1 caractères",
+    "output": null
+  },
+  "list_items_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": "a"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.items: Entrée invalide : tableau attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "chart_kind": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "chart",
+            "kind": "pie",
+            "data": [
+              {
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.kind: Option invalide : une valeur parmi \"bar\"|\"line\" attendue",
+    "output": null
+  },
+  "chart_long": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "chart",
+            "data": [
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.data: Trop grand : tableau doit avoir <=12 éléments",
+    "output": null
+  },
+  "chart_value": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "chart",
+            "data": [
+              {
+                "label": "x"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.data.0.value: Entrée invalide : nombre attendu, indéfini reçu",
+    "output": null
+  },
+  "dates_empty": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "dates",
+            "events": []
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.events: Trop petit : tableau doit avoir >=1 éléments",
+    "output": null
+  },
+  "dates_event_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "dates",
+            "events": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.events.0.date: Entrée invalide : chaîne de caractères attendu, indéfini reçu",
+    "output": null
+  },
+  "many": {
+    "capsule": {
+      "title": "",
+      "segments": [
+        {
+          "id": "X",
+          "text": "Bonjour.",
+          "mood": "y"
+        },
+        {
+          "id": "b"
+        }
+      ],
+      "format": {
+        "fps": 0,
+        "width": "x"
+      },
+      "look": {
+        "msaa": 9
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Trop petit : chaîne de caractères doit avoir >=1 caractères\n  - format.width: Entrée invalide : nombre attendu, chaîne de caractères reçu\n  - format.fps: Trop petit : nombre doit être >=1\n  - look.msaa: Trop grand : nombre doit être <=8\n  - segments.0.id: minuscules, chiffres, - et _ uniquement (ex. mon-segment)\n  - segments.0.mood: Option invalide : une valeur parmi \"intro\"|\"calm\"|\"pulse\"|\"build\"|\"explosion\"|\"suspense\"|\"bright\"|\"dark\"|\"minimal\"|\"finale\" attendue\n  - segments.1.text: Entrée invalide : chaîne de caractères attendu, indéfini reçu",
+    "output": null
+  },
+  "ok_unknown_keys": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "bar": 2
+        }
+      ],
+      "foo": 1,
+      "format": {
+        "baz": 3
+      }
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":7},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\"}]}"
+  },
+  "ok_min": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":7},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\"}]}"
+  },
+  "ok_full_visuals": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "i",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "junk": 1
+          }
+        },
+        {
+          "id": "v",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "video",
+            "src": "a.mp4"
+          }
+        },
+        {
+          "id": "t",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "title",
+            "text": "X"
+          }
+        },
+        {
+          "id": "q",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "quote",
+            "text": "X"
+          }
+        },
+        {
+          "id": "s",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "stat",
+            "value": 3.25
+          }
+        },
+        {
+          "id": "l",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": [
+              "a"
+            ]
+          }
+        },
+        {
+          "id": "c",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "chart",
+            "data": [
+              {
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "d",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "dates",
+            "events": [
+              {
+                "date": "1900"
+              }
+            ]
+          }
+        }
+      ],
+      "$schema": "../schemas/capsule.schema.json"
+    },
+    "error": null,
+    "output": "{\"$schema\":\"../schemas/capsule.schema.json\",\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":7},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"i\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"image\",\"src\":\"a.jpg\",\"motion\":\"zoom-in\",\"focus\":[0.5,0.5],\"fit\":\"cover\",\"dim\":0.35,\"caption\":\"\",\"credit\":\"\"}},{\"id\":\"v\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"video\",\"src\":\"a.mp4\",\"start\":0,\"loop\":true,\"fit\":\"cover\",\"dim\":0.35,\"caption\":\"\",\"credit\":\"\"}},{\"id\":\"t\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"title\",\"text\":\"X\",\"sub\":\"\"}},{\"id\":\"q\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"quote\",\"text\":\"X\",\"author\":\"\"}},{\"id\":\"s\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"stat\",\"value\":3.25,\"decimals\":0,\"prefix\":\"\",\"suffix\":\"\",\"label\":\"\"}},{\"id\":\"l\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"list\",\"items\":[\"a\"],\"numbered\":false}},{\"id\":\"c\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"chart\",\"kind\":\"bar\",\"data\":[{\"label\":\"\",\"value\":1}],\"unit\":\"\",\"title\":\"\"}},{\"id\":\"d\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"dates\",\"events\":[{\"date\":\"1900\",\"text\":\"\"}]}}]}"
+  },
+  "ok_voice": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "voice": {
+        "voice": "abc",
+        "concurrency": 2
+      },
+      "music": {
+        "seed": -3
+      },
+      "format": {
+        "width": 1080,
+        "height": 1920
+      }
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1080,\"height\":1920,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"voice\":\"abc\",\"concurrency\":2,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":-3},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\"}]}"
+  },
+  "width_neg_float": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": -2.5
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.width: Entrée invalide : entier attendu, nombre reçu",
+    "output": null
+  },
+  "width_neg_huge": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": -1e+300
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.width: Trop petit : entier doit être >=-9007199254740991\n  - format.width: Trop petit : nombre doit être >0",
+    "output": null
+  },
+  "fps_huge": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "fps": 1e+300
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.fps: Trop grand : entier doit être <=9007199254740991\n  - format.fps: Trop grand : nombre doit être <=120",
+    "output": null
+  },
+  "title_empty_width_odd": {
+    "capsule": {
+      "title": "",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "width": 1921
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Trop petit : chaîne de caractères doit avoir >=1 caractères\n  - format: largeur et hauteur doivent être paires (yuv420p)",
+    "output": null
+  },
+  "id_bad_dup": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "Bad Id",
+          "text": "Bonjour."
+        },
+        {
+          "id": "Bad Id",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.id: minuscules, chiffres, - et _ uniquement (ex. mon-segment)\n  - segments.1.id: minuscules, chiffres, - et _ uniquement (ex. mon-segment)\n  - segments.1.id: identifiant « Bad Id » en double",
+    "output": null
+  },
+  "id_credits_dup": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "credits",
+          "text": "Bonjour."
+        },
+        {
+          "id": "credits",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.id: « credits » est réservé au générique\n  - segments.1.id: « credits » est réservé au générique\n  - segments.1.id: identifiant « credits » en double",
+    "output": null
+  },
+  "id_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": 3,
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.id: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "focus_types": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "focus": [
+              "a",
+              2
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.focus.0: Entrée invalide : nombre attendu, chaîne de caractères reçu\n  - segments.0.visual.focus.1: Trop grand : nombre doit être <=1",
+    "output": null
+  },
+  "focus_short_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "focus": [
+              "a"
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.focus: Trop petit : tableau doit avoir >=2 éléments",
+    "output": null
+  },
+  "list_items_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": [
+              "",
+              3,
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.items.0: Trop petit : chaîne de caractères doit avoir >=1 caractères\n  - segments.0.visual.items.1: Entrée invalide : chaîne de caractères attendu, nombre reçu\n  - segments.0.visual.items.2: Trop petit : chaîne de caractères doit avoir >=1 caractères",
+    "output": null
+  },
+  "list_long_bad": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "list",
+            "items": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.items: Trop grand : tableau doit avoir <=7 éléments",
+    "output": null
+  },
+  "visual_type_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": 3
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.type: Entrée invalide",
+    "output": null
+  },
+  "visual_array": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": []
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual: Entrée invalide : objet attendu, tableau reçu",
+    "output": null
+  },
+  "src_backslash": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a\\b.jpg"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: nom de fichier du dossier media/, ex. tour.jpg",
+    "output": null
+  },
+  "src_colon": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "c:x.jpg"
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: nom de fichier du dossier media/, ex. tour.jpg",
+    "output": null
+  },
+  "src_subdir": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "sub/x.jpg"
+          }
+        }
+      ]
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":7},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\",\"visual\":{\"type\":\"image\",\"src\":\"sub/x.jpg\",\"motion\":\"zoom-in\",\"focus\":[0.5,0.5],\"fit\":\"cover\",\"dim\":0.35,\"caption\":\"\",\"credit\":\"\"}}]}"
+  },
+  "src_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": 3
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.src: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "bg_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "background": 3
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - look.background: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "bg_short": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "background": "#fff"
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - look.background: couleur attendue, ex. #01030a",
+    "output": null
+  },
+  "bool_null": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "enabled": null
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.enabled: Entrée invalide : booléen attendu, null reçu",
+    "output": null
+  },
+  "segment_null": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        null
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0: Entrée invalide : objet attendu, null reçu",
+    "output": null
+  },
+  "title_bool": {
+    "capsule": {
+      "title": true,
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Entrée invalide : chaîne de caractères attendu, booléen reçu",
+    "output": null
+  },
+  "title_object": {
+    "capsule": {
+      "title": {},
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Entrée invalide : chaîne de caractères attendu, objet reçu",
+    "output": null
+  },
+  "title_null": {
+    "capsule": {
+      "title": null,
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - title: Entrée invalide : chaîne de caractères attendu, null reçu",
+    "output": null
+  },
+  "schema_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "$schema": 3
+    },
+    "error": "<dir>/capsule.json invalide :\n  - $schema: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "dim_negative": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "image",
+            "src": "a.jpg",
+            "dim": -1,
+            "caption": 3
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.dim: Trop petit : nombre doit être >=0\n  - segments.0.visual.caption: Entrée invalide : chaîne de caractères attendu, nombre reçu",
+    "output": null
+  },
+  "stat_neg_decimals": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "stat",
+            "value": 1,
+            "decimals": -1.5
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.decimals: Entrée invalide : entier attendu, nombre reçu",
+    "output": null
+  },
+  "chart_data_obj": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "visual": {
+            "type": "chart",
+            "data": [
+              3,
+              {
+                "value": "x",
+                "label": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.visual.data.0: Entrée invalide : objet attendu, nombre reçu\n  - segments.0.visual.data.1.label: Entrée invalide : chaîne de caractères attendu, nombre reçu\n  - segments.0.visual.data.1.value: Entrée invalide : nombre attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "root_null": {
+    "capsule": null,
+    "error": "<dir>/capsule.json invalide :\n  - (root): Entrée invalide : objet attendu, null reçu",
+    "output": null
+  },
+  "root_number": {
+    "capsule": 3,
+    "error": "<dir>/capsule.json invalide :\n  - (root): Entrée invalide : objet attendu, nombre reçu",
+    "output": null
+  },
+  "root_bool": {
+    "capsule": true,
+    "error": "<dir>/capsule.json invalide :\n  - (root): Entrée invalide : objet attendu, booléen reçu",
+    "output": null
+  },
+  "segments_obj": {
+    "capsule": {
+      "title": "T",
+      "segments": {}
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments: Entrée invalide : tableau attendu, objet reçu",
+    "output": null
+  },
+  "timing_all": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "timing": {
+        "introLead": -1,
+        "lead": "x",
+        "credits": -0.1,
+        "readingSpeed": -1
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - timing.introLead: Trop petit : nombre doit être >=0\n  - timing.lead: Entrée invalide : nombre attendu, chaîne de caractères reçu\n  - timing.credits: Trop petit : nombre doit être >=0\n  - timing.readingSpeed: Trop petit : nombre doit être >0",
+    "output": null
+  },
+  "dup_three": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        },
+        {
+          "id": "a",
+          "text": "Bonjour."
+        },
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.1.id: identifiant « a » en double\n  - segments.2.id: identifiant « a » en double",
+    "output": null
+  },
+  "height_odd": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "height": 1081
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format: largeur et hauteur doivent être paires (yuv420p)",
+    "output": null
+  },
+  "mood_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour.",
+          "mood": 3
+        }
+      ]
+    },
+    "error": "<dir>/capsule.json invalide :\n  - segments.0.mood: Option invalide : une valeur parmi \"intro\"|\"calm\"|\"pulse\"|\"build\"|\"explosion\"|\"suspense\"|\"bright\"|\"dark\"|\"minimal\"|\"finale\" attendue",
+    "output": null
+  },
+  "style_number": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "subtitles": {
+        "style": 3
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - subtitles.style: Option invalide : une valeur parmi \"auto\"|\"line\"|\"words\" attendue",
+    "output": null
+  },
+  "subtitles_string": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "subtitles": "x"
+    },
+    "error": "<dir>/capsule.json invalide :\n  - subtitles: Entrée invalide : objet attendu, chaîne de caractères reçu",
+    "output": null
+  },
+  "text_html": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "a<b>c</b>",
+          "key": "K<small>s</small>"
+        }
+      ],
+      "credits": "<b>x</b>"
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"<b>x</b>\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":7},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"K<small>s</small>\",\"text\":\"a<b>c</b>\"}]}"
+  },
+  "int_neg_zero": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "format": {
+        "fps": 0
+      },
+      "music": {
+        "seed": 0
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - format.fps: Trop petit : nombre doit être >=1",
+    "output": null
+  },
+  "big_int_ok": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "seed": 9007199254740991
+      }
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":0.015,\"bloom\":0.9,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":9007199254740991},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\"}]}"
+  },
+  "big_int_ko": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "seed": 9007199254740992
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.seed: Trop grand : entier doit être <=9007199254740991",
+    "output": null
+  },
+  "big_int_neg": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "music": {
+        "seed": -9007199254740992
+      }
+    },
+    "error": "<dir>/capsule.json invalide :\n  - music.seed: Trop petit : entier doit être >=-9007199254740991",
+    "output": null
+  },
+  "num_exp": {
+    "capsule": {
+      "title": "T",
+      "segments": [
+        {
+          "id": "a",
+          "text": "Bonjour."
+        }
+      ],
+      "look": {
+        "fogDensity": 1e-7,
+        "bloom": 123456789012345680000
+      }
+    },
+    "error": null,
+    "output": "{\"title\":\"T\",\"kicker\":\"\",\"credits\":\"\",\"closingLine\":\"\",\"language\":\"fr\",\"format\":{\"width\":1920,\"height\":1080,\"fps\":30,\"pixelRatio\":1.5},\"look\":{\"background\":\"#01030a\",\"accent\":\"#ffb35c\",\"fogDensity\":1e-7,\"bloom\":123456789012345680000,\"exposure\":1.1,\"msaa\":4},\"voice\":{\"model\":\"fish-audio/s2.1-pro-free:free\",\"concurrency\":3,\"credit\":\"\"},\"timing\":{\"introLead\":3.2,\"lead\":0.9,\"tail\":1.1,\"outroTail\":1.8,\"credits\":6,\"readingSpeed\":15},\"music\":{\"enabled\":true,\"root\":50,\"major\":false,\"gain\":0.55,\"duck\":0.55,\"seed\":7},\"subtitles\":{\"style\":\"auto\"},\"segments\":[{\"id\":\"a\",\"mood\":\"calm\",\"label\":\"\",\"key\":\"\",\"text\":\"Bonjour.\"}]}"
+  }
+}
