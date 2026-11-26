@@ -315,3 +315,86 @@ fn whole_corpus() {
     assert!(failures.is_empty(), "{} of {count} runs differ:\n\n{}", failures.len(), failures.join("\n\n"));
     eprintln!("{count} runs over {} projects: identical", names.len());
 }
+
+/// A voice-like clip (harmonics of `f0`, 4 Hz syllables), s16le at 44.1 kHz.
+fn synthetic_clip(samples: usize, f0: f64) -> Vec<u8> {
+    let mut out = Vec::with_capacity(samples * 2);
+    for i in 0..samples {
+        let t = i as f64 / 44_100.0;
+        let p = std::f64::consts::TAU * f0 * t;
+        let syllable = (std::f64::consts::PI * 4.0 * t).sin().abs();
+        let s = (p.sin() + 0.5 * (2.0 * p).sin() + 0.25 * (3.0 * p).sin()) * 0.3 * syllable;
+        out.extend_from_slice(&((s * 32767.0) as i16).to_le_bytes());
+    }
+    out
+}
+
+fn wav_samples(bytes: &[u8]) -> Vec<i16> {
+    hound::WavReader::new(std::io::Cursor::new(bytes)).unwrap().samples::<i16>().map(Result::unwrap).collect()
+}
+
+/// `music` and `voicecheck` of both studios on `studio-demo` with synthetic voices (the clip of
+/// `web` an octave up): same results, same files, and each mix is up to date for the other.
+/// The TypeScript side runs its numpy engine (`python3` with numpy, or `STUDIO_PYTHON`).
+#[test]
+fn audio_steps() {
+    let Some(oracle) = std::env::var_os("STUDIO_ORACLE_HOME").map(PathBuf::from) else {
+        eprintln!("parity skipped: set STUDIO_ORACLE_HOME to a built TypeScript studio");
+        return;
+    };
+    let ts: Vec<String> = vec!["node".into(), oracle.join("bin/studio.mjs").to_string_lossy().into_owned()];
+    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio-rs").to_owned()];
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("w");
+    let project = root.join("projects/studio-demo");
+    let prepare = || {
+        workspace(&oracle, &root);
+        // the TypeScript studio finds its Python package under STUDIO_HOME
+        std::os::unix::fs::symlink(oracle.join("packages"), root.join("home/packages")).unwrap();
+        for e in std::fs::read_dir(project.join("voice")).unwrap().flatten() {
+            let p = e.path();
+            if p.extension().is_some_and(|x| x == "pcm") {
+                let samples = std::fs::metadata(&p).unwrap().len() as usize / 2;
+                let f0 = if p.file_stem().is_some_and(|s| s == "web") { 240.0 } else { 118.0 };
+                std::fs::write(&p, synthetic_clip(samples, f0)).unwrap();
+            }
+        }
+    };
+    let status_music = |root: &Path| -> serde_json::Value {
+        let r = run(&ts, &["status", "studio-demo", "--json"], root);
+        serde_json::from_str::<serde_json::Value>(&r.stdout.replace("<t>", "0"))
+            .unwrap_or_else(|e| panic!("{e}: {}", r.stdout))["music"]
+            .clone()
+    };
+    let audio = |r: &Run, f: &str| r.files.get(&format!("projects/studio-demo/.studio/audio/{f}")).cloned();
+    let mut results = Vec::new();
+    for program in [&ts, &rs] {
+        prepare();
+        let t = run(program, &["timeline", "studio-demo"], &root);
+        assert_eq!(t.code, 0, "{}", t.stderr);
+        let music = run(program, &["music", "studio-demo", "--json"], &root);
+        assert_eq!(music.code, 0, "{}", music.stderr);
+        let state = status_music(&root);
+        let check = run(program, &["voicecheck", "studio-demo"], &root);
+        results.push((music, state, check));
+    }
+    let [(ts_music, ts_state, ts_check), (rs_music, rs_state, rs_check)] = <[_; 2]>::try_from(results).ok().unwrap();
+    assert_eq!(ts_music.stdout, rs_music.stdout, "music --json");
+    assert_eq!(audio(&ts_music, "mix.json"), audio(&rs_music, "mix.json"), "mix.json");
+    for f in ["music.wav", "mix.wav", "mix_norm.wav"] {
+        let (a, b) = (wav_samples(&audio(&ts_music, f).unwrap()), wav_samples(&audio(&rs_music, f).unwrap()));
+        assert_eq!(a.len(), b.len(), "{f}");
+        let max = a.iter().zip(&b).map(|(x, y)| (i32::from(*x) - i32::from(*y)).abs()).max().unwrap_or(0);
+        assert!(max <= 1, "{f}: {max} LSB");
+    }
+    // the TypeScript studio sees both mixes as up to date
+    assert_eq!(ts_state["state"], "fresh", "{ts_state}");
+    assert_eq!(rs_state["state"], "fresh", "{rs_state}");
+    // same verdict, same report; the closing error names the engine in the TypeScript studio
+    assert_eq!((ts_check.code, rs_check.code), (1, 1));
+    let report = |s: &str| -> Vec<String> {
+        s.lines().filter(|l| l.contains(" f0 médiane ") || l.starts_with("référence ")).map(str::to_owned).collect()
+    };
+    assert_eq!(report(&ts_check.stderr), report(&rs_check.stderr));
+    assert!(report(&rs_check.stderr).iter().any(|l| l.starts_with("web.pcm") && l.ends_with("<-- autre voix ?")));
+}

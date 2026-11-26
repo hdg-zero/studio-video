@@ -107,7 +107,7 @@ Clé : variable d'environnement OPENROUTER_API_KEY.",
         [string("lang"), string("query"), string("n")],
         voices
     ),
-    cmd!("voicecheck", "détecte un clip prononcé par une autre voix", "studio voicecheck <projet>", [], not_yet_p2),
+    cmd!("voicecheck", "détecte un clip prononcé par une autre voix", "studio voicecheck <projet>", [], voicecheck),
     cmd!(
         "timeline",
         "calcule la timeline (la voix pilote les durées)",
@@ -122,7 +122,7 @@ Clé : variable d'environnement OPENROUTER_API_KEY.",
         "studio music <projet> [--no-voice]
 Réglages dans capsule.json → \"music\" (root, major, gain, duck, seed).",
         [flag("no-voice")],
-        not_yet_p2
+        music
     ),
     cmd!(
         "stills",
@@ -380,13 +380,24 @@ async fn status(a: Parsed, c: Ctx) -> Result<Value> {
 
 async fn tts(a: Parsed, c: Ctx) -> Result<Value> {
     let project = load_project(require_project(&a)?)?;
-    if a.flag("check") {
-        // the pitch check needs the audio engine (phase P2): refuse before any paid request
-        return Err(Error::msg("--check : pas encore porté (phase P2 : moteur audio)"));
-    }
     let opts = studio_tts::TtsOptions { only: list(a.str("only")), force: a.flag("force") };
     let manifest = studio_tts::generate_voices(&project, &opts, &c.cancel).await?;
+    if a.flag("check") {
+        studio_audio::step::check_voices(&project, &c.cancel).await?;
+    }
     Ok(json!({ "kind": "tts", "clips": manifest.clips.len() }))
+}
+
+async fn voicecheck(a: Parsed, c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    studio_audio::step::check_voices(&project, &c.cancel).await?;
+    Ok(json!({ "ok": true }))
+}
+
+async fn music(a: Parsed, c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    let file = studio_audio::step::mix_soundtrack(&project, a.flag("no-voice"), &c.cancel).await?;
+    Ok(json!({ "kind": "music", "file": file }))
 }
 
 async fn voices(a: Parsed, c: Ctx) -> Result<Value> {
@@ -442,9 +453,6 @@ fn not_yet(phase: &str, what: &str) -> Result<Value> {
     Err(Error::msg(format!("pas encore porté en Rust (phase {phase} : {what}) ; utiliser le studio TypeScript")))
 }
 
-async fn not_yet_p2(_a: Parsed, _c: Ctx) -> Result<Value> {
-    not_yet("P2", "moteur audio")
-}
 async fn not_yet_p3(_a: Parsed, _c: Ctx) -> Result<Value> {
     not_yet("P3", "rendu GPU")
 }
