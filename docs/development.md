@@ -8,6 +8,8 @@ crates/
   studio-core/        capsule (schéma, validation, JSON Schema), timeline, projets, état, courts,
                       modèle, journal, utilitaires au comportement de JavaScript (json, js)
   studio-tts/         voix off OpenRouter (cache par contenu, reprises, rééchantillonnage), Fish Audio
+  studio-audio/       hasard de numpy (PCG64, ziggurat), synthèse et 10 ambiances, réverbération,
+                      mixage sous la voix, loudnorm (ffmpeg), contrôle de voix ; `music`, `voicecheck`
   studio-cli/         binaire `studio-rs` : analyse des arguments, commandes, --json, signaux
 xtask/                cargo xtask check | parity | schema
 templates/            modèle de projet (`studio-rs new`)
@@ -35,10 +37,12 @@ Lints : `unsafe_code = "forbid"`, `missing_docs`, clippy pédantique (quelques e
 | `studio-cli/tests/tts_fake_server.rs` | `tts` et `voices` contre de faux serveurs : requêtes, cache, reprises, erreurs, rééchantillonnage                                                    | non           |
 | `studio-core/tests/differential.rs`   | 3 000 capsules aléatoires passées aux deux implémentations : erreurs, capsule, `timeline.json`                                                       | oui           |
 | `studio-cli/tests/parity.rs`          | mêmes lignes de commande lancées par les deux binaires dans le même dossier : stdout, stderr, code de sortie, fichiers ; et le corpus des 15 projets | oui           |
+| `studio-audio/tests/numpy_rng.rs`     | 10⁶ tirages par graine (6 graines) comparés bit pour bit à numpy                                                                                     | numpy         |
+| `studio-audio/tests/oracle_parity.rs` | `music.wav`, `mix.wav`, `mix_norm.wav` (≤ 1 LSB, SNR ≥ 90 dB), niveaux (±0,1 dB) et `voicecheck` sur les 15 projets, voix synthétiques ; durées      | oui + numpy   |
 
 Les fixtures de `validation.rs` ont été produites par l'oracle ; pour les régénérer après un changement du schéma TypeScript, rejouer les capsules de `tests/fixtures/validation.json` dans `parseCapsule` de l'oracle.
 
-L'oracle est le studio TypeScript de référence, construit, avec ses `node_modules` : `STUDIO_ORACLE_HOME` désigne son dossier. Sans cette variable, les suites qui en ont besoin se signalent et passent.
+L'oracle est le studio TypeScript de référence, construit, avec ses `node_modules` : `STUDIO_ORACLE_HOME` désigne son dossier. Sans cette variable, les suites qui en ont besoin se signalent et passent. Les suites audio demandent aussi `python3` avec numpy (`STUDIO_PYTHON` pour un autre interpréteur) et ffmpeg ; `STUDIO_AUDIO_PROJECTS=a,b` réduit le corpus. Aucune voix n'est payée : les clips sont synthétiques.
 
 ## Compatibilité des fichiers
 

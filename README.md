@@ -2,12 +2,12 @@
 
 Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narrées (version TypeScript 1.8.1). Une capsule est écrite dans `capsule.json` ; le studio produit la voix off, la timeline, la musique et la vidéo.
 
-**État : `2.0.0-alpha.1`, phase P1 du [plan de migration](docs/migration-rust.md).** Les commandes qui ne rendent rien sont portées et produisent les mêmes fichiers, au même octet, que la version TypeScript. Le rendu (scènes, images, vidéo), l'audio et l'interface web arrivent dans les phases suivantes ; en attendant, les deux outils s'utilisent sur les mêmes projets.
+**État : `2.0.0-alpha.2`, phase P2 du [plan de migration](docs/migration-rust.md).** Les commandes qui ne rendent pas d'image sont portées : mêmes fichiers, au même octet, que la version TypeScript, et la même musique, échantillon pour échantillon, sans Python. Le rendu (scènes, images, vidéo) et l'interface web arrivent dans les phases suivantes ; en attendant, les deux outils s'utilisent sur les mêmes projets.
 
 ## Prérequis
 
 - Linux, [rustup](https://rustup.rs) (la chaîne est épinglée par `rust-toolchain.toml`) ;
-- ffmpeg, pour rééchantillonner les voix qui n'arrivent pas en 44,1 kHz ;
+- ffmpeg, pour rééchantillonner les voix qui n'arrivent pas en 44,1 kHz et normaliser le mixage (EBU R128) ;
 - `OPENROUTER_API_KEY` dans l'environnement, seulement pour générer des voix (jamais dans un fichier).
 
 ## Installation
@@ -26,14 +26,16 @@ Jusqu'à la bascule (phase P10), le binaire s'appelle `studio-rs` pour cohabiter
 | `new <nom> [--title] [--dir] [--vertical]`                   | crée un projet depuis `templates/capsule`               |
 | `short <projet> [--segments a,b] [--name] [--title] [--dir]` | tire une vidéo verticale courte de quelques segments    |
 | `projects`, `status <projet>`                                | liste les projets ; état et prochaine étape d'un projet |
-| `tts <projet> [--only] [--force]`                            | voix off, en parallèle, avec cache par contenu          |
+| `tts <projet> [--only] [--force] [--check]`                  | voix off, en parallèle, avec cache par contenu          |
+| `voicecheck <projet>`                                        | détecte un clip prononcé par une autre voix             |
 | `voices [--lang] [--query] [--n]`                            | cherche une voix fixe dans la bibliothèque Fish Audio   |
 | `timeline <projet> [--estimate]`                             | calcule la timeline (la voix pilote les durées)         |
+| `music <projet> [--no-voice]`                                | synthétise la musique et la mixe sous la voix           |
 | `clean <projet>`, `schema`, `help [commande]`                | cache, schéma JSON de `capsule.json`, aide              |
 
 Toutes acceptent `--json` (stdout ne contient alors qu'un document JSON, le résultat ou `{"error": …}`) et `--verbose`. Codes de sortie : `0`, `1` en erreur, `130` interrompu. Le contrat est celui de la version TypeScript, décrit dans [AGENTS.md](AGENTS.md).
 
-Les autres commandes (`music`, `voicecheck`, `stills`, `render`, `make`, `check`, `doctor`, `preview`, `ui`) répondent qu'elles ne sont pas encore portées et nomment leur phase.
+Les autres commandes (`stills`, `render`, `make`, `check`, `doctor`, `preview`, `ui`) répondent qu'elles ne sont pas encore portées et nomment leur phase.
 
 ## Développement
 
