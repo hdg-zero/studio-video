@@ -2,7 +2,8 @@
 //!
 //! - `check`: format, clippy (warnings are errors), tests, and `cargo deny` when installed;
 //! - `parity`: the parity and differential suites against the TypeScript studio
-//!   (`STUDIO_ORACLE_HOME` must point to it, built, with its `node_modules`);
+//!   (`STUDIO_ORACLE_HOME` must point to it, built, with its `node_modules`; python3 with numpy
+//!   and ffmpeg for the audio suites);
 //! - `schema`: regenerates `schemas/capsule.schema.json`.
 
 use std::process::{Command, ExitCode};
@@ -35,6 +36,11 @@ fn parity() -> bool {
     }
     cargo(&["test", "--locked", "-p", "studio-core", "--test", "differential", "--", "--nocapture"])
         && cargo(&["test", "--locked", "-p", "studio-cli", "--test", "parity", "--", "--nocapture"])
+        // the audio engine on the whole corpus: optimised build, one project at a time
+        && cargo(&[
+            "test", "--release", "--locked", "-p", "studio-audio", "--test", "oracle_parity", "--", "--nocapture",
+            "--test-threads", "1",
+        ])
 }
 
 fn schema() -> bool {
