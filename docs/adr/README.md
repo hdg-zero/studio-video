@@ -9,7 +9,7 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0003 | [wgpu et fidélité à three.js](0003-wgpu-et-fidelite-threejs.md)                  | Proposée |
 | 0004 | [ffmpeg reste un processus](0004-ffmpeg-en-processus.md)                         | Acceptée |
 | 0005 | [Aperçu en flux](0005-apercu-en-flux.md)                                         | Proposée |
-| 0006 | [Générateur aléatoire de numpy reproduit au bit près](0006-numpy-rng.md)         | Proposée |
+| 0006 | [Générateur aléatoire de numpy reproduit au bit près](0006-numpy-rng.md)         | Acceptée |
 | 0007 | [Front-end en Rust (Leptos)](0007-front-end-leptos.md)                           | Acceptée |
 | 0008 | [Aperçu rendu par le moteur Rust](0008-apercu-rendu-par-le-serveur.md)           | Acceptée |
 | 0009 | [Nouveau dépôt, cible de parité mobile](0009-nouveau-depot-cible-mobile.md)      | Acceptée |
@@ -17,3 +17,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0011 | [Analyse des arguments compatible avec node:util](0011-analyse-des-arguments.md) | Acceptée |
 | 0012 | [Validation compatible avec zod 4](0012-validation-compatible-zod.md)            | Acceptée |
 | 0013 | [JSON au format de JavaScript](0013-json-au-format-javascript.md)                | Acceptée |
+| 0014 | [Moteur audio : tirages dans l'ordre, rendu en parallèle](0014-moteur-audio-parallele.md) | Acceptée |
