@@ -42,7 +42,7 @@ pub mod prelude {
     };
     pub use crate::math3d::{Color, Euler, EulerOrder, Matrix4, Quaternion, Vector2, Vector3, vec3};
     pub use crate::world::{
-        Blending, Bloom, FogExp2, Geo, Image, Kind, Mat, Material, MaterialKind, Obj, Object3D, PerspectiveCamera,
-        Side, Tex, Texture, Uniform, World,
+        Blending, Bloom, ColorSpace, Filter, FogExp2, Geo, Image, Kind, Mat, Material, MaterialKind, Obj, Object3D,
+        PerspectiveCamera, Side, Tex, Texture, Uniform, World, Wrapping,
     };
 }

@@ -189,8 +189,13 @@ pub fn build(project: &Path, on_line: &mut dyn FnMut(&str)) -> Result<Built, Err
                 artifact =
                     msg["filenames"].as_array().and_then(|f| f.iter().find_map(|f| f.as_str().map(PathBuf::from)));
             }
-            Some("compiler-message") if msg["package_id"].as_str().is_some_and(|p| p.contains("studio-scenes-")) => {
+            Some("compiler-message") => {
+                // the scene crate's diagnostics, and the errors of its dependencies (the SDK)
+                let own = msg["package_id"].as_str().is_some_and(|p| p.contains("studio-scenes-"));
                 let m = &msg["message"];
+                if !own && m["level"] != "error" {
+                    continue;
+                }
                 let span = m["spans"].as_array().and_then(|s| s.iter().find(|s| s["is_primary"] == true).or(s.first()));
                 let d = Diagnostic {
                     level: m["level"].as_str().unwrap_or("error").to_owned(),

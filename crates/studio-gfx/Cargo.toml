@@ -22,4 +22,4 @@ workspace = true
 studio-scene.workspace = true
 studio-canvas2d = { path = "../studio-canvas2d" }
 serde_json.workspace = true
-png = "0.18"
+png.workspace = true
