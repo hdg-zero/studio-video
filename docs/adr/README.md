@@ -18,3 +18,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0012 | [Validation compatible avec zod 4](0012-validation-compatible-zod.md)            | Acceptée |
 | 0013 | [JSON au format de JavaScript](0013-json-au-format-javascript.md)                | Acceptée |
 | 0014 | [Moteur audio : tirages dans l'ordre, rendu en parallèle](0014-moteur-audio-parallele.md) | Acceptée |
+| 0015 | [Rendu natif : choix de mise en œuvre de la phase P3](0015-rendu-natif-choix-p3.md) | Acceptée |

@@ -1865,7 +1865,7 @@ checksum = "6637bab7722d379c8b41ba849228d680cc12d0a45ba1fa2b48f2a30577a06731"
 
 [[package]]
 name = "studio-audio"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "hound",
  "rayon",
@@ -1879,7 +1879,7 @@ dependencies = [
 
 [[package]]
 name = "studio-canvas2d"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "png",
  "rustybuzz",
@@ -1890,7 +1890,7 @@ dependencies = [
 
 [[package]]
 name = "studio-cli"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "hound",
  "png",
@@ -1911,7 +1911,7 @@ dependencies = [
 
 [[package]]
 name = "studio-core"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "indexmap",
  "ryu-js",
@@ -1925,7 +1925,7 @@ dependencies = [
 
 [[package]]
 name = "studio-gfx"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "bytemuck",
  "png",
@@ -1940,7 +1940,7 @@ dependencies = [
 
 [[package]]
 name = "studio-scene"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "libm",
  "serde_json",
@@ -1949,11 +1949,11 @@ dependencies = [
 
 [[package]]
 name = "studio-scene-abi"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 
 [[package]]
 name = "studio-scenes"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "libloading 0.9.1",
  "png",
@@ -1969,7 +1969,7 @@ dependencies = [
 
 [[package]]
 name = "studio-tts"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "indexmap",
  "reqwest",
@@ -2820,7 +2820,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "png",
  "serde_json",

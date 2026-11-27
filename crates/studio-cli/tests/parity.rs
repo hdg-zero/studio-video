@@ -90,6 +90,19 @@ fn mask(s: &str) -> String {
     out
 }
 
+/// Lines only the Rust studio prints, listed in docs/parity-backlog.md ("Ajouts").
+const RUST_ADDITIONS: &[&str] = &["  build       compile les scènes Rust du projet (scenes/lib.rs)"];
+
+fn without_additions(text: &str) -> String {
+    let mut out: String =
+        text.split_inclusive('\n').filter(|l| !RUST_ADDITIONS.contains(&l.trim_end_matches('\n'))).collect();
+    // the same lines inside a JSON string (`{"error": …}`)
+    for line in RUST_ADDITIONS {
+        out = out.replace(&format!("\\n{line}"), "");
+    }
+    out
+}
+
 fn run(program: &[String], args: &[&str], root: &Path) -> Run {
     let o = Command::new(&program[0])
         .args(&program[1..])
@@ -109,8 +122,8 @@ fn run(program: &[String], args: &[&str], root: &Path) -> Run {
     // the timeline file's own mtime is not compared, its content is
     Run {
         code: o.status.code().unwrap_or(-1),
-        stdout: mask(&String::from_utf8_lossy(&o.stdout)),
-        stderr: mask(&String::from_utf8_lossy(&o.stderr)),
+        stdout: mask(&without_additions(&String::from_utf8_lossy(&o.stdout))),
+        stderr: mask(&without_additions(&String::from_utf8_lossy(&o.stderr))),
         files,
     }
 }
