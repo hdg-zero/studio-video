@@ -13,8 +13,11 @@ authors = ["Les auteurs du Studio vidéo"]
 [workspace.dependencies]
 studio-audio = { path = "crates/studio-audio" }
 studio-core = { path = "crates/studio-core" }
+studio-scene = { path = "crates/studio-scene" }
 studio-tts = { path = "crates/studio-tts" }
+glam = "0.34"
 hound = "3.5"
+libm = "0.2"
 indexmap = { version = "2.14", features = ["serde"] }
 regex = "1.13"
 rayon = "1.12"
