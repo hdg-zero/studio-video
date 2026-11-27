@@ -874,6 +874,65 @@ impl Matrix4 {
     }
 }
 
+/// `THREE.Sphere`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sphere {
+    /// Centre.
+    pub center: Vector3,
+    /// Radius (negative: empty).
+    pub radius: f64,
+}
+
+impl Sphere {
+    /// `makeEmpty()`.
+    pub const EMPTY: Self = Self { center: Vector3::ZERO, radius: -1.0 };
+
+    /// `isEmpty()`.
+    pub fn is_empty(&self) -> bool {
+        self.radius < 0.0
+    }
+
+    /// `applyMatrix4(m)` as a new value.
+    #[must_use]
+    pub fn apply_matrix4(self, m: &Matrix4) -> Self {
+        Self { center: self.center.apply_matrix4(m), radius: self.radius * m.max_scale_on_axis() }
+    }
+
+    /// `expandByPoint(p)`.
+    pub fn expand_by_point(&mut self, point: Vector3) {
+        if self.is_empty() {
+            *self = Self { center: point, radius: 0.0 };
+            return;
+        }
+        let v = point - self.center;
+        let length_sq = v.length_sq();
+        if length_sq > self.radius * self.radius {
+            let length = sqrt(length_sq);
+            let delta = (length - self.radius) * 0.5;
+            self.center = self.center.add_scaled(v, delta / length);
+            self.radius += delta;
+        }
+    }
+
+    /// `union(sphere)`.
+    pub fn union(&mut self, s: Self) {
+        if s.is_empty() {
+            return;
+        }
+        if self.is_empty() {
+            *self = s;
+            return;
+        }
+        if self.center == s.center {
+            self.radius = self.radius.max(s.radius);
+        } else {
+            let v2 = (s.center - self.center).with_length(s.radius);
+            self.expand_by_point(s.center + v2);
+            self.expand_by_point(s.center - v2);
+        }
+    }
+}
+
 /// `SRGBToLinear(c)`.
 pub fn srgb_to_linear(c: f64) -> f64 {
     if c < 0.04045 { c * 0.077_399_380_8 } else { pow(c * 0.947_867_298_6 + 0.052_132_701_4, 2.4) }

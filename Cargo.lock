@@ -339,12 +339,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "glam"
-version = "0.34.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
-
-[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1320,10 +1314,14 @@ dependencies = [
 name = "studio-scene"
 version = "2.0.0-alpha.2"
 dependencies = [
- "glam",
  "libm",
  "serde_json",
+ "studio-scene-abi",
 ]
+
+[[package]]
+name = "studio-scene-abi"
+version = "2.0.0-alpha.2"
 
 [[package]]
 name = "studio-tts"

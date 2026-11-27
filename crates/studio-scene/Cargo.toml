@@ -8,7 +8,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-glam.workspace = true
+studio-scene-abi.workspace = true
 libm.workspace = true
 
 [dev-dependencies]

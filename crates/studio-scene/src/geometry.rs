@@ -4,7 +4,7 @@
 //! Generators compute in `f64` like JavaScript and store `f32` like `Float32BufferAttribute`;
 //! normals computed from stored positions read the `f32` values back, as three.js does.
 
-use crate::math3d::{Matrix4, Vector2, Vector3};
+use crate::math3d::{Matrix4, Sphere, Vector2, Vector3};
 
 use crate::curves::{Curve, Shape, compute_frenet_frames, u_to_t};
 use crate::js::{PI, atan2, cos, pow, round, sin, sqrt};
@@ -85,8 +85,11 @@ pub struct BufferGeometry {
     pub groups: Vec<Group>,
     /// `setDrawRange(start, count)`; `None` draws everything.
     pub draw_range: (usize, Option<usize>),
-    /// Bumped when the index or the draw range change.
+    /// Bumped when the index changes (`setIndex`).
     pub version: u64,
+    /// `boundingSphere`: computed once, at the first frame that draws the geometry, like
+    /// three.js (which never recomputes it by itself).
+    pub bounding_sphere: Option<Sphere>,
 }
 
 /// Three.js' `normalize()`: divides by the length, leaves a zero vector alone.
@@ -118,10 +121,43 @@ impl BufferGeometry {
 
     /// `setDrawRange(start, count)`.
     pub fn set_draw_range(&mut self, start: usize, count: usize) {
-        if self.draw_range != (start, Some(count)) {
-            self.draw_range = (start, Some(count));
-            self.version += 1;
+        self.draw_range = (start, Some(count));
+    }
+
+    /// `setIndex(index)`.
+    pub fn set_index(&mut self, index: Option<Vec<u32>>) {
+        self.index = index;
+        self.version += 1;
+    }
+
+    /// `computeBoundingSphere()`.
+    pub fn compute_bounding_sphere(&mut self) -> Sphere {
+        let p = &self.position;
+        let n = p.count();
+        let (mut min, mut max) = (
+            Vector3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY),
+            Vector3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY),
+        );
+        for i in 0..n {
+            let v = p.get3(i);
+            min = min.min(v);
+            max = max.max(v);
         }
+        let empty = max.x < min.x || max.y < min.y || max.z < min.z;
+        let center = if empty { Vector3::ZERO } else { (min + max) * 0.5 };
+        let mut max_radius_sq: f64 = 0.0;
+        for i in 0..n {
+            max_radius_sq = max_radius_sq.max(center.distance_to_squared(p.get3(i)));
+        }
+        let sphere = Sphere { center, radius: sqrt(max_radius_sq) };
+        self.bounding_sphere = Some(sphere);
+        sphere
+    }
+
+    /// Revision of what the renderer uploads (attributes and index).
+    pub fn revision(&self) -> u64 {
+        let opt = |a: &Option<Attribute>| a.as_ref().map_or(0, |a| a.version);
+        self.position.version + opt(&self.normal) + opt(&self.uv) + opt(&self.color) + self.version
     }
 
     /// `addGroup(start, count, materialIndex)`.
@@ -143,6 +179,9 @@ impl BufferGeometry {
                 normal.set3(i, v);
             }
             normal.needs_update();
+        }
+        if self.bounding_sphere.is_some() {
+            self.compute_bounding_sphere();
         }
         self
     }

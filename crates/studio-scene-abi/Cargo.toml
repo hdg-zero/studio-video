@@ -1,0 +1,34 @@
+[package]
+name = "studio-scene-abi"
+description = "Frontière entre le studio et les bibliothèques de scènes : ABI C versionnée et format binaire des images."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+# The workspace forbids unsafe code; this crate is the one place that needs it (the C entry
+# points), so it repeats the workspace's lints with `unsafe_code` denied instead of forbidden,
+# and allows it in the `ffi` module only.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+must_use_candidate = "allow"
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+float_cmp = "allow"
+too_many_lines = "allow"
+missing_panics_doc = "allow"
+doc_markdown = "allow"
+# the material and draw records mirror three.js flags one for one
+struct_excessive_bools = "allow"
