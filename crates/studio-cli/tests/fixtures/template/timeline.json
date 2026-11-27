@@ -1,0 +1,49 @@
+{
+ "segments": [
+  {
+   "id": "intro",
+   "mood": "intro",
+   "label": "",
+   "key": "",
+   "text": "Une question d'accroche, posée en une phrase.",
+   "dur": 3,
+   "t0": 0,
+   "voice": 3.2,
+   "t1": 7.3
+  },
+  {
+   "id": "idee",
+   "mood": "pulse",
+   "label": "Chapitre",
+   "key": "Titre à l'écran<small>sous-titre</small>",
+   "text": "Une ou deux phrases courtes. Les nombres s'écrivent en toutes lettres pour la voix.",
+   "dur": 5.533,
+   "t0": 7.3,
+   "voice": 8.2,
+   "t1": 14.833
+  },
+  {
+   "id": "outro",
+   "mood": "finale",
+   "label": "",
+   "key": "",
+   "text": "Une phrase de conclusion qui répond à l'accroche.",
+   "dur": 3.267,
+   "t0": 14.833,
+   "voice": 15.733,
+   "t1": 20.8
+  },
+  {
+   "id": "credits",
+   "mood": "finale",
+   "label": "",
+   "key": "",
+   "text": "",
+   "dur": 0,
+   "t0": 20.8,
+   "voice": null,
+   "t1": 26.8
+  }
+ ],
+ "duration": 26.8
+}

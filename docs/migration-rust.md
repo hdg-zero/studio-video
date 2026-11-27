@@ -1,6 +1,6 @@
 # Migration du studio vers Rust
 
-> **Avancement** : phase P1 livrée en `2.0.0-alpha.1`, phase P2 (audio) en `2.0.0-alpha.2` (voir `CHANGELOG.md`) ; mesures et prototypes de P0 en attente de la machine de référence. Écarts et rattrapage : `docs/parity-backlog.md`.
+> **Avancement** : phase P1 livrée en `2.0.0-alpha.1`, phase P2 (audio) en `2.0.0-alpha.2`, phase P3 (couche 3D, `studio-demo` et modèle portés) en `2.0.0-alpha.3` (voir `CHANGELOG.md`) ; mesures et prototypes de P0 en attente de la machine de référence. Écarts et rattrapage : `docs/parity-backlog.md`.
 
 |                      |                                                                          |
 | -------------------- | ------------------------------------------------------------------------ |

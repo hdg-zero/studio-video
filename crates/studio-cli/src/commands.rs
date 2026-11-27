@@ -127,10 +127,19 @@ Réglages dans capsule.json → \"music\" (root, major, gain, duck, seed).",
     cmd!(
         "stills",
         "rend quelques images et une planche contact pour vérifier le cadrage",
-        "studio stills <projet> [t1 t2 …] [--gpu auto|gpu|cpu]
-Sans temps : une image au milieu de chaque segment. Affiche le chemin de la planche (PNG).",
-        [string("gpu")],
-        not_yet_p3
+        "studio stills <projet> [t1 t2 …] [--gpu auto|gpu|cpu] [--layer 3d]
+Sans temps : une image au milieu de chaque segment. Affiche le chemin de la planche (PNG).
+  --layer 3d   la couche 3-D seule (les titres et sous-titres arrivent avec la phase P4)",
+        [string("gpu"), string("layer")],
+        stills
+    ),
+    cmd!(
+        "build",
+        "compile les scènes Rust du projet (scenes/lib.rs)",
+        "studio build <projet>
+Compile scenes/ en bibliothèque chargée par stills, preview et render ; les autres commandes le font d'elles-mêmes.",
+        [],
+        build_cmd
     ),
     cmd!(
         "preview",
@@ -422,6 +431,40 @@ async fn timeline(a: Parsed, _c: Ctx) -> Result<Value> {
     let project = load_project(require_project(&a)?)?;
     let tl = steps::write_timeline(&project, a.flag("estimate"))?;
     Ok(json!({ "kind": "timeline", "duration": sjson::num(tl.duration), "segments": tl.segments.len() }))
+}
+
+async fn stills(a: Parsed, c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    let times: Vec<f64> = a.positionals[1..].iter().map(|t| to_number(t)).collect();
+    if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
+        return Err(Error::msg("times are seconds, e.g. `studio stills demo 2 8.5 20`"));
+    }
+    match a.str("layer") {
+        Some("3d") => {}
+        None => log::warn("titres et sous-titres pas encore portés (phase P4) : couche 3-D seule"),
+        Some(other) => return Err(Error::msg(format!("--layer must be 3d until phase P4 (got \"{other}\")"))),
+    }
+    let gpu = crate::render3d::gpu_choice(a.str("gpu"))?;
+    let cancel = c.cancel.clone();
+    let (_files, sheet) =
+        tokio::task::spawn_blocking(move || crate::render3d::render_stills(&project, &times, gpu, &cancel))
+            .await
+            .map_err(io)??;
+    let file = studio_core::js::path::text(&sheet);
+    if !c.json {
+        log::ok(&file);
+    }
+    Ok(json!({ "kind": "stills", "file": file }))
+}
+
+async fn build_cmd(a: Parsed, _c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    let built = tokio::task::spawn_blocking(move || crate::render3d::build_scenes(&project)).await.map_err(io)??;
+    Ok(json!({
+        "library": studio_core::js::path::text(&built.library),
+        "hash": built.hash,
+        "warnings": built.warnings.len(),
+    }))
 }
 
 async fn clean(a: Parsed, _c: Ctx) -> Result<Value> {

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "xtask"]
 
 [workspace.package]
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 edition = "2024"
 rust-version = "1.90"
 license = "Apache-2.0"
@@ -13,8 +13,15 @@ authors = ["Les auteurs du Studio vidéo"]
 [workspace.dependencies]
 studio-audio = { path = "crates/studio-audio" }
 studio-core = { path = "crates/studio-core" }
+studio-scene = { path = "crates/studio-scene" }
+studio-scene-abi = { path = "crates/studio-scene-abi" }
+studio-scenes = { path = "crates/studio-scenes" }
+studio-gfx = { path = "crates/studio-gfx" }
+studio-canvas2d = { path = "crates/studio-canvas2d" }
 studio-tts = { path = "crates/studio-tts" }
+glam = "0.34"
 hound = "3.5"
+libm = "0.2"
 indexmap = { version = "2.14", features = ["serde"] }
 regex = "1.13"
 rayon = "1.12"
@@ -25,6 +32,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 sha2 = "0.11"
 tempfile = "3.27"
+png = "0.18"
 thiserror = "2"
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "fs", "process", "signal", "time", "sync", "io-util", "net"] }
 tokio-util = "0.7"

@@ -64,6 +64,8 @@ blob-report/
 # Le projet d'exemple publié sera choisi parmi les projets portés (voir
 # docs/migration-rust.md, D8). Les projets personnels restent hors du dépôt.
 projects/*
+# studio-demo : la présentation du studio, portée en Rust (D8), publiée comme exemple.
+!projects/studio-demo/
 
 # Dans tout projet (y compris panoptique) : cache, rendus et voix générées.
 .studio/

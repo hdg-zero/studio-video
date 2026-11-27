@@ -1,0 +1,25 @@
+[package]
+name = "studio-gfx"
+description = "Renders the scenes' frames with wgpu, following three.js r160 (materials, fog, bloom, ACES)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+studio-scene-abi.workspace = true
+wgpu = { version = "30", default-features = false, features = ["vulkan", "gles", "wgsl", "std"] }
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+thiserror.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+studio-scene.workspace = true
+studio-canvas2d = { path = "../studio-canvas2d" }
+serde_json.workspace = true
+png.workspace = true

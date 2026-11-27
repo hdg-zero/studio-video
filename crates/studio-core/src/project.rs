@@ -60,7 +60,11 @@ impl ProjectPaths {
             root: root.to_path_buf(),
             capsule: root.join("capsule.json"),
             scenes: root.join("scenes"),
-            scene_entry: root.join("scenes").join("index.ts"),
+            scene_entry: if root.join("scenes").join("lib.rs").is_file() {
+                root.join("scenes").join("lib.rs")
+            } else {
+                root.join("scenes").join("index.ts")
+            },
             media: root.join("media"),
             frames: work.join("frames"),
             styles: root.join("styles.css"),

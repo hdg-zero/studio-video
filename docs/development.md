@@ -10,9 +10,19 @@ crates/
   studio-tts/         voix off OpenRouter (cache par contenu, reprises, rééchantillonnage), Fish Audio
   studio-audio/       hasard de numpy (PCG64, ziggurat), synthèse et 10 ambiances, réverbération,
                       mixage sous la voix, loudnorm (ffmpeg), contrôle de voix ; `music`, `voicecheck`
+  studio-scene-abi/   frontière entre le studio et une bibliothèque de scènes : configuration, liste
+                      de rendu, commandes du canevas 2D, ABI C (versionnée)
+  studio-scene/       SDK des scènes : graphe d'objets, géométries, courbes, matériaux et textures de
+                      three.js, canevas 2D, utilitaires de `@studio/runtime`, macro `capsule!`
+  studio-scenes/      compilation des scènes d'un projet (cargo, diagnostics) et chargement de la
+                      bibliothèque (libloading)
+  studio-canvas2d/    canevas 2D côté studio : tiny-skia, mise en forme rustybuzz, polices embarquées
+  studio-gfx/         moteur wgpu : matériaux, brouillard, transparence, bloom, sortie ACES de three.js
   studio-cli/         binaire `studio-rs` : analyse des arguments, commandes, --json, signaux
-xtask/                cargo xtask check | parity | schema
-templates/            modèle de projet (`studio-rs new`)
+xtask/                cargo xtask check | parity | scene-parity | schema
+templates/            modèle de projet (`studio-rs new`), scènes Rust
+projects/studio-demo/ projet d'exemple publié, porté en Rust (scènes TypeScript d'origine dans scenes-ts/)
+assets/fonts/         faces TTF embarquées par studio-canvas2d (OFL), faces.json
 schemas/              capsule.schema.json (écrit par `cargo xtask schema`)
 ```
 
@@ -24,9 +34,12 @@ schemas/              capsule.schema.json (écrit par `cargo xtask schema`)
 cargo xtask check     # fmt --check, clippy --all-targets -D warnings, tests ; cargo deny s'il est installé
 cargo xtask parity    # avec STUDIO_ORACLE_HOME : suites qui appellent le studio TypeScript
 cargo xtask schema    # régénère schemas/capsule.schema.json
+cargo xtask scene-parity projects/studio-demo [scène…]   # couche 3D des deux studios, image par image
 ```
 
-Lints : `unsafe_code = "forbid"`, `missing_docs`, clippy pédantique (quelques exceptions justifiées dans `Cargo.toml`).
+`scene-parity` rend chaque scène portée à 10, 50 et 90 % de son segment avec les deux studios (adaptateur logiciel, incrustations masquées côté TypeScript), puis écrit `target/scene-parity/<projet>/report.md`, les images et les cartes d'écarts (× 4). Seuils : écart moyen ≤ 1 et au plus 1 % de pixels au-delà de 24 sur 255.
+
+Lints : `unsafe_code = "forbid"` (sauf `studio-scene-abi` et `studio-scenes`, en `deny`, dont les seuls blocs `unsafe` sont la frontière C avec la bibliothèque de scènes), `missing_docs`, clippy pédantique (quelques exceptions justifiées dans `Cargo.toml`). Les crates de scènes engendrés refusent `unsafe` (`deny`, et le mot `unsafe_code` est interdit dans leurs sources).
 
 ## Suites de tests
 
@@ -39,6 +52,10 @@ Lints : `unsafe_code = "forbid"`, `missing_docs`, clippy pédantique (quelques e
 | `studio-cli/tests/parity.rs`          | mêmes lignes de commande lancées par les deux binaires dans le même dossier : stdout, stderr, code de sortie, fichiers ; et le corpus des 15 projets | oui           |
 | `studio-audio/tests/numpy_rng.rs`     | 10⁶ tirages par graine (6 graines) comparés bit pour bit à numpy                                                                                     | numpy         |
 | `studio-audio/tests/oracle_parity.rs` | `music.wav`, `mix.wav`, `mix_norm.wav` (≤ 1 LSB, SNR ≥ 90 dB), niveaux (±0,1 dB) et `voicecheck` sur les 15 projets, voix synthétiques ; durées      | oui + numpy   |
+| `studio-canvas2d/tests/chromium_oracle.rs` | dégradés, tracés, textes et `measureText` comparés aux images de Chromium (`fixtures/canvas-oracle.mjs`)                                       | non (figés)   |
+| `studio-gfx/tests/three_oracle.rs`    | 9 scènes de fonctionnalités (matériaux, brouillard, points, lignes, instances, transparence, bloom) comparées à three.js r160 (`scene-oracle.mjs`) | non (figés)   |
+| `studio-scenes/tests/template.rs`     | compilation du modèle, chargement de la bibliothèque, images à 4 instants                                                                            | non           |
+| `studio-cli/tests/stills.rs`          | `new` puis `stills --layer 3d` sur le modèle, comparé aux images du studio TypeScript (`fixtures/template/make-oracle.sh`)                         | non (figés)   |
 
 Les fixtures de `validation.rs` ont été produites par l'oracle ; pour les régénérer après un changement du schéma TypeScript, rejouer les capsules de `tests/fixtures/validation.json` dans `parseCapsule` de l'oracle.
 
@@ -56,4 +73,6 @@ Les fichiers lus par les deux outils (et hachés pour le cache) doivent être id
 ## Recettes
 
 - **Nouvelle commande** : une entrée dans `COMMANDS` (`studio-cli/src/commands.rs`), textes repris de la version TypeScript, un cas dans `tests/parity.rs`.
+- **Nouvelle fonction de three.js pour une scène** : dans `studio-scene` (même nom, même arithmétique en `f64`, tampons en `f32`), avec un test ; si elle touche au rendu, un cas dans `studio-gfx/tests/fixtures/make-scenes.py` et l'image de three.js.
+- **Porter une scène** : la garder dans `scenes-ts/`, écrire `scenes/<id>.rs`, puis `cargo xtask scene-parity <projet> <id>` jusqu'à passer les seuils ou documenter l'écart dans le registre de parité.
 - **Nouveau champ de capsule** : la règle dans `capsule_spec`, le champ dans les types (dans l'ordre du schéma), des cas dans `validation.json` produits par l'oracle, `cargo xtask schema`.

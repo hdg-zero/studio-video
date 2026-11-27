@@ -2,7 +2,7 @@
 
 Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narrées (version TypeScript 1.8.1). Une capsule est écrite dans `capsule.json` ; le studio produit la voix off, la timeline, la musique et la vidéo.
 
-**État : `2.0.0-alpha.2`, phase P2 du [plan de migration](docs/migration-rust.md).** Les commandes qui ne rendent pas d'image sont portées : mêmes fichiers, au même octet, que la version TypeScript, et la même musique, échantillon pour échantillon, sans Python. Le rendu (scènes, images, vidéo) et l'interface web arrivent dans les phases suivantes ; en attendant, les deux outils s'utilisent sur les mêmes projets.
+**État : `2.0.0-alpha.3`, phase P3 du [plan de migration](docs/migration-rust.md).** Les commandes qui ne rendent pas d'image sont portées : mêmes fichiers, au même octet, que la version TypeScript, et la même musique, échantillon pour échantillon, sans Python. Les scènes s'écrivent en Rust et `stills` rend leur couche 3D sans navigateur. Incrustations, vidéo et interface web arrivent dans les phases suivantes ; en attendant, les deux outils s'utilisent sur les mêmes projets.
 
 ## Prérequis
 
