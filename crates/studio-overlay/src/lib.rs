@@ -8,9 +8,12 @@
 //! positions, blurred shadows, layers composed with their opacity).
 
 pub mod html;
+pub mod media;
 pub mod overlays;
 pub mod paint;
 pub mod subtitles;
 pub mod text;
+pub mod visuals;
 
 pub use overlays::{Meta, OverlaySpec, Overlays};
+pub use visuals::{FrameInfo, Media, Visuals, frame_at};

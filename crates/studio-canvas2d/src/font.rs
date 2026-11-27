@@ -160,6 +160,7 @@ pub struct Glyph {
 }
 
 /// A shaped line of text.
+#[derive(Clone)]
 pub struct Line {
     /// Placed glyphs.
     pub glyphs: Vec<Glyph>,
@@ -187,16 +188,24 @@ pub fn shape(spec: &FontSpec, text: &str) -> Line {
 /// [`shape`] with CSS `letter-spacing` (added after every character, the last one included;
 /// optional ligatures off, as in Blink) and `word-spacing` (added to every space), in pixels.
 pub fn shape_spaced(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32) -> Line {
-    shape_with(spec, text, letter_spacing, word_spacing, true)
+    shape_with(spec, text, letter_spacing, word_spacing, true, false)
 }
 
 /// [`shape_spaced`] of a whole text item, as Blink's inline layout shapes it (kerning across
 /// spaces), instead of word by word as the canvas does; [`Line::slice`] cuts it into lines.
-pub fn shape_item(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32) -> Line {
-    shape_with(spec, text, letter_spacing, word_spacing, false)
+/// `tabular` turns on tabular figures (`font-variant-numeric: tabular-nums`).
+pub fn shape_item(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32, tabular: bool) -> Line {
+    shape_with(spec, text, letter_spacing, word_spacing, false, tabular)
 }
 
-fn shape_with(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32, by_word: bool) -> Line {
+fn shape_with(
+    spec: &FontSpec,
+    text: &str,
+    letter_spacing: f32,
+    word_spacing: f32,
+    by_word: bool,
+    tabular: bool,
+) -> Line {
     let faces = select(spec);
     let pick = |c: char| faces.iter().rposition(|f| f.covers(c)).unwrap_or(faces.len() - 1);
     // the primary font (the metrics): the face that renders a space
@@ -240,12 +249,23 @@ fn shape_with(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f3
         buffer.guess_segment_properties();
         let f = &faces[face].face;
         let scale = size / f.units_per_em() as f32;
-        let features = if letter_spacing == 0.0 { Vec::new() } else { no_ligatures() };
+        let mut features = if letter_spacing == 0.0 { Vec::new() } else { no_ligatures() };
+        if tabular {
+            features.push(rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"tnum"), 1, ..));
+        }
         let out = rustybuzz::shape(f, &features, buffer);
         let infos = out.glyph_infos();
         for (k, (info, pos)) in infos.iter().zip(out.glyph_positions()).enumerate() {
             let before = pen;
-            pen += pos.x_advance as f32 * scale;
+            let mut id = info.glyph_id as u16;
+            let mut advance = pos.x_advance as f32 * scale;
+            // a narrow space none of the faces has (U+202F, the French thousands separator):
+            // Chromium takes it from a system font; drawn as nothing, as wide as there
+            if id == 0 && text[start + info.cluster as usize..].starts_with(NARROW_SPACES) {
+                id = NO_GLYPH;
+                advance = NARROW_SPACE_EM * size;
+            }
+            pen += advance;
             // spacing after the last glyph of each cluster (one per character without ligatures)
             if infos.get(k + 1).is_none_or(|n| n.cluster != info.cluster) {
                 let next = infos.get(k + 1).map_or(end - start, |n| n.cluster as usize);
@@ -258,7 +278,7 @@ fn shape_with(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f3
             }
             glyphs.push(Glyph {
                 face,
-                id: GlyphId(info.glyph_id as u16),
+                id: GlyphId(id),
                 x: before + pos.x_offset as f32 * scale,
                 y: -(pos.y_offset as f32) * scale,
                 pen: before,
@@ -270,6 +290,14 @@ fn shape_with(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f3
     }
     Line { glyphs, width: pen, em_ascent, em_descent, ascent, descent, line_gap, size, faces }
 }
+
+/// Narrow spaces missing from the embedded faces.
+const NARROW_SPACES: [char; 3] = ['\u{202f}', '\u{2009}', '\u{200a}'];
+/// Their width, in em: what Chromium gave U+202F with the system fallback of the reference
+/// renders (19.0625 px at 150 px).
+const NARROW_SPACE_EM: f32 = 19.0625 / 150.0;
+/// A glyph id no face has: drawn as nothing.
+const NO_GLYPH: u16 = u16::MAX;
 
 fn no_ligatures() -> Vec<rustybuzz::Feature> {
     [b"liga", b"clig", b"dlig", b"hlig", b"calt"]

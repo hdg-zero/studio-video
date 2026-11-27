@@ -16,7 +16,7 @@ use studio_core::timeline::Timeline;
 use tiny_skia::{Pixmap, Transform};
 
 use crate::html::{self, Piece};
-use crate::paint::{self, Layer, Shadow, Surface};
+use crate::paint::{self, Layer, Op, Shadow};
 use crate::subtitles::{split_subtitles, split_word_cues};
 use crate::text::{self, Align, Flow, LineHeight, Paragraph, Run, TextStyle, layout_unit};
 
@@ -84,25 +84,25 @@ impl OverlaySpec {
 }
 
 const ACCENT: Rgba = rgb(0xff, 0xb3, 0x5c);
-const FG: Rgba = rgb(0xf2, 0xf0, 0xea);
-const MUTED: Rgba = rgb(0xc3, 0xc9, 0xd4);
+pub(crate) const FG: Rgba = rgb(0xf2, 0xf0, 0xea);
+pub(crate) const MUTED: Rgba = rgb(0xc3, 0xc9, 0xd4);
 
-const fn rgb(r: u8, g: u8, b: u8) -> Rgba {
+pub(crate) const fn rgb(r: u8, g: u8, b: u8) -> Rgba {
     Rgba { r: r as f32 / 255.0, g: g as f32 / 255.0, b: b as f32 / 255.0, a: 1.0 }
 }
 
-const fn black(a: f32) -> Rgba {
+pub(crate) const fn black(a: f32) -> Rgba {
     Rgba { r: 0.0, g: 0.0, b: 0.0, a }
 }
 
 /// Hermite smoothstep: 0 before `a`, 1 after `b`.
-fn smooth(a: f64, b: f64, x: f64) -> f64 {
+pub(crate) fn smooth(a: f64, b: f64, x: f64) -> f64 {
     let k = ((x - a) / (b - a)).clamp(0.0, 1.0);
     k * k * (3.0 - 2.0 * k)
 }
 
 /// The runtime's `Fader`: opacity rounded to three decimals.
-fn rounded(opacity: f64) -> f32 {
+pub(crate) fn rounded(opacity: f64) -> f32 {
     ((opacity * 1000.0 + 0.5).floor() / 1000.0) as f32
 }
 
@@ -177,14 +177,14 @@ struct Marker {
 
 /// A highlighted word: its run index, colour and scale.
 #[derive(Clone, Copy)]
-struct Highlight {
+pub(crate) struct Highlight {
     index: usize,
     color: Rgba,
     scale: f32,
 }
 
 /// An overlay laid out: paragraphs with their device origins.
-struct Laid {
+pub(crate) struct Laid {
     paragraphs: Vec<(Paragraph, f32, f32)>,
     shadows: Vec<Shadow>,
     span: Option<SpanBox>,
@@ -193,6 +193,8 @@ struct Laid {
     word_box: Option<LineHeight>,
     /// Device pixel ratio: the layout is in CSS px, the painting in device px.
     dpr: f32,
+    /// Paint only the runs with this index (one word of a text revealed word by word).
+    pub(crate) only: Option<usize>,
 }
 
 struct BoxSpec {
@@ -246,19 +248,18 @@ impl BoxSpec {
             Some((m, x, py + p.lines.first()?.baseline))
         });
         let word_box = if self.word_box { self.blocks.first().map(|b| b.line_height) } else { None };
-        Laid { paragraphs, shadows: self.shadows, span: self.span, marker, word_box, dpr }
+        Laid { paragraphs, shadows: self.shadows, span: self.span, marker, word_box, dpr, only: None }
     }
 }
 
-enum Op {
-    Fill(tiny_skia::Path, Rgba),
-    Text(tiny_skia::Path, Rgba, Vec<Shadow>),
-    Shadow(tiny_skia::Path, Shadow),
-}
-
 impl Laid {
+    /// Plain paragraphs (at their CSS origins) with text shadows.
+    pub(crate) fn text(paragraphs: Vec<(Paragraph, f32, f32)>, shadows: Vec<Shadow>, dpr: f32) -> Self {
+        Self { paragraphs, shadows, span: None, marker: None, word_box: None, dpr, only: None }
+    }
+
     /// The drawing operations, in paint order.
-    fn ops(&self, highlight: Option<Highlight>) -> Vec<Op> {
+    pub(crate) fn ops(&self, highlight: Option<Highlight>) -> Vec<Op> {
         let mut ops = Vec::new();
         let d = self.dpr;
         let rect = |x: f32, y: f32, w: f32, h: f32, r: f32| {
@@ -269,7 +270,7 @@ impl Laid {
         if let Some((m, x, baseline)) = self.marker {
             let bottom = baseline - m.raise;
             if let Some(path) = rect(x, bottom - m.size, m.size, m.size, 0.0) {
-                ops.push(Op::Shadow(path.clone(), Shadow { dx: 0.0, dy: 0.0, blur: m.glow, color: m.color }));
+                ops.push(Op::BoxShadow(path.clone(), Shadow { dx: 0.0, dy: 0.0, blur: m.glow, color: m.color }));
                 ops.push(Op::Fill(path, m.color));
             }
         }
@@ -297,6 +298,9 @@ impl Laid {
                     }
                     let group = &line.fragments[i..j];
                     i = j;
+                    if self.only.is_some_and(|o| o != index) {
+                        continue;
+                    }
                     let Some(first) = group.iter().find(|f| !f.space) else { continue };
                     // Blink rounds the top of a text fragment to a whole CSS pixel ("consistent
                     // line heights"), the baseline following it
@@ -334,38 +338,8 @@ impl Laid {
     }
 
     /// The layer of this overlay, `None` when it paints nothing.
-    fn paint(&self, highlight: Option<Highlight>) -> Option<Layer> {
-        let ops = self.ops(highlight);
-        let mut bounds: Option<(f32, f32, f32, f32)> = None;
-        let mut grow = |b: tiny_skia::Rect, shadows: &[Shadow]| {
-            let (mut x0, mut y0, mut x1, mut y1) = (b.left(), b.top(), b.right(), b.bottom());
-            for s in shadows {
-                let reach = 1.5 * s.blur + 2.0;
-                x0 = x0.min(b.left() + s.dx - reach);
-                y0 = y0.min(b.top() + s.dy - reach);
-                x1 = x1.max(b.right() + s.dx + reach);
-                y1 = y1.max(b.bottom() + s.dy + reach);
-            }
-            let (x0, y0, x1, y1) = (x0 - 1.0, y0 - 1.0, x1 + 1.0, y1 + 1.0);
-            bounds = Some(bounds.map_or((x0, y0, x1, y1), |(a, b, c, d)| (a.min(x0), b.min(y0), c.max(x1), d.max(y1))));
-        };
-        for op in &ops {
-            match op {
-                Op::Fill(p, _) => grow(p.bounds(), &[]),
-                Op::Text(p, _, s) => grow(p.bounds(), s),
-                Op::Shadow(p, s) => grow(p.bounds(), &[*s]),
-            }
-        }
-        let (x0, y0, x1, y1) = bounds?;
-        let mut surface = Surface::new(x0, y0, x1, y1);
-        for op in &ops {
-            match op {
-                Op::Fill(p, c) => surface.fill_path(p, *c),
-                Op::Text(p, c, s) => surface.text(p, *c, s),
-                Op::Shadow(p, s) => surface.shadow(p, *s),
-            }
-        }
-        Some(surface.into_layer())
+    pub(crate) fn paint(&self, highlight: Option<Highlight>) -> Option<Layer> {
+        paint::render(&self.ops(highlight))
     }
 }
 
@@ -417,6 +391,7 @@ impl Overlays {
             letter_spacing: 0.0,
             word_spacing: 0.0,
             uppercase: false,
+            tabular: false,
         };
         let shadows = vec![
             Shadow { dx: 0.0, dy: 2.0 * d, blur: 16.0 * d, color: black(0.95) },

@@ -124,6 +124,35 @@ impl Surface {
         self.pixmap.fill_path(path, &solid(c), FillRule::Winding, t, None);
     }
 
+    /// Strokes a device-space path `width` wide, with round joins and caps.
+    pub fn stroke_path(&mut self, path: &tiny_skia::Path, c: Rgba, width: f32) {
+        let t = self.to_local();
+        let stroke = tiny_skia::Stroke {
+            width,
+            line_cap: tiny_skia::LineCap::Round,
+            line_join: tiny_skia::LineJoin::Round,
+            ..tiny_skia::Stroke::default()
+        };
+        self.pixmap.stroke_path(path, &solid(c), &stroke, t, None);
+    }
+
+    /// Fills a device-space path with a vertical linear gradient (colours interpolated
+    /// premultiplied, as CSS gradients are).
+    pub fn gradient_path(&mut self, path: &tiny_skia::Path, (y0, c0): (f32, Rgba), (y1, c1): (f32, Rgba)) {
+        let t = self.to_local();
+        let Some(shader) = tiny_skia::LinearGradient::new(
+            tiny_skia::Point::from_xy(0.0, y0),
+            tiny_skia::Point::from_xy(0.0, y1),
+            vec![tiny_skia::GradientStop::new(0.0, color(c0)), tiny_skia::GradientStop::new(1.0, color(c1))],
+            tiny_skia::SpreadMode::Pad,
+            Transform::identity(),
+        ) else {
+            return self.fill_path(path, c0);
+        };
+        let paint = Paint { shader, anti_alias: true, ..Paint::default() };
+        self.pixmap.fill_path(path, &paint, FillRule::Winding, t, None);
+    }
+
     /// Fills a rectangle, with rounded corners when `radius > 0`.
     pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, c: Rgba) {
         if let Some(path) = rect_path(x, y, w, h, radius) {
@@ -133,6 +162,12 @@ impl Surface {
 
     /// Paints `path` blurred, offset and tinted: a shadow.
     pub fn shadow(&mut self, path: &tiny_skia::Path, s: Shadow) {
+        self.shadow_outside(path, s, false);
+    }
+
+    /// A blurred shadow of `path`; with `outside`, only where the path itself is not (CSS
+    /// `box-shadow`, which never shows through a translucent box).
+    pub fn shadow_outside(&mut self, path: &tiny_skia::Path, s: Shadow, outside: bool) {
         let mut mask = Pixmap::new(self.pixmap.width(), self.pixmap.height()).expect("same size");
         let t = self.to_local().pre_translate(s.dx, s.dy);
         mask.fill_path(path, &solid(Rgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }), FillRule::Winding, t, None);
@@ -145,6 +180,12 @@ impl Surface {
             let q = |v: f32| (v * a * 255.0 + 0.5) as u8;
             *p = PremultipliedColorU8::from_rgba(q(c.r), q(c.g), q(c.b), (a * 255.0 + 0.5) as u8)
                 .unwrap_or(PremultipliedColorU8::TRANSPARENT);
+        }
+        if outside {
+            let mut clip = tiny_skia::Mask::new(mask.width(), mask.height()).expect("same size");
+            clip.fill_path(path, FillRule::Winding, true, self.to_local());
+            clip.invert();
+            mask.apply_mask(&clip);
         }
         self.pixmap.draw_pixmap(0, 0, mask.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
     }
@@ -255,4 +296,63 @@ fn box_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, left: usize, right
 pub fn compose(frame: &mut Pixmap, layer: &Layer, opacity: f32) {
     let paint = PixmapPaint { opacity, blend_mode: BlendMode::SourceOver, ..PixmapPaint::default() };
     frame.draw_pixmap(layer.x, layer.y, layer.pixmap.as_ref(), &paint, Transform::identity(), None);
+}
+
+/// A drawing operation of a layer, in device px.
+pub enum Op {
+    /// A filled path.
+    Fill(tiny_skia::Path, Rgba),
+    /// Text: the glyphs' path, its colour and its shadows.
+    Text(tiny_skia::Path, Rgba, Vec<Shadow>),
+    /// A blurred shadow of a path (`drop-shadow`, text).
+    Shadow(tiny_skia::Path, Shadow),
+    /// A `box-shadow`: the blurred shadow of a path, outside the path only.
+    BoxShadow(tiny_skia::Path, Shadow),
+    /// A stroked path: width (device px), round joins and caps.
+    Stroke(tiny_skia::Path, Rgba, f32),
+    /// A filled path with a vertical gradient from `top` to `bottom` (device y).
+    Gradient(tiny_skia::Path, (f32, Rgba), (f32, Rgba)),
+}
+
+impl Op {
+    fn bounds(&self) -> (Rect, &[Shadow], f32) {
+        match self {
+            Op::Fill(p, _) | Op::Gradient(p, _, _) => (p.bounds(), &[], 0.0),
+            Op::Text(p, _, s) => (p.bounds(), s, 0.0),
+            Op::Shadow(p, s) | Op::BoxShadow(p, s) => (p.bounds(), std::slice::from_ref(s), 0.0),
+            Op::Stroke(p, _, w) => (p.bounds(), &[], *w / 2.0),
+        }
+    }
+}
+
+/// Paints `ops` into a layer just large enough for them (shadows included); `None` when there is
+/// nothing to paint.
+pub fn render(ops: &[Op]) -> Option<Layer> {
+    let mut bounds: Option<(f32, f32, f32, f32)> = None;
+    for op in ops {
+        let (b, shadows, grow) = op.bounds();
+        let (mut x0, mut y0, mut x1, mut y1) = (b.left() - grow, b.top() - grow, b.right() + grow, b.bottom() + grow);
+        for s in shadows {
+            let reach = 1.5 * s.blur + 2.0;
+            x0 = x0.min(b.left() + s.dx - reach);
+            y0 = y0.min(b.top() + s.dy - reach);
+            x1 = x1.max(b.right() + s.dx + reach);
+            y1 = y1.max(b.bottom() + s.dy + reach);
+        }
+        let (x0, y0, x1, y1) = (x0 - 1.0, y0 - 1.0, x1 + 1.0, y1 + 1.0);
+        bounds = Some(bounds.map_or((x0, y0, x1, y1), |(a, b, c, d)| (a.min(x0), b.min(y0), c.max(x1), d.max(y1))));
+    }
+    let (x0, y0, x1, y1) = bounds?;
+    let mut surface = Surface::new(x0, y0, x1, y1);
+    for op in ops {
+        match op {
+            Op::Fill(p, c) => surface.fill_path(p, *c),
+            Op::Text(p, c, s) => surface.text(p, *c, s),
+            Op::Shadow(p, s) => surface.shadow(p, *s),
+            Op::BoxShadow(p, s) => surface.shadow_outside(p, *s, true),
+            Op::Stroke(p, c, w) => surface.stroke_path(p, *c, *w),
+            Op::Gradient(p, a, b) => surface.gradient_path(p, *a, *b),
+        }
+    }
+    Some(surface.into_layer())
 }

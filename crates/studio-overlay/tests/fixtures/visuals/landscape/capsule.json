@@ -1,0 +1,191 @@
+{
+ "title": "Plans prêts à l'emploi",
+ "kicker": "",
+ "closingLine": "",
+ "credits": "",
+ "language": "fr",
+ "segments": [
+  {
+   "id": "image",
+   "mood": "calm",
+   "text": "Une image fixe qui bouge lentement.",
+   "visual": {
+    "type": "image",
+    "src": "mire.png",
+    "motion": "zoom-in",
+    "focus": [
+     0.3,
+     0.4
+    ],
+    "fit": "cover",
+    "dim": 0.35,
+    "caption": "Une légende assez longue pour tenir sur deux lignes au moins",
+    "credit": "Mire de test · ffmpeg"
+   }
+  },
+  {
+   "id": "clip",
+   "mood": "pulse",
+   "text": "Un extrait vidéo, entier, sur un fond flou.",
+   "visual": {
+    "type": "video",
+    "src": "clip.mp4",
+    "start": 0.5,
+    "loop": true,
+    "fit": "contain",
+    "dim": 0.2,
+    "caption": "Clip",
+    "credit": ""
+   }
+  },
+  {
+   "id": "titre",
+   "mood": "calm",
+   "text": "Un titre plein écran.",
+   "visual": {
+    "type": "title",
+    "text": "Tout est code, même la vidéo",
+    "sub": "Une démonstration"
+   }
+  },
+  {
+   "id": "citation",
+   "mood": "calm",
+   "text": "Le code est la seule source de vérité, et le reste suit.",
+   "visual": {
+    "type": "quote",
+    "text": "Le code est la seule source de vérité, et le reste suit.",
+    "author": "Un développeur"
+   }
+  },
+  {
+   "id": "chiffre",
+   "mood": "pulse",
+   "text": "Mille deux cent trente-quatre euros.",
+   "visual": {
+    "type": "stat",
+    "value": 1234.5,
+    "decimals": 1,
+    "prefix": "",
+    "suffix": " €",
+    "label": "dépensés chaque année pour un rendu que l'on peut calculer"
+   }
+  },
+  {
+   "id": "liste",
+   "mood": "calm",
+   "text": "Trois étapes.",
+   "visual": {
+    "type": "list",
+    "items": [
+     "Écrire la narration",
+     "Générer les voix et la musique, puis vérifier le tout avant le rendu final",
+     "Rendre"
+    ],
+    "numbered": false
+   }
+  },
+  {
+   "id": "etapes",
+   "mood": "calm",
+   "text": "Les mêmes, numérotées.",
+   "visual": {
+    "type": "list",
+    "items": [
+     "Écrire",
+     "Générer",
+     "Rendre"
+    ],
+    "numbered": true
+   }
+  },
+  {
+   "id": "barres",
+   "mood": "calm",
+   "text": "Des barres.",
+   "visual": {
+    "type": "chart",
+    "kind": "bar",
+    "data": [
+     {
+      "label": "2022",
+      "value": 12
+     },
+     {
+      "label": "2023",
+      "value": 30.5
+     },
+     {
+      "label": "2024",
+      "value": 21
+     },
+     {
+      "label": "Projection 2025",
+      "value": 44
+     }
+    ],
+    "unit": "Mo",
+    "title": "Taille du rendu"
+   }
+  },
+  {
+   "id": "courbe",
+   "mood": "calm",
+   "text": "Une courbe.",
+   "visual": {
+    "type": "chart",
+    "kind": "line",
+    "data": [
+     {
+      "label": "lun.",
+      "value": 3
+     },
+     {
+      "label": "mar.",
+      "value": 7
+     },
+     {
+      "label": "mer.",
+      "value": 5
+     },
+     {
+      "label": "jeu.",
+      "value": 9.25
+     },
+     {
+      "label": "ven.",
+      "value": 8
+     }
+    ],
+    "unit": "%",
+    "title": ""
+   }
+  },
+  {
+   "id": "dates",
+   "mood": "calm",
+   "text": "Quatre dates.",
+   "visual": {
+    "type": "dates",
+    "events": [
+     {
+      "date": "1895",
+      "text": "Premières projections"
+     },
+     {
+      "date": "1927",
+      "text": "Le cinéma devient parlant"
+     },
+     {
+      "date": "1995",
+      "text": "Premier long métrage entièrement calculé"
+     },
+     {
+      "date": "2026",
+      "text": "Une vidéo écrite comme du code"
+     }
+    ]
+   }
+  }
+ ]
+}

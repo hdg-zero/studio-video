@@ -27,6 +27,8 @@ pub struct TextStyle {
     pub word_spacing: f32,
     /// `text-transform: uppercase`.
     pub uppercase: bool,
+    /// `font-variant-numeric: tabular-nums`.
+    pub tabular: bool,
 }
 
 impl TextStyle {
@@ -42,7 +44,7 @@ impl TextStyle {
 
     /// The shaped `text` (already transformed) as one inline item, for [`Line::slice`].
     pub fn shape_item(&self, text: &str) -> Line {
-        font::shape_item(&self.spec(), text, self.letter_spacing, self.word_spacing)
+        font::shape_item(&self.spec(), text, self.letter_spacing, self.word_spacing, self.tabular)
     }
 
     /// Rounded ascent, descent and line gap of the primary font.
@@ -84,6 +86,7 @@ pub struct Run {
 }
 
 /// A piece of a line in one style: a word, or the spaces after it.
+#[derive(Clone)]
 pub struct Fragment {
     /// Left edge, from the paragraph's left (px).
     pub x: f32,
@@ -100,6 +103,7 @@ pub struct Fragment {
 }
 
 /// A line of the paragraph.
+#[derive(Clone)]
 pub struct LineBox {
     /// Top of the line box, from the paragraph's top (px).
     pub top: f32,
@@ -117,6 +121,7 @@ pub struct LineBox {
 }
 
 /// A laid-out paragraph.
+#[derive(Clone)]
 pub struct Paragraph {
     /// Lines, top to bottom.
     pub lines: Vec<LineBox>,
@@ -344,6 +349,7 @@ mod tests {
             letter_spacing: 0.0,
             word_spacing: 0.0,
             uppercase: false,
+            tabular: false,
         }
     }
 
