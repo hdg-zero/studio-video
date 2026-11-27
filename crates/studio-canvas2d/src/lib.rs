@@ -399,7 +399,7 @@ impl Context {
                 }
             }
             Command::Translate([x, y]) => {
-                self.state.transform = self.state.transform.pre_translate(*x as f32, *y as f32)
+                self.state.transform = self.state.transform.pre_translate(*x as f32, *y as f32);
             }
             Command::Rotate(a) => {
                 let (s, c) = (a.sin() as f32, a.cos() as f32);

@@ -25,7 +25,21 @@ pub mod world;
 
 /// The names a scene file imports (`use studio_scene::prelude::*`).
 pub mod prelude {
+    pub use crate::canvas::{Align, Baseline, Canvas, Composite, Gradient};
+    pub use crate::capsule::{CapsuleDef, Frame, Layout, SceneContext, Timeline, WorldContext, define_scene};
+    pub use crate::curves::{CatmullRomCurve3, Curve, CurveType, LineCurve3, Path, QuadraticBezierCurve3, Shape};
+    pub use crate::geometry::{self, Attribute, BufferGeometry};
+    pub use crate::helpers::{
+        DrawLines, SampleOptions, TextSpriteOptions, circle_segments, dot_texture, draw_lines, make_points,
+        points_material, sample_points, starfield, text_sprite,
+    };
+    pub use crate::js::{PI, acos, asin, atan, atan2, ceil, cos, exp, floor, log, pow, round, sin, sqrt, tan};
     pub use crate::math::{
         RandomTable, Rng, clamp, clamp01, create_rng, create_rng_n, hash_string, lerp, random_table, smooth,
+    };
+    pub use crate::math3d::{Color, Euler, EulerOrder, Matrix4, Quaternion, Vector2, Vector3, vec3};
+    pub use crate::world::{
+        Blending, Bloom, FogExp2, Geo, Image, Kind, Mat, Material, MaterialKind, Obj, Object3D, PerspectiveCamera,
+        Side, Tex, Texture, Uniform, World,
     };
 }

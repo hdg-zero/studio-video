@@ -102,7 +102,7 @@ pub struct CapsuleInfo {
 }
 
 /// How a draw's vertices are assembled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Primitive {
     /// Triangles (`Mesh`).
     #[default]
@@ -120,7 +120,7 @@ pub enum Primitive {
 }
 
 /// The shader of a material.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Shading {
     /// `MeshBasicMaterial`.
     #[default]
@@ -140,7 +140,7 @@ pub enum Shading {
 }
 
 /// `blending`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Blending {
     /// None.
     None,
@@ -154,7 +154,7 @@ pub enum Blending {
 }
 
 /// `side`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Side {
     /// Front.
     #[default]
