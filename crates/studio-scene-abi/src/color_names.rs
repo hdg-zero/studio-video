@@ -1,7 +1,9 @@
-//! Generated from three.js r160 `math/Color.js`.
+//! CSS colour keywords (generated from three.js r160 `math/Color.js`, the same list as CSS Color 4).
+
+#![allow(clippy::unreadable_literal)]
 
 // three.js' `_colorKeywords` (CSS colour names), sorted for a binary search.
-pub(crate) const COLOR_NAMES: [(&str, u32); 148] = [
+const COLOR_NAMES: [(&str, u32); 148] = [
     ("aliceblue", 0xF0F8FF),
     ("antiquewhite", 0xFAEBD7),
     ("aqua", 0x00FFFF),
@@ -151,3 +153,9 @@ pub(crate) const COLOR_NAMES: [(&str, u32); 148] = [
     ("yellow", 0xFFFF00),
     ("yellowgreen", 0x9ACD32),
 ];
+
+/// The sRGB value of a CSS colour keyword (ASCII case-insensitive), `transparent` excepted.
+pub fn named_color(name: &str) -> Option<u32> {
+    let lower = name.to_ascii_lowercase();
+    COLOR_NAMES.binary_search_by(|(n, _)| n.cmp(&lower.as_str())).ok().map(|i| COLOR_NAMES[i].1)
+}

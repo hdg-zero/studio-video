@@ -11,6 +11,7 @@
 
 pub mod canvas;
 pub mod codec;
+pub mod color_names;
 pub mod ffi;
 
 pub use codec::{Decode, Encode, Reader};

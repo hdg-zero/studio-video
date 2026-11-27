@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 
-pub use studio_scene_abi::canvas::{Align, Baseline};
+pub use studio_scene_abi::canvas::{Align, Baseline, Composite};
 use studio_scene_abi::canvas::{Command, Paint, Request};
 use studio_scene_abi::{Decode, Encode};
 
@@ -127,6 +127,10 @@ impl Canvas {
     /// `globalAlpha = …`.
     pub fn global_alpha(&mut self, a: f64) -> &mut Self {
         self.push(Command::GlobalAlpha(a))
+    }
+    /// `globalCompositeOperation = …`.
+    pub fn global_composite_operation(&mut self, c: Composite) -> &mut Self {
+        self.push(Command::CompositeOperation(c))
     }
     /// `font = …`.
     pub fn font(&mut self, f: &str) -> &mut Self {

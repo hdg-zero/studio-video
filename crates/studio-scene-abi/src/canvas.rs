@@ -60,6 +60,16 @@ pub enum Align {
     End,
 }
 
+/// `globalCompositeOperation` (the values the scenes use).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Composite {
+    /// `source-over` (default).
+    #[default]
+    SourceOver,
+    /// `destination-out`: erases where drawn.
+    DestinationOut,
+}
+
 /// One call on the context.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
@@ -119,6 +129,8 @@ pub enum Command {
     Rotate(f64),
     /// `scale(x, y)`.
     Scale([f64; 2]),
+    /// `globalCompositeOperation = …`.
+    CompositeOperation(Composite),
     /// `putImageData`-like: RGBA pixels drawn at (x, y).
     PutImage {
         /// Destination.
@@ -206,6 +218,7 @@ macro_rules! unit_enum {
 }
 
 unit_enum!(Baseline { Alphabetic = 0, Top = 1, Middle = 2, Bottom = 3, Hanging = 4, Ideographic = 5 });
+unit_enum!(Composite { SourceOver = 0, DestinationOut = 1 });
 unit_enum!(Align { Start = 0, Left = 1, Center = 2, Right = 3, End = 4 });
 
 impl Encode for Command {
@@ -309,6 +322,10 @@ impl Encode for Command {
                 tag(27, out);
                 p.encode(out);
             }
+            Self::CompositeOperation(c) => {
+                tag(29, out);
+                c.encode(out);
+            }
             Self::PutImage { at, width, height, pixels } => {
                 tag(28, out);
                 at.encode(out);
@@ -357,6 +374,7 @@ impl Decode for Command {
                 height: Decode::decode(r)?,
                 pixels: Decode::decode(r)?,
             },
+            29 => Self::CompositeOperation(Decode::decode(r)?),
             n => return Err(codec::Error::BadTag("Command", n)),
         })
     }

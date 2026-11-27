@@ -13,7 +13,6 @@
 
 pub mod canvas;
 pub mod capsule;
-mod color_names;
 pub mod curves;
 pub mod earcut;
 pub mod geometry;

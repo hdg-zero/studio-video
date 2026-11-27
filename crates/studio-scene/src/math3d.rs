@@ -1160,9 +1160,7 @@ impl Color {
                 _ => None,
             };
         }
-        let lower = s.to_ascii_lowercase();
-        let names = &crate::color_names::COLOR_NAMES;
-        names.binary_search_by(|(n, _)| n.cmp(&lower.as_str())).ok().map(|i| Self::hex(names[i].1))
+        studio_scene_abi::color_names::named_color(s).map(Self::hex)
     }
 
     /// `getHex()`: the sRGB value.
