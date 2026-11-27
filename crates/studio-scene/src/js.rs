@@ -48,6 +48,10 @@ pub fn pow(x: f64, y: f64) -> f64 {
 pub fn sqrt(x: f64) -> f64 {
     x.sqrt()
 }
+/// `Math.floor`.
+pub fn floor(x: f64) -> f64 {
+    x.floor()
+}
 /// `Math.round`: halves go up.
 pub fn round(x: f64) -> f64 {
     let r = x.floor();

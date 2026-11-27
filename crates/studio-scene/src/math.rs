@@ -100,11 +100,12 @@ pub struct Rng {
 
 impl Rng {
     /// Next value in `[0, 1)`.
+    #[allow(clippy::should_implement_trait, reason = "the runtime's name: `rng.next()`")]
     pub fn next(&mut self) -> f64 {
         self.s = self.s.wrapping_add(0x6d2b_79f5);
         let mut t = self.s;
         t = (t ^ (t >> 15)).wrapping_mul(t | 1);
-        t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+        t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 0x3d));
         f64::from(t ^ (t >> 14)) / 4_294_967_296.0
     }
 }
