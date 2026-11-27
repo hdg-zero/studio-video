@@ -11,6 +11,9 @@
 // materials mirror three.js' flags one for one
 #![allow(clippy::struct_excessive_bools)]
 
+/// The boundary with the studio (re-exported for the `capsule!` macro).
+pub use studio_scene_abi as abi;
+
 pub mod canvas;
 pub mod capsule;
 pub mod curves;
@@ -26,7 +29,7 @@ pub mod world;
 /// The names a scene file imports (`use studio_scene::prelude::*`).
 pub mod prelude {
     pub use crate::canvas::{Align, Baseline, Canvas, Composite, Gradient};
-    pub use crate::capsule::{CapsuleDef, Frame, Layout, SceneContext, Timeline, WorldContext, define_scene};
+    pub use crate::capsule::{CapsuleDef, Frame, Layout, SceneContext, SceneDef, Timeline, WorldContext, define_scene};
     pub use crate::curves::{CatmullRomCurve3, Curve, CurveType, LineCurve3, Path, QuadraticBezierCurve3, Shape};
     pub use crate::geometry::{self, Attribute, BufferGeometry};
     pub use crate::helpers::{

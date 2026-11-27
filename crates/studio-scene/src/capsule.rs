@@ -427,6 +427,7 @@ pub fn build_for_host(
 macro_rules! capsule {
     ($def:expr) => {
         /// Version of the studio's scene ABI this library speaks.
+        #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         pub extern "C" fn studio_abi_version() -> u32 {
             $crate::abi::ABI_VERSION
@@ -436,6 +437,7 @@ macro_rules! capsule {
         ///
         /// # Safety
         /// Called by the studio with valid pointers.
+        #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn studio_new(
             host: *const $crate::abi::ffi::HostApi,
@@ -458,6 +460,7 @@ macro_rules! capsule {
         ///
         /// # Safety
         /// Called by the studio with an instance from `studio_new`.
+        #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn studio_frame(
             instance: *mut ::std::ffi::c_void,
@@ -472,6 +475,7 @@ macro_rules! capsule {
         ///
         /// # Safety
         /// Called by the studio once per instance.
+        #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn studio_free(instance: *mut ::std::ffi::c_void) {
             // SAFETY: forwarded from the studio

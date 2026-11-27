@@ -15,6 +15,9 @@ studio-audio = { path = "crates/studio-audio" }
 studio-core = { path = "crates/studio-core" }
 studio-scene = { path = "crates/studio-scene" }
 studio-scene-abi = { path = "crates/studio-scene-abi" }
+studio-scenes = { path = "crates/studio-scenes" }
+studio-gfx = { path = "crates/studio-gfx" }
+studio-canvas2d = { path = "crates/studio-canvas2d" }
 studio-tts = { path = "crates/studio-tts" }
 glam = "0.34"
 hound = "3.5"

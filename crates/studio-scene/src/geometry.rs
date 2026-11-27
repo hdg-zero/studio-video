@@ -51,6 +51,14 @@ impl Attribute {
         self.array[j + 2] = v.z as f32;
     }
 
+    /// `setXYZ(i, x, y, z)` with JavaScript numbers (stored as `f32`).
+    pub fn set_xyz(&mut self, i: usize, x: f64, y: f64, z: f64) {
+        let j = i * self.item_size;
+        self.array[j] = x as f32;
+        self.array[j + 1] = y as f32;
+        self.array[j + 2] = z as f32;
+    }
+
     /// `needsUpdate = true`.
     pub fn needs_update(&mut self) {
         self.version += 1;
