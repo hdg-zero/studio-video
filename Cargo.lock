@@ -1893,10 +1893,16 @@ name = "studio-cli"
 version = "2.0.0-alpha.2"
 dependencies = [
  "hound",
+ "png",
+ "ryu-js",
  "serde",
  "serde_json",
  "studio-audio",
+ "studio-canvas2d",
  "studio-core",
+ "studio-gfx",
+ "studio-scene-abi",
+ "studio-scenes",
  "studio-tts",
  "tempfile",
  "tokio",
