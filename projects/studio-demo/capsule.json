@@ -1,0 +1,244 @@
+{
+  "$schema": "../../schemas/capsule.schema.json",
+  "title": "Studio vidéo",
+  "kicker": "Écrire · Générer · Rendre",
+  "closingLine": "Une idée. Un fichier. Une vidéo.",
+  "credits": "<b>Studio vidéo</b>Écrit et rendu avec le studio, version 1.8<br>Voix : « Voix Narratrice Marie », Voxtral TTS 3 (via OpenRouter)<br>Scènes : Three.js · Musique générée par programme · Captures : interface du studio",
+  "language": "fr",
+  "look": {
+    "background": "#050812",
+    "accent": "#ffb35c",
+    "fogDensity": 0.016,
+    "bloom": 0.8,
+    "exposure": 1.1
+  },
+  "timing": {
+    "introLead": 0.8,
+    "lead": 0.45,
+    "tail": 0.5,
+    "outroTail": 1.6,
+    "credits": 4
+  },
+  "voice": {
+    "model": "mistralai/voxtral-mini-tts-3-0",
+    "voice": "fr_marie_curious",
+    "concurrency": 3,
+    "credit": "Voxtral TTS 3"
+  },
+  "music": {
+    "root": 50,
+    "major": true,
+    "gain": 0.4,
+    "duck": 0.55,
+    "seed": 7
+  },
+  "segments": [
+    {
+      "id": "intro",
+      "mood": "intro",
+      "text": "Cette vidéo n'a été ni filmée, ni montée. Elle a été écrite dans un fichier, puis calculée image par image."
+    },
+    {
+      "id": "ecrire",
+      "mood": "calm",
+      "label": "01 · Écrire",
+      "key": "L'assistant<small>rédige, vous validez</small>",
+      "text": "Tout part d'un sujet. L'assistant rédige la narration avec le modèle de votre choix, sur OpenRouter. Vous relisez, vous validez.",
+      "visual": {
+        "type": "video",
+        "src": "assistant.mp4",
+        "loop": false,
+        "dim": 0
+      }
+    },
+    {
+      "id": "web",
+      "mood": "calm",
+      "label": "01 · Écrire",
+      "key": "Recherche web",
+      "text": "Pour vérifier une date ou un chiffre, il cherche sur le web, avec OpenRouter, Brave ou Tavily.",
+      "visual": {
+        "type": "list",
+        "items": [
+          "OpenRouter",
+          "Brave Search",
+          "Tavily"
+        ]
+      }
+    },
+    {
+      "id": "voix",
+      "mood": "pulse",
+      "label": "02 · Voix",
+      "key": "Les voix<small>la voix donne le rythme</small>",
+      "text": "Les voix sont générées segment par segment. Modifiez une phrase : seul son segment repart en génération. Et c'est la voix qui donne le rythme à toute la vidéo.",
+      "visual": {
+        "type": "video",
+        "src": "voix.mp4",
+        "loop": false,
+        "dim": 0
+      }
+    },
+    {
+      "id": "musique",
+      "mood": "bright",
+      "label": "03 · Musique",
+      "key": "Composée<small>par programme</small>",
+      "text": "La musique est composée par programme. Elle suit les ambiances du récit et s'efface sous la voix."
+    },
+    {
+      "id": "scenes",
+      "mood": "build",
+      "label": "04 · Images",
+      "key": "Scènes 3D<small>Three.js</small>",
+      "text": "Les scènes 3D sont écrites en code, par vous ou par l'assistant. Un bâtiment du dix-huitième siècle…"
+    },
+    {
+      "id": "reseau",
+      "mood": "build",
+      "label": "04 · Images",
+      "text": "ou les signaux d'un réseau de neurones."
+    },
+    {
+      "id": "plans",
+      "mood": "pulse",
+      "label": "04 · Images",
+      "key": "",
+      "text": "Et sans une ligne de code, huit types de plans sont prêts à l'emploi.",
+      "visual": {
+        "type": "stat",
+        "value": 8,
+        "label": "types de plans"
+      }
+    },
+    {
+      "id": "citation",
+      "mood": "pulse",
+      "text": "Une citation, qui apparaît mot après mot, avec son auteur.",
+      "visual": {
+        "type": "quote",
+        "text": "Les cellules qui s'activent ensemble se connectent ensemble.",
+        "author": "Carla Shatz, 1992, d'après Donald Hebb (traduction)"
+      }
+    },
+    {
+      "id": "graphique",
+      "mood": "pulse",
+      "key": "Temps de parole<small>de cette vidéo, en secondes</small>",
+      "text": "Un graphique, comme le temps de parole de chaque partie de cette vidéo.",
+      "visual": {
+        "type": "chart",
+        "kind": "bar",
+        "unit": "s",
+        "data": [
+          {
+            "label": "Ouverture",
+            "value": 6.3
+          },
+          {
+            "label": "Écrire",
+            "value": 13
+          },
+          {
+            "label": "Voix",
+            "value": 8.8
+          },
+          {
+            "label": "Musique",
+            "value": 5
+          },
+          {
+            "label": "Images",
+            "value": 25.5
+          },
+          {
+            "label": "Rendu",
+            "value": 6.6
+          },
+          {
+            "label": "Fin",
+            "value": 6.3
+          }
+        ]
+      }
+    },
+    {
+      "id": "frise",
+      "mood": "pulse",
+      "key": "Le studio",
+      "text": "Une frise, pour retracer les versions du studio.",
+      "visual": {
+        "type": "dates",
+        "events": [
+          {
+            "date": "1.0",
+            "text": "Scènes, voix, musique"
+          },
+          {
+            "date": "1.2",
+            "text": "Interface et assistant"
+          },
+          {
+            "date": "1.5",
+            "text": "Plans sans code"
+          },
+          {
+            "date": "1.7",
+            "text": "Recherche web au choix"
+          },
+          {
+            "date": "1.8",
+            "text": "Formats verticaux"
+          }
+        ]
+      }
+    },
+    {
+      "id": "image",
+      "mood": "pulse",
+      "text": "Une image qui bouge, en zoom ou en travelling,",
+      "visual": {
+        "type": "image",
+        "src": "fractale.jpg",
+        "motion": "zoom-in",
+        "focus": [
+          0.4,
+          0.17
+        ],
+        "dim": 0,
+        "caption": "L'ensemble de Mandelbrot, calculé par programme"
+      }
+    },
+    {
+      "id": "extrait",
+      "mood": "pulse",
+      "text": "ou un extrait vidéo.",
+      "visual": {
+        "type": "video",
+        "src": "extrait.mp4",
+        "dim": 0
+      }
+    },
+    {
+      "id": "rendu",
+      "mood": "build",
+      "label": "05 · Rendu",
+      "key": "Une commande<small>tout s'enchaîne</small>",
+      "text": "Enfin, une seule commande enchaîne la voix, la musique et le rendu en Full HD. Seules les scènes modifiées sont recalculées.",
+      "visual": {
+        "type": "video",
+        "src": "terminal.mp4",
+        "loop": false,
+        "dim": 0
+      }
+    },
+    {
+      "id": "outro",
+      "mood": "finale",
+      "text": "Et comme tout se pilote en ligne de commande, un agent IA peut tout faire de bout en bout. C'est ainsi que cette vidéo a été produite."
+    }
+  ],
+  "format": {
+    "width": 1920
+  }
+}

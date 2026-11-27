@@ -4,7 +4,11 @@
 //! - `parity`: the parity and differential suites against the TypeScript studio
 //!   (`STUDIO_ORACLE_HOME` must point to it, built, with its `node_modules`; python3 with numpy
 //!   and ffmpeg for the audio suites);
+//! - `scene-parity <project> [<scene>…]`: the 3-D layer of a ported project against its
+//!   TypeScript scenes (`scenes-ts/`), image by image (see [`scene_parity`]);
 //! - `schema`: regenerates `schemas/capsule.schema.json`.
+
+mod scene_parity;
 
 use std::process::{Command, ExitCode};
 
@@ -59,8 +63,9 @@ fn main() -> ExitCode {
         "check" => check(),
         "parity" => parity(),
         "schema" => schema(),
+        "scene-parity" => scene_parity::scene_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         _ => {
-            eprintln!("usage : cargo xtask <check|parity|schema>");
+            eprintln!("usage : cargo xtask <check|parity|scene-parity|schema>");
             false
         }
     };

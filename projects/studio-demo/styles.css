@@ -1,0 +1,7 @@
+/* Larger subtitles, readable on a phone without sound; headlines kept beside the screen captures.
+   (In the TypeScript version, scenes/index.ts injected these rules; a project's styles.css is the
+   place for them, and both studios read it.) */
+.sub { font-size: 31px; padding: 0 90px; bottom: 30px; font-weight: 500; }
+.sub span { background: rgba(0, 0, 0, 0.62); padding: 4px 12px; }
+.key { max-width: 330px; font-size: 38px; }
+.key small { font-size: 19px; }
