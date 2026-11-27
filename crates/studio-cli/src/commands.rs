@@ -127,9 +127,11 @@ Réglages dans capsule.json → \"music\" (root, major, gain, duck, seed).",
     cmd!(
         "stills",
         "rend quelques images et une planche contact pour vérifier le cadrage",
-        "studio stills <projet> [t1 t2 …] [--gpu auto|gpu|cpu] [--layer 3d]
+        "studio stills <projet> [t1 t2 …] [--gpu auto|gpu|cpu] [--layer 3d|ui|all]
 Sans temps : une image au milieu de chaque segment. Affiche le chemin de la planche (PNG).
-  --layer 3d   la couche 3-D seule (les titres et sous-titres arrivent avec la phase P4)",
+  --layer 3d    la couche 3-D seule (les scènes)
+  --layer ui    plans tout faits, titres et sous-titres seuls, sur fond noir (sans GPU)
+  --layer all   l'image complète, comme dans la vidéo (par défaut)",
         [string("gpu"), string("layer")],
         stills
     ),
@@ -439,15 +441,11 @@ async fn stills(a: Parsed, c: Ctx) -> Result<Value> {
     if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
         return Err(Error::msg("times are seconds, e.g. `studio stills demo 2 8.5 20`"));
     }
-    match a.str("layer") {
-        Some("3d") => {}
-        None => log::warn("titres et sous-titres pas encore portés (phase P4) : couche 3-D seule"),
-        Some(other) => return Err(Error::msg(format!("--layer must be 3d until phase P4 (got \"{other}\")"))),
-    }
+    let layers = crate::render3d::layers_choice(a.str("layer"))?;
     let gpu = crate::render3d::gpu_choice(a.str("gpu"))?;
     let cancel = c.cancel.clone();
     let (_files, sheet) =
-        tokio::task::spawn_blocking(move || crate::render3d::render_stills(&project, &times, gpu, &cancel))
+        tokio::task::spawn_blocking(move || crate::render3d::render_stills(&project, &times, layers, gpu, &cancel))
             .await
             .map_err(io)??;
     let file = studio_core::js::path::text(&sheet);

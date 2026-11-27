@@ -11,9 +11,12 @@ pub mod html;
 pub mod media;
 pub mod overlays;
 pub mod paint;
+pub mod styles;
 pub mod subtitles;
 pub mod text;
+pub mod ui;
 pub mod visuals;
 
 pub use overlays::{Meta, OverlaySpec, Overlays};
+pub use ui::Ui;
 pub use visuals::{FrameInfo, Media, Visuals, frame_at};

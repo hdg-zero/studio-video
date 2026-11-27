@@ -2011,6 +2011,7 @@ dependencies = [
  "studio-canvas2d",
  "studio-core",
  "studio-gfx",
+ "studio-overlay",
  "studio-scene-abi",
  "studio-scenes",
  "studio-tts",

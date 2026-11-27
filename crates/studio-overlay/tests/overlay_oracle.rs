@@ -1,7 +1,8 @@
 //! The overlays against the TypeScript studio's (`tests/fixtures/oracle`, made by
 //! `tests/fixtures/make-oracle.sh`): a landscape capsule with line subtitles and a portrait one
 //! with word-by-word subtitles, over black, at instants covering the title card, the labels,
-//! the headlines, the subtitles, the closing line, the credits and the dips.
+//! the headlines, the subtitles, the closing line, the credits and the dips; then again with
+//! `styled.css` as the project's `styles.css`.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -24,21 +25,26 @@ fn read_png(file: &Path) -> (u32, u32, Vec<u8>) {
     (info.width, info.height, rgb)
 }
 
-fn check(name: &str) {
+fn check(name: &str, styled: bool) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let capsule: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(dir.join(name).join("capsule.json")).unwrap()).unwrap();
     let capsule = studio_core::capsule::parse_capsule(&capsule, "capsule.json").unwrap();
     let timeline: studio_core::timeline::Timeline =
         serde_json::from_str(&std::fs::read_to_string(dir.join(name).join("timeline.json")).unwrap()).unwrap();
-    let spec = OverlaySpec::from_capsule(&capsule, HashSet::new());
+    let mut spec = OverlaySpec::from_capsule(&capsule, HashSet::new());
     let mut warnings = Vec::new();
+    if styled {
+        let css = std::fs::read_to_string(dir.join("styled.css")).unwrap();
+        spec.styles = studio_overlay::styles::Styles::new(&css, &mut |w| warnings.push(w.to_owned()));
+    }
+    let oracle_dir = if styled { format!("{name}-styled") } else { name.to_owned() };
     let mut overlays = Overlays::new(&spec, &timeline, &mut |w| warnings.push(w.to_owned()));
     assert!(warnings.is_empty(), "{warnings:?}");
     let (w, h) = overlays.size();
     let mut failures = Vec::new();
     for t in TIMES {
-        let (ow, oh, oracle) = read_png(&dir.join(format!("oracle/{name}/t{t}.png")));
+        let (ow, oh, oracle) = read_png(&dir.join(format!("oracle/{oracle_dir}/t{t}.png")));
         assert_eq!((ow, oh), (w, h), "{name} t={t}: frame size");
         let mut frame = tiny_skia::Pixmap::new(w, h).unwrap();
         frame.fill(tiny_skia::Color::BLACK);
@@ -52,20 +58,30 @@ fn check(name: &str) {
         }
         let mean = sum as f64 / (f64::from(w) * f64::from(h) * 3.0);
         let far = far as f64 / (f64::from(w) * f64::from(h));
-        eprintln!("{name} t={t}: mean {mean:.3}, > 24: {:.3} %", far * 100.0);
+        eprintln!("{oracle_dir} t={t}: mean {mean:.3}, > 24: {:.3} %", far * 100.0);
         if mean > MAX_MEAN || far > MAX_FAR {
             failures.push(format!("t={t}: mean {mean:.3}, > 24: {:.3} %", far * 100.0));
         }
     }
-    assert!(failures.is_empty(), "{name}: {failures:?}");
+    assert!(failures.is_empty(), "{oracle_dir}: {failures:?}");
 }
 
 #[test]
 fn landscape_matches_the_oracle() {
-    check("landscape");
+    check("landscape", false);
+}
+
+#[test]
+fn landscape_with_project_styles_matches_the_oracle() {
+    check("landscape", true);
 }
 
 #[test]
 fn portrait_matches_the_oracle() {
-    check("portrait");
+    check("portrait", false);
+}
+
+#[test]
+fn portrait_with_project_styles_matches_the_oracle() {
+    check("portrait", true);
 }

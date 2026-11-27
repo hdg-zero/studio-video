@@ -1,5 +1,6 @@
-//! `studio stills --layer 3d` on a project made from the template, compared with the images the
-//! TypeScript studio renders for the same timeline (Chromium + SwiftShader, overlays hidden).
+//! `studio stills` on a project made from the template, compared with the images the TypeScript
+//! studio renders for the same timeline (Chromium + SwiftShader): the 3-D layer alone
+//! (`--layer 3d`, overlays hidden in the oracle) and the whole picture (`--layer all`).
 //!
 //! The oracle images come from `fixtures/template/make-oracle.sh`; the timeline is the one
 //! `studio timeline --estimate` computes for the template. Rendering uses the software adapter
@@ -53,22 +54,24 @@ fn template_stills_match_the_typescript_studio() {
     let project = dir.path().join("demo");
     std::fs::create_dir_all(project.join(".studio")).unwrap();
     std::fs::copy(fixtures.join("timeline.json"), project.join(".studio/timeline.json")).unwrap();
-    let st = Command::new(bin)
-        .arg("stills")
-        .arg(&project)
-        .args(TIMES)
-        .args(["--gpu", "cpu", "--layer", "3d"])
-        .output()
-        .expect("studio stills");
-    assert!(st.status.success(), "studio stills: {}", String::from_utf8_lossy(&st.stderr));
-    assert!(project.join(".studio/contact_sheet.png").is_file(), "contact sheet");
     let mut failures = Vec::new();
-    for t in TIMES {
-        let name = format!("t{t}.png");
-        let (mean, over) = compare(&project.join(".studio/stills").join(&name), &fixtures.join("oracle").join(&name));
-        eprintln!("{name}: mean {mean:.3}, >24 {over:.3} %");
-        if mean > 1.0 || over > 1.0 {
-            failures.push(format!("{name}: mean {mean:.3}, >24 {over:.3} %"));
+    for (layer, oracle) in [("3d", "oracle"), ("all", "oracle-all")] {
+        let st = Command::new(bin)
+            .arg("stills")
+            .arg(&project)
+            .args(TIMES)
+            .args(["--gpu", "cpu", "--layer", layer])
+            .output()
+            .expect("studio stills");
+        assert!(st.status.success(), "studio stills --layer {layer}: {}", String::from_utf8_lossy(&st.stderr));
+        assert!(project.join(".studio/contact_sheet.png").is_file(), "contact sheet");
+        for t in TIMES {
+            let name = format!("t{t}.png");
+            let (mean, over) = compare(&project.join(".studio/stills").join(&name), &fixtures.join(oracle).join(&name));
+            eprintln!("--layer {layer} {name}: mean {mean:.3}, >24 {over:.3} %");
+            if mean > 1.0 || over > 1.0 {
+                failures.push(format!("--layer {layer} {name}: mean {mean:.3}, >24 {over:.3} %"));
+            }
         }
     }
     assert!(failures.is_empty(), "differs from the TypeScript studio:\n{}", failures.join("\n"));

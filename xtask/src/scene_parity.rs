@@ -1,12 +1,14 @@
-//! `cargo xtask scene-parity <project> [<scene>…]`: the 3-D layer of a ported project, rendered by
-//! the TypeScript studio (its scenes kept in `scenes-ts/`) and by the Rust studio, compared image
-//! by image.
+//! `cargo xtask scene-parity <project> [--all] [<scene>…]`: the pictures of a ported project,
+//! rendered by the TypeScript studio (its scenes kept in `scenes-ts/`) and by the Rust studio,
+//! compared image by image.
 //!
 //! Each scene (`scenes/<segment id>.rs`) is rendered at 10 %, 50 % and 90 % of its segment, with
 //! the project's `.studio/timeline.json`, on the software adapter (`--gpu cpu`) on both sides.
-//! The TypeScript studio renders a copy of the project in which titles, subtitles and visuals are
-//! hidden; scenes imported from other projects (`../../<project>/scenes/…`) are copied from the
-//! oracle, and missing media are replaced by placeholders (the visuals are hidden anyway).
+//! By default only the 3-D layer is compared: the TypeScript studio renders a copy of the project
+//! in which titles, subtitles and visuals are hidden. With `--all`, the whole picture (scenes,
+//! ready-made shots, titles, subtitles, dips, vignette), and the segments with a ready-made shot
+//! but no scene too. Scenes imported from other projects (`../../<project>/scenes/…`) are copied
+//! from the oracle, and missing media are replaced by placeholders, the same on both sides.
 //!
 //! Output in `target/scene-parity/<project>/`: `ts/`, `rs/`, `diff/` (differences × 4) and
 //! `report.md`. A scene passes when every image has a mean difference ≤ 1 and at most 1 % of
@@ -112,6 +114,8 @@ struct Job {
     oracle: PathBuf,
     work: PathBuf,
     scenes: Vec<(String, Vec<String>)>,
+    /// `--layer` of the Rust studio: `3d` or `all`.
+    layer: &'static str,
 }
 
 impl Job {
@@ -137,8 +141,8 @@ impl Job {
                 }
             }
         }
-        if hide {
-            // the 3-D layer only: titles, subtitles, fades, visuals and the vignette are phase P4
+        if hide && self.layer == "3d" {
+            // the 3-D layer only: titles, subtitles, fades, visuals and the vignette hidden
             std::fs::write(root.join("styles.css"), "#ui, #fade, #visual, #vig { display: none !important; }\n")
                 .map_err(|e| e.to_string())?;
         }
@@ -182,7 +186,7 @@ impl Job {
             .args(["run", "--quiet", "--locked", "-p", "studio-cli", "--", "stills"])
             .arg(&root)
             .args(self.times())
-            .args(["--gpu", "cpu", "--layer", "3d"]))
+            .args(["--gpu", "cpu", "--layer", self.layer]))
     }
 
     fn report(&self) -> Result<bool, String> {
@@ -192,9 +196,10 @@ impl Job {
         let still =
             |side: &str, t: &str| self.work.join(side).join(&self.name).join(format!(".studio/stills/t{t}.png"));
         let mut md = format!(
-            "# Parité des scènes : {}\n\nCouche 3D, adaptateur logiciel des deux côtés. Seuils : écart moyen ≤ {MEAN_MAX}, \
+            "# Parité des scènes : {}\n\n{}, adaptateur logiciel des deux côtés. Seuils : écart moyen ≤ {MEAN_MAX}, \
              pixels au-delà de 24 ≤ {OVER_MAX} %.\n\n| Scène | t (s) | Écart moyen | > 24 | Verdict |\n|---|---|---|---|---|\n",
-            self.name
+            self.name,
+            if self.layer == "3d" { "Couche 3D" } else { "Image complète" }
         );
         let mut ok = true;
         for (scene, times) in &self.scenes {
@@ -217,7 +222,7 @@ pub fn scene_parity(args: &[String]) -> bool {
         return fail("STUDIO_ORACLE_HOME doit désigner le studio TypeScript (construit, avec node_modules)");
     };
     let Some(project) = args.first().map(PathBuf::from) else {
-        return fail("usage : cargo xtask scene-parity <projet> [<scène>…]");
+        return fail("usage : cargo xtask scene-parity <projet> [--all] [<scène>…]");
     };
     let project = match project.canonicalize() {
         Ok(p) => p,
@@ -234,7 +239,22 @@ pub fn scene_parity(args: &[String]) -> bool {
             Ok(Ok(v)) => v,
             _ => return fail("timeline.json illisible"),
         };
-    let only: BTreeSet<&str> = args[1..].iter().map(String::as_str).collect();
+    let all = args[1..].iter().any(|a| a == "--all");
+    // segments with a ready-made shot (`visual` in capsule.json)
+    let shots: BTreeSet<String> = std::fs::read_to_string(project.join("capsule.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .map(|c| {
+            c["segments"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|s| s["visual"].is_object())
+                .filter_map(|s| s["id"].as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    let only: BTreeSet<&str> = args[1..].iter().map(String::as_str).filter(|a| *a != "--all").collect();
     let scenes: Vec<(String, Vec<String>)> = timeline["segments"]
         .as_array()
         .into_iter()
@@ -243,7 +263,8 @@ pub fn scene_parity(args: &[String]) -> bool {
             let id = s["id"].as_str()?;
             let (t0, t1) = (s["t0"].as_f64()?, s["t1"].as_f64()?);
             let wanted = only.is_empty() || only.contains(id);
-            (wanted && project.join("scenes").join(format!("{id}.rs")).is_file())
+            let shown = project.join("scenes").join(format!("{id}.rs")).is_file() || (all && shots.contains(id));
+            (wanted && shown)
                 .then(|| (id.to_owned(), [0.1, 0.5, 0.9].iter().map(|p| tenth(t0 + p * (t1 - t0))).collect()))
         })
         .collect();
@@ -251,7 +272,7 @@ pub fn scene_parity(args: &[String]) -> bool {
         return fail("aucune scène à comparer");
     }
     let work = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/scene-parity")).join(&name);
-    let job = Job { project, name, oracle, work, scenes };
+    let job = Job { project, name, oracle, work, scenes, layer: if all { "all" } else { "3d" } };
     match job.typescript().and_then(|()| job.rust()).and_then(|()| job.report()) {
         Ok(ok) => {
             eprintln!("{} rapport : {}", if ok { "✓" } else { "✗" }, job.work.join("report.md").display());

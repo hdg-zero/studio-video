@@ -19,6 +19,7 @@ studio-scenes.workspace = true
 studio-scene-abi.workspace = true
 studio-gfx.workspace = true
 studio-canvas2d.workspace = true
+studio-overlay.workspace = true
 png.workspace = true
 ryu-js.workspace = true
 serde.workspace = true

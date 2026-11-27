@@ -1,7 +1,5 @@
-//! The 3-D layer: `studio build` (compiling the scenes) and `studio stills --layer 3d`.
-//!
-//! Overlays (titles, subtitles, ready-made shots) come in phase P4; until then `stills` renders
-//! the 3-D layer only, which is what the parity tests compare.
+//! The pictures: `studio build` (compiling the scenes) and `studio stills`, the 3-D layer
+//! (scenes on the GPU) under the 2-D one (ready-made shots and overlays, `studio-overlay`).
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -134,37 +132,112 @@ fn write_png(file: &Path, image: &studio_gfx::Image) -> Result<()> {
     std::fs::rename(&tmp, file).map_err(|e| Error::msg(format!("{}: {e}", file.display())))
 }
 
-/// Renders the 3-D layer at `times` (default: one per segment) into `.studio/stills`, then the
-/// contact sheet; returns the image files and the sheet.
+/// The layers `studio stills` paints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layers {
+    /// The scenes only.
+    ThreeD,
+    /// The ready-made shots and the overlays, over black.
+    Ui,
+    /// Everything, as the video shows it.
+    All,
+}
+
+/// `--layer 3d|ui|all`.
+pub fn layers_choice(value: Option<&str>) -> Result<Layers> {
+    match value.unwrap_or("all") {
+        "3d" => Ok(Layers::ThreeD),
+        "ui" => Ok(Layers::Ui),
+        "all" => Ok(Layers::All),
+        other => Err(Error::msg(format!("--layer must be 3d, ui or all (got \"{other}\")"))),
+    }
+}
+
+/// The 2-D layer of `project`; `credits_source` as the scene library decided.
+pub fn ui_layer(
+    project: &Project,
+    timeline: &Timeline,
+    credits_source: Option<String>,
+    strict: bool,
+) -> Result<studio_overlay::Ui> {
+    let styles = match std::fs::read_to_string(&project.paths.styles) {
+        Ok(css) => css,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(Error::msg(format!("{}: {e}", project.paths.styles.display()))),
+    };
+    studio_overlay::Ui::new(
+        &project.capsule,
+        timeline,
+        &styles,
+        &project.paths.media,
+        &project.paths.frames,
+        credits_source,
+        strict,
+        &mut |w| log::warn(w),
+    )
+    .map_err(Error::msg)
+}
+
+/// The scenes, ready to render frames.
+struct Stage {
+    instance: studio_scenes::Instance,
+    renderer: studio_gfx::Renderer,
+    target: studio_gfx::Target,
+}
+
+impl Stage {
+    fn new(project: &Project, timeline: &Timeline, gpu: studio_gfx::GpuChoice) -> Result<Self> {
+        let built = build_scenes(project)?;
+        let library = studio_scenes::Library::open(&built.library).map_err(|e| Error::msg(e.to_string()))?;
+        let config = config(project, timeline);
+        let handler: studio_scenes::HostHandler = Box::new(|req| studio_canvas2d::handle(req, &mut |m| log::warn(m)));
+        let instance =
+            studio_scenes::Instance::new(library, &config, handler).map_err(|e| Error::msg(e.to_string()))?;
+        instance.info.warnings.iter().for_each(|w| log::warn(w));
+        let gpu = studio_gfx::Gpu::new(gpu).map_err(|e| Error::msg(e.to_string()))?;
+        log::debug(&format!("adaptateur : {}", gpu.describe()));
+        let look = &project.capsule.look;
+        let format = &project.capsule.format;
+        // as the TypeScript studio: no MSAA on a software rasteriser
+        let msaa = if gpu.is_software() { 0 } else { look.msaa };
+        let target = studio_gfx::Target {
+            width: format.width as u32,
+            height: format.height as u32,
+            pixel_ratio: format.pixel_ratio as f32,
+            msaa,
+            exposure: look.exposure as f32,
+        };
+        Ok(Self { instance, renderer: studio_gfx::Renderer::new(gpu), target })
+    }
+
+    fn render(&mut self, t: f64) -> Result<studio_gfx::Image> {
+        let at = |e: &dyn std::fmt::Display| Error::msg(format!("t={}: {e}", js_number(t)));
+        let frame = self.instance.frame(t).map_err(|e| at(&e))?;
+        let image = self.renderer.render(&frame, &self.target).map_err(|e| at(&e))?;
+        self.renderer.take_warnings().iter().for_each(|w| log::warn(&format!("t={}: {w}", js_number(t))));
+        Ok(image)
+    }
+}
+
+/// Renders `layers` at `times` (default: one per segment) into `.studio/stills`, then the contact
+/// sheet; returns the image files and the sheet.
 pub fn render_stills(
     project: &Project,
     times: &[f64],
+    layers: Layers,
     gpu: studio_gfx::GpuChoice,
     cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<(Vec<PathBuf>, PathBuf)> {
     let timeline = load_timeline(project)?;
     let times = if times.is_empty() { segment_times(&timeline) } else { times.to_vec() };
-    let built = build_scenes(project)?;
-    let library = studio_scenes::Library::open(&built.library).map_err(|e| Error::msg(e.to_string()))?;
-    let config = config(project, &timeline);
-    let handler: studio_scenes::HostHandler = Box::new(|req| studio_canvas2d::handle(req, &mut |m| log::warn(m)));
-    let mut instance =
-        studio_scenes::Instance::new(library, &config, handler).map_err(|e| Error::msg(e.to_string()))?;
-    instance.info.warnings.iter().for_each(|w| log::warn(w));
-    let gpu = studio_gfx::Gpu::new(gpu).map_err(|e| Error::msg(e.to_string()))?;
-    log::debug(&format!("adaptateur : {}", gpu.describe()));
-    let look = &project.capsule.look;
-    let format = &project.capsule.format;
-    // as the TypeScript studio: no MSAA on a software rasteriser
-    let msaa = if gpu.is_software() { 0 } else { look.msaa };
-    let target = studio_gfx::Target {
-        width: format.width as u32,
-        height: format.height as u32,
-        pixel_ratio: format.pixel_ratio as f32,
-        msaa,
-        exposure: look.exposure as f32,
+    let mut stage = if layers == Layers::Ui { None } else { Some(Stage::new(project, &timeline, gpu)?) };
+    let mut ui = if layers == Layers::ThreeD {
+        None
+    } else {
+        let source = stage.as_ref().and_then(|s| s.instance.info.credits_scene.clone());
+        Some(ui_layer(project, &timeline, source, true)?)
     };
-    let mut renderer = studio_gfx::Renderer::new(gpu);
+    let format = &project.capsule.format;
     let dir = &project.paths.stills;
     match std::fs::remove_dir_all(dir) {
         Ok(()) => {}
@@ -188,9 +261,26 @@ pub fn render_stills(
             return Err(Error::Aborted);
         }
         progress(i);
-        let frame = instance.frame(t).map_err(|e| Error::msg(format!("t={}: {e}", js_number(t))))?;
-        let image = renderer.render(&frame, &target).map_err(|e| Error::msg(format!("t={}: {e}", js_number(t))))?;
-        renderer.take_warnings().iter().for_each(|w| log::warn(&format!("t={}: {w}", js_number(t))));
+        let image = match (&mut stage, &mut ui) {
+            (Some(stage), ui) => {
+                let mut image = stage.render(t)?;
+                if let Some(ui) = ui
+                    && !ui.paint_rgba(t, &mut image.data)
+                {
+                    let (w, h) = ui.size();
+                    return Err(Error::msg(format!(
+                        "image 3-D de {}×{}, calque 2-D de {w}×{h}",
+                        image.width, image.height
+                    )));
+                }
+                image
+            }
+            (None, Some(ui)) => {
+                let (width, height) = ui.size();
+                studio_gfx::Image { width, height, data: ui.paint_black(t) }
+            }
+            (None, None) => unreachable!("at least one layer"),
+        };
         let file = dir.join(format!("t{}.png", js_number(t)));
         write_png(&file, &image)?;
         files.push(file);

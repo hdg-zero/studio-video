@@ -17,6 +17,7 @@ use tiny_skia::{Pixmap, Transform};
 
 use crate::html::{self, Piece};
 use crate::paint::{self, Layer, Op, Shadow};
+use crate::styles::{Node, Styles};
 use crate::subtitles::{split_subtitles, split_word_cues};
 use crate::text::{self, Align, Flow, LineHeight, Paragraph, Run, TextStyle, layout_unit};
 
@@ -55,6 +56,8 @@ pub struct OverlaySpec {
     pub words: bool,
     /// Segments whose ready-made shot shows the headline itself.
     pub own_headline: HashSet<String>,
+    /// The rules of the headlines and subtitles (the runtime's, then the project's).
+    pub styles: Styles,
 }
 
 impl OverlaySpec {
@@ -74,6 +77,7 @@ impl OverlaySpec {
             },
             words: capsule.subtitle_style() == SubtitleStyle::Words,
             own_headline,
+            styles: Styles::default(),
         }
     }
 
@@ -151,6 +155,7 @@ enum Horizontal {
 }
 
 /// Vertical placement.
+#[derive(Clone, Copy)]
 enum Vertical {
     Top(f32),
     Bottom(f32),
@@ -397,6 +402,24 @@ impl Overlays {
             Shadow { dx: 0.0, dy: 2.0 * d, blur: 16.0 * d, color: black(0.95) },
             Shadow { dx: 0.0, dy: 0.0, blur: 3.0 * d, color: black(0.9) },
         ];
+        // the cascade of the headline and subtitle rules (`.portrait` on the stage when vertical)
+        let st = &spec.styles;
+        let stage = Node { tag: "div", classes: if portrait { &["portrait"] } else { &[] } };
+        let key_path = [stage, Node { tag: "div", classes: &["o", "key"] }];
+        let small_path = [stage, key_path[1], Node { tag: "small", classes: &[] }];
+        let sub_path = [stage, Node { tag: "div", classes: &["o", "sub"] }];
+        let span_path = [stage, sub_path[1], Node { tag: "span", classes: &[] }];
+        let words_path = [stage, Node { tag: "div", classes: &["o", "sub", "words"] }];
+        let text_style = |path: &[Node<'_>], family: &'static str, weight: u16, color: Rgba| {
+            let size = st.px_or(path, "font-size", fh, 16.0);
+            let mut t = style(family, st.number(path, "font-weight").map_or(weight, |w| w as u16), size, color);
+            t.color = st.color(path, "color").unwrap_or(color);
+            t.letter_spacing = st.px_or(path, "letter-spacing", fh, 0.0);
+            t.word_spacing = st.px_or(path, "word-spacing", fh, 0.0);
+            t
+        };
+        let line_height =
+            |path: &[Node<'_>]| st.number(path, "line-height").map_or(LineHeight::Normal, LineHeight::Factor);
         let full = |pad_left: f32, pad_right: f32| Horizontal::Fill { left: 0.0, right: 0.0, pad_left, pad_right };
         let simple = |horizontal, vertical, align, blocks| BoxSpec {
             horizontal,
@@ -439,23 +462,23 @@ impl Overlays {
                 add(Content::Box(b.lay_out(fw, fh, d)), s.t0 + 0.5, s.t1 - 0.2, 0.4);
             }
             if !spec_s.key.is_empty() && !spec.own_headline.contains(&spec_s.id) {
-                let mut k = style(SANS, 600, if portrait { 36.0 } else { 40.0 }, FG);
-                k.letter_spacing = -0.01 * k.size;
-                let small = style(SANS, 300, if portrait { 19.0 } else { 20.0 }, MUTED);
+                let k = text_style(&key_path, SANS, 400, FG);
+                let small = text_style(&small_path, SANS, 400, FG);
+                let small_top = st.px_or(&small_path, "margin-top", fh, 0.0);
                 let blocks = html_blocks(
                     &spec_s.key,
                     &k,
-                    LineHeight::Factor(1.12),
+                    line_height(&key_path),
                     false,
-                    |p| p.small.then(|| (small.clone(), 10.0, 0.0)),
+                    |p| p.small.then(|| (small.clone(), small_top, 0.0)),
                     warn,
                 );
-                let horizontal = if portrait {
-                    Horizontal::Fill { left: 48.0, right: 104.0, pad_left: 0.0, pad_right: 0.0 }
-                } else {
-                    Horizontal::Shrink { left: 56.0, max: 720.0 }
+                let left = st.px_or(&key_path, "left", fh, 0.0);
+                let horizontal = match (st.px(&key_path, "max-width", fh), st.px(&key_path, "right", fh)) {
+                    (None, Some(right)) => Horizontal::Fill { left, right, pad_left: 0.0, pad_right: 0.0 },
+                    (max, _) => Horizontal::Shrink { left, max: max.unwrap_or(f32::INFINITY) },
                 };
-                let top = if portrait { 148.0 } else { 84.0 };
+                let top = st.px_or(&key_path, "top", fh, 0.0);
                 let b = simple(horizontal, Vertical::Top(top), Align::Left, blocks);
                 add(Content::Box(b.lay_out(fw, fh, d)), s.t0 + 0.7, s.t1 - 0.2, 0.5);
             }
@@ -464,10 +487,15 @@ impl Overlays {
                 continue;
             }
             if spec.words {
-                let mut w = style(SANS, 700, if portrait { 46.0 } else { 40.0 }, FG);
-                w.letter_spacing = -0.01 * w.size;
-                let mut space = w.clone();
-                space.word_spacing = 0.12 * w.size;
+                let mut w = text_style(&words_path, SANS, 400, FG);
+                let space = w.clone();
+                w.word_spacing = 0.0;
+                let words_line_height = line_height(&words_path);
+                let words_pad =
+                    (st.px_or(&words_path, "padding-left", fh, 0.0), st.px_or(&words_path, "padding-right", fh, 0.0));
+                let words_vertical = st
+                    .px(&words_path, "top", fh)
+                    .map_or_else(|| Vertical::Bottom(st.px_or(&words_path, "bottom", fh, 0.0)), Vertical::Top);
                 let word_shadows = vec![
                     Shadow { dx: 0.0, dy: 2.0 * d, blur: 18.0 * d, color: black(0.95) },
                     Shadow { dx: 0.0, dy: 0.0, blur: 4.0 * d, color: black(0.95) },
@@ -483,18 +511,13 @@ impl Overlays {
                     let block = Block {
                         runs,
                         strut: space.clone(),
-                        line_height: LineHeight::Factor(1.15),
+                        line_height: words_line_height,
                         margin_top: 0.0,
                         margin_bottom: 0.0,
                     };
-                    let (horizontal, vertical) = if portrait {
-                        (full(56.0, 88.0), Vertical::Top(spec.height * 0.6))
-                    } else {
-                        (full(120.0, 120.0), Vertical::Bottom(64.0))
-                    };
                     let b = BoxSpec {
-                        horizontal,
-                        vertical,
+                        horizontal: full(words_pad.0, words_pad.1),
+                        vertical: words_vertical,
                         align: Align::Center,
                         blocks: vec![block],
                         shadows: word_shadows.clone(),
@@ -517,17 +540,26 @@ impl Overlays {
                     );
                 }
             } else {
-                let st = style(SANS, 400, 25.0, FG);
+                let sub_style = text_style(&sub_path, SANS, 400, FG);
+                let horizontal = || {
+                    full(st.px_or(&sub_path, "padding-left", fh, 0.0), st.px_or(&sub_path, "padding-right", fh, 0.0))
+                };
+                let bottom = st.px_or(&sub_path, "bottom", fh, 0.0);
+                // a span without background keeps its padding: it still takes room in the line
+                let span = SpanBox {
+                    color: st.color(&span_path, "background-color").unwrap_or(black(0.0)),
+                    pad_x: st.px_or(&span_path, "padding-left", fh, 0.0),
+                    pad_y: st.px_or(&span_path, "padding-top", fh, 0.0),
+                    radius: st.px_or(&span_path, "border-radius", fh, 0.0),
+                };
                 for cue in split_subtitles(&spec_s.text, voice, s.dur) {
-                    let (horizontal, bottom) =
-                        if portrait { (full(48.0, 96.0), 300.0) } else { (full(150.0, 150.0), 40.0) };
                     let mut b = simple(
-                        horizontal,
+                        horizontal(),
                         Vertical::Bottom(bottom),
                         Align::Center,
-                        vec![Block::plain(&cue.text, st.clone(), LineHeight::Factor(1.3))],
+                        vec![Block::plain(&cue.text, sub_style.clone(), line_height(&sub_path))],
                     );
-                    b.span = Some(SpanBox { color: black(0.45), pad_x: 10.0, pad_y: 3.0, radius: 3.0 });
+                    b.span = Some(span);
                     add(Content::Box(b.lay_out(fw, fh, d)), cue.start - 0.12, cue.end + 0.05, 0.12);
                 }
             }
