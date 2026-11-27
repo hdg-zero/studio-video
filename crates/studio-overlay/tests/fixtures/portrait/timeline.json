@@ -1,0 +1,60 @@
+{
+ "segments": [
+  {
+   "id": "intro",
+   "mood": "intro",
+   "label": "",
+   "key": "",
+   "text": "Cette vidéo n'a été ni filmée, ni montée. Elle a été écrite dans un fichier, puis calculée image par image.",
+   "dur": 7.133,
+   "t0": 0,
+   "voice": 3.2,
+   "t1": 11.433
+  },
+  {
+   "id": "ecrire",
+   "mood": "calm",
+   "label": "01 · Écrire",
+   "key": "L'assistant<small>rédige, vous validez</small>",
+   "text": "Tout part d'un sujet : l'assistant rédige la narration avec le modèle de votre choix, sur OpenRouter, et vous relisez tranquillement chaque phrase avant de valider le tout.",
+   "dur": 11.467,
+   "t0": 11.433,
+   "voice": 12.333,
+   "t1": 24.9
+  },
+  {
+   "id": "voix",
+   "mood": "pulse",
+   "label": "02 · Voix",
+   "key": "Une longue accroche qui tient sur deux lignes au moins",
+   "text": "Les voix sont générées segment par segment. Modifiez une phrase !",
+   "dur": 4.333,
+   "t0": 24.9,
+   "voice": 25.8,
+   "t1": 31.233
+  },
+  {
+   "id": "outro",
+   "mood": "finale",
+   "label": "",
+   "key": "",
+   "text": "Voilà, c'est tout.",
+   "dur": 1.2,
+   "t0": 31.233,
+   "voice": 32.133,
+   "t1": 35.133
+  },
+  {
+   "id": "credits",
+   "mood": "finale",
+   "label": "",
+   "key": "",
+   "text": "",
+   "dur": 0,
+   "t0": 35.133,
+   "voice": null,
+   "t1": 41.133
+  }
+ ],
+ "duration": 41.133
+}

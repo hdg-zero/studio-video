@@ -1,0 +1,13 @@
+{
+  "title": "Le studio vidéo",
+  "kicker": "Écrire · Générer · Rendre",
+  "closingLine": "Une idée. Un fichier. Une vidéo.",
+  "credits": "<b>Studio vidéo</b>Écrit et rendu avec le studio<br>Voix : « Marie » · Musique générée par programme",
+  "language": "fr",
+  "segments": [
+    { "id": "intro", "mood": "intro", "text": "Cette vidéo n'a été ni filmée, ni montée. Elle a été écrite dans un fichier, puis calculée image par image." },
+    { "id": "ecrire", "mood": "calm", "label": "01 · Écrire", "key": "L'assistant<small>rédige, vous validez</small>", "text": "Tout part d'un sujet : l'assistant rédige la narration avec le modèle de votre choix, sur OpenRouter, et vous relisez tranquillement chaque phrase avant de valider le tout." },
+    { "id": "voix", "mood": "pulse", "label": "02 · Voix", "key": "Une longue accroche qui tient sur deux lignes au moins", "text": "Les voix sont générées segment par segment. Modifiez une phrase !" },
+    { "id": "outro", "mood": "finale", "text": "Voilà, c'est tout." }
+  ]
+}

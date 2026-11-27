@@ -1,0 +1,22 @@
+[package]
+name = "studio-overlay"
+description = "Overlays of a capsule: title card, labels, headlines, subtitles, closing line, credits, fades, ready-made shots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+studio-canvas2d.workspace = true
+studio-core.workspace = true
+regex.workspace = true
+tiny-skia = "0.12"
+
+[dev-dependencies]
+png.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -10,6 +10,9 @@ use std::sync::OnceLock;
 use rustybuzz::ttf_parser::{GlyphId, OutlineBuilder};
 use rustybuzz::{Face, UnicodeBuffer};
 
+/// What receives glyph outlines ([`Line::outline`]).
+pub use rustybuzz::ttf_parser::OutlineBuilder as OutlineSink;
+
 pub(crate) struct EmbeddedFace {
     family: &'static str,
     weight: u16,
@@ -148,6 +151,12 @@ pub struct Glyph {
     pub(crate) id: GlyphId,
     pub(crate) x: f32,
     pub(crate) y: f32,
+    /// Pen position before the glyph.
+    pen: f32,
+    /// Advance, spacing included.
+    advance: f32,
+    /// Byte offset in the text of the cluster the glyph belongs to.
+    cluster: usize,
 }
 
 /// A shaped line of text.
@@ -164,12 +173,30 @@ pub struct Line {
     pub ascent: f32,
     /// See `ascent`.
     pub descent: f32,
+    /// Font line gap (hhea), rounded like Blink: `line-height: normal` is ascent + descent + gap.
+    pub line_gap: f32,
     size: f32,
     faces: Vec<&'static FontFace>,
 }
 
 /// Shapes `text` with the font `spec`.
 pub fn shape(spec: &FontSpec, text: &str) -> Line {
+    shape_spaced(spec, text, 0.0, 0.0)
+}
+
+/// [`shape`] with CSS `letter-spacing` (added after every character, the last one included;
+/// optional ligatures off, as in Blink) and `word-spacing` (added to every space), in pixels.
+pub fn shape_spaced(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32) -> Line {
+    shape_with(spec, text, letter_spacing, word_spacing, true)
+}
+
+/// [`shape_spaced`] of a whole text item, as Blink's inline layout shapes it (kerning across
+/// spaces), instead of word by word as the canvas does; [`Line::slice`] cuts it into lines.
+pub fn shape_item(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32) -> Line {
+    shape_with(spec, text, letter_spacing, word_spacing, false)
+}
+
+fn shape_with(spec: &FontSpec, text: &str, letter_spacing: f32, word_spacing: f32, by_word: bool) -> Line {
     let faces = select(spec);
     let pick = |c: char| faces.iter().rposition(|f| f.covers(c)).unwrap_or(faces.len() - 1);
     // the primary font (the metrics): the face that renders a space
@@ -187,6 +214,7 @@ pub fn shape(spec: &FontSpec, text: &str) -> Line {
     // Blink rounds the ascent and descent of a SimpleFontData on Linux
     let ascent = (asc * size / upem).round();
     let descent = (desc * size / upem).round();
+    let line_gap = (f32::from(primary.line_gap()) * size / upem).round();
 
     let mut glyphs = Vec::new();
     let mut pen = 0.0f32;
@@ -197,9 +225,9 @@ pub fn shape(spec: &FontSpec, text: &str) -> Line {
         let mut j = i + 1;
         // Blink shapes word by word (CachingWordShaper), a space being a word of its own: no
         // kerning across spaces. Combining marks follow their base's face when it has them.
-        if chars[i].1 != ' ' {
+        if !by_word || chars[i].1 != ' ' {
             while j < chars.len()
-                && chars[j].1 != ' '
+                && (!by_word || chars[j].1 != ' ')
                 && (pick(chars[j].1) == face || (is_mark(chars[j].1) && faces[face].covers(chars[j].1)))
             {
                 j += 1;
@@ -212,19 +240,42 @@ pub fn shape(spec: &FontSpec, text: &str) -> Line {
         buffer.guess_segment_properties();
         let f = &faces[face].face;
         let scale = size / f.units_per_em() as f32;
-        let out = rustybuzz::shape(f, &[], buffer);
-        for (info, pos) in out.glyph_infos().iter().zip(out.glyph_positions()) {
+        let features = if letter_spacing == 0.0 { Vec::new() } else { no_ligatures() };
+        let out = rustybuzz::shape(f, &features, buffer);
+        let infos = out.glyph_infos();
+        for (k, (info, pos)) in infos.iter().zip(out.glyph_positions()).enumerate() {
+            let before = pen;
+            pen += pos.x_advance as f32 * scale;
+            // spacing after the last glyph of each cluster (one per character without ligatures)
+            if infos.get(k + 1).is_none_or(|n| n.cluster != info.cluster) {
+                let next = infos.get(k + 1).map_or(end - start, |n| n.cluster as usize);
+                let cluster =
+                    text[start..end].get(info.cluster as usize..next.max(info.cluster as usize)).unwrap_or(" ");
+                pen += letter_spacing * cluster.chars().count().max(1) as f32;
+                if cluster.starts_with(' ') {
+                    pen += word_spacing;
+                }
+            }
             glyphs.push(Glyph {
                 face,
                 id: GlyphId(info.glyph_id as u16),
-                x: pen + pos.x_offset as f32 * scale,
+                x: before + pos.x_offset as f32 * scale,
                 y: -(pos.y_offset as f32) * scale,
+                pen: before,
+                advance: pen - before,
+                cluster: start + info.cluster as usize,
             });
-            pen += pos.x_advance as f32 * scale;
         }
         i = j;
     }
-    Line { glyphs, width: pen, em_ascent, em_descent, ascent, descent, size, faces }
+    Line { glyphs, width: pen, em_ascent, em_descent, ascent, descent, line_gap, size, faces }
+}
+
+fn no_ligatures() -> Vec<rustybuzz::Feature> {
+    [b"liga", b"clig", b"dlig", b"hlig", b"calt"]
+        .iter()
+        .map(|t| rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(t), 0, ..))
+        .collect()
 }
 
 fn is_mark(c: char) -> bool {
@@ -232,6 +283,18 @@ fn is_mark(c: char) -> bool {
 }
 
 impl Line {
+    /// The glyphs of the characters in `range` (byte offsets of the shaped text), the pen
+    /// starting at the first of them.
+    #[must_use]
+    pub fn slice(&self, range: std::ops::Range<usize>) -> Line {
+        let glyphs: Vec<Glyph> = self.glyphs.iter().filter(|g| range.contains(&g.cluster)).copied().collect();
+        let origin = glyphs.iter().map(|g| g.pen).fold(f32::INFINITY, f32::min);
+        let origin = if origin.is_finite() { origin } else { 0.0 };
+        let width = glyphs.iter().map(|g| g.advance).sum();
+        let glyphs = glyphs.into_iter().map(|g| Glyph { x: g.x - origin, pen: g.pen - origin, ..g }).collect();
+        Line { glyphs, width, faces: self.faces.clone(), ..*self }
+    }
+
     /// Calls `sink` with each glyph's outline in CSS pixels (y down); `origin` maps a glyph's
     /// position relative to the pen's start on the baseline to where its origin goes.
     pub fn outline(&self, origin: impl Fn(f32, f32) -> (f32, f32), sink: &mut impl OutlineBuilder) {
