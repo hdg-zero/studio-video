@@ -66,6 +66,8 @@ blob-report/
 projects/*
 # studio-demo : la présentation du studio, portée en Rust (D8), publiée comme exemple.
 !projects/studio-demo/
+# tout-est-code : le second projet porté (D8, phase P6).
+!projects/tout-est-code/
 
 # Dans tout projet (y compris panoptique) : cache, rendus et voix générées.
 .studio/

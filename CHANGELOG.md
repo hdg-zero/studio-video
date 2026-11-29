@@ -2,6 +2,24 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## 2.0.0-alpha.6 — 2026-11-29
+
+Portage de `tout-est-code` et shaders personnalisés (phase P6 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
+
+- **`tout-est-code` porté** (rendu 2,8 fois plus rapide que la version TypeScript en logiciel) : `projects/tout-est-code`, 11 scènes et le module commun (panneaux de code qui se tapent, nuage tiré du code affiché, champ de uns et de zéros) en Rust ; les originaux restent dans `scenes-ts/` jusqu'à la revue du mainteneur. Les voix ne sont pas versionnées : `make` les régénère avec une clé, ou estime les durées sans clé.
+- **Shaders personnalisés** : `ctx.shader_material(ShaderDef::new(WGSL).uniform("uTime", 0.0))`, puis `material.set_uniform("uTime", t)` à chaque image, l'équivalent du `THREE.ShaderMaterial`. Le shader s'écrit en WGSL (`fn fragment(in: ShaderInput) -> vec4f`, `in.uv`, uniformes dans `u`). Un shader qui ne compile pas est signalé avec le message du compilateur, et seuls ses dessins sont sautés.
+- **Texte des toiles 2D plus fidèle** : les glyphes sont rendus comme Chromium les rend sous Linux (couverture exacte, correction selon la luminance du texte) ; ils étaient un peu trop fins. Concerne les textes des scènes (`text_sprite`, panneaux, chiffres) et les nuages de points tirés sur du texte.
+- **ABI des scènes en version 2** : les bibliothèques de scènes sont recompilées automatiquement au premier `build`, `stills` ou `render`.
+
+### Migration Rust
+
+- **SDK** `studio-scene` : `ShaderDef`, `World::shader_material`, `Material::set_uniform`, uniformes `f32`, `vec2f`, `vec3f` (vecteurs et couleurs). **ABI** : `CapsuleInfo.shaders`. **`studio-gfx`** : un module WGSL par shader, compilé une fois par worker. ADR 0018.
+- **`studio-canvas2d`** : masques de glyphes à aire exacte et table de pré-mélange de Skia (gamma 1,2, contraste 0,2) pour le texte non tourné de 256 px au plus. Contre Chromium, sur 9 lignes de code : 19 410 pixels au-delà d'une demi-couverture contre 19 456 (16 660 avant). ADR 0019.
+- **Parité vérifiée** (`scene-parity`) : `tout-est-code`, 32 images sur 33 sous les seuils (écart moyen 0,001 à 0,37 sur 255), dont la scène `shader` aux trois instants (0,03 à 0,13) ; l'écart restant est `miroir` à mi-morphose (3,8), un autre tirage du même nuage, comme l'ouverture de `studio-demo` (registre de parité). `studio-demo` inchangé : 20 sur 21.
+- **Vidéo vérifiée** (`render-parity`, rendu final 1080p, 251 s, 7 546 images) : métadonnées ffprobe identiques ; 59 images échantillonnées sur 60 sous les seuils, l'écart restant étant le même instant de `miroir`. Rendu en 9 min 16 s contre 25 min 54 s (rendu logiciel des deux côtés, machine de développement à 4 cœurs).
+- **Pas encore fait** : P0 (machine de référence, GPU matériel) ; aperçu et interface (P7).
+- **Scènes portées** : modèle, `studio-demo` et `tout-est-code` : tout le périmètre D8.
+
 ## 2.0.0-alpha.5 — 2026-11-29
 
 Rendu vidéo natif (phase P5 du [plan](docs/migration-rust.md)) : `render`, `make`, `check` et `doctor` sans navigateur. Oracle : studio TypeScript 1.8.1.

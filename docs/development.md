@@ -54,6 +54,8 @@ Lints : `unsafe_code = "forbid"` (sauf `studio-scene-abi` et `studio-scenes`, en
 | `studio-audio/tests/oracle_parity.rs` | `music.wav`, `mix.wav`, `mix_norm.wav` (≤ 1 LSB, SNR ≥ 90 dB), niveaux (±0,1 dB) et `voicecheck` sur les 15 projets, voix synthétiques ; durées      | oui + numpy   |
 | `studio-canvas2d/tests/chromium_oracle.rs` | dégradés, tracés, textes et `measureText` comparés aux images de Chromium (`fixtures/canvas-oracle.mjs`)                                       | non (figés)   |
 | `studio-gfx/tests/three_oracle.rs`    | 9 scènes de fonctionnalités (matériaux, brouillard, points, lignes, instances, transparence, bloom) comparées à three.js r160 (`scene-oracle.mjs`) | non (figés)   |
+| `studio-gfx/tests/custom_shader.rs`   | matériau à shader WGSL : coordonnées de texture, uniformes d'une image à l'autre, shader invalide ou uniforme non pris en charge signalés | non |
+| `studio-canvas2d` (`mask`, unitaires) | couverture à aire exacte des masques de glyphes, tables de pré-mélange de Skia | non |
 | `studio-scenes/tests/template.rs`     | compilation du modèle, chargement de la bibliothèque, images à 4 instants                                                                            | non           |
 | `studio-cli/tests/stills.rs`          | `new` puis `stills --layer 3d` et `--layer all` sur le modèle, comparés aux images du studio TypeScript (`fixtures/template/make-oracle.sh`) | non (figés)   |
 | `studio-overlay/tests/overlay_oracle.rs` | titres, chapitres, accroches, sous-titres ligne et mot à mot, phrase de fin, générique, fondus, avec et sans `styles.css` de projet, paysage et portrait (`fixtures/make-oracle.sh`) | non (figés) |

@@ -21,3 +21,5 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0015 | [Rendu natif : choix de mise en œuvre de la phase P3](0015-rendu-natif-choix-p3.md) | Acceptée |
 | 0016 | [Incrustations natives sans moteur CSS](0016-incrustations-sans-moteur-css.md) | Acceptée |
 | 0017 | [Rendu vidéo natif : morceaux, workers, empreintes des sources](0017-rendu-video-natif.md) | Acceptée |
+| 0018 | [Shaders personnalisés en WGSL](0018-shaders-personnalises-wgsl.md) | Acceptée |
+| 0019 | [Texte des canevas : masques de glyphes corrigés comme dans Chromium](0019-texte-des-canevas-en-masques.md) | Acceptée |

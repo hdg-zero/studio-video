@@ -1,0 +1,207 @@
+{
+  "$schema": "../../schemas/capsule.schema.json",
+  "title": "Tout est code",
+  "kicker": "Capsule · Numérique",
+  "closingLine": "Décrire, c'est déjà fabriquer.",
+  "credits": "<b>Tout est code</b>A. Lovelace, notes sur la machine analytique (1843) · A. Turing (1936) · J. von Neumann (1945) · C. Shannon, « A Mathematical Theory of Communication » (1948) · M. Mathews, MUSIC, Bell Labs (1957) · farbrausch, .kkrieger (2004) · X. Wang et al., « Executable Code Actions Elicit Better LLM Agents » (CodeAct, 2024) · Anthropic, « Code execution with MCP » (novembre 2025) · A. Karpathy (2023)<br>Voix : « Le narrateur », Fish Audio S2.1 Pro Free (via OpenRouter) · Images : Three.js, calculées par programme · Musique générée par programme · Script et code écrits par Claude",
+  "language": "fr",
+  "look": {
+    "background": "#04060c",
+    "accent": "#7cf0c8",
+    "fogDensity": 0.012,
+    "bloom": 0.85,
+    "exposure": 1.05
+  },
+  "voice": {
+    "model": "fish-audio/s2.1-pro-free:free",
+    "voice": "4f2a0684dd0247dda68f339738c780e6",
+    "concurrency": 3,
+    "credit": "« Le narrateur », Fish Audio S2.1 Pro Free"
+  },
+  "music": {
+    "root": 50,
+    "major": false,
+    "gain": 0.45,
+    "duck": 0.55,
+    "seed": 11
+  },
+  "segments": [
+    {
+      "id": "intro",
+      "mood": "intro",
+      "text": "Ce que vous entendez en ce moment, ce que vous voyez, n'existe nulle part sous forme de son ou d'image. Dans la machine qui vous le montre, il n'y a que des nombres. Et ces nombres, ce sont des programmes qui les fabriquent."
+    },
+    {
+      "id": "titre",
+      "mood": "calm",
+      "text": "Tout est code. Et c'est aussi pour cela que les intelligences artificielles, pour agir, se mettent à programmer.",
+      "visual": {
+        "type": "title",
+        "text": "Tout est code",
+        "sub": "Musique, images, vidéos… et pourquoi les IA passent par le code"
+      }
+    },
+    {
+      "id": "lovelace",
+      "mood": "minimal",
+      "label": "1843 · Londres",
+      "text": "Dès mille huit cent quarante-trois, Ada Lovelace l'avait pressenti. La machine analytique de Charles Babbage, écrit-elle, ne manipule pas seulement des chiffres, mais des symboles. Elle pourrait même composer de la musique.",
+      "visual": {
+        "type": "quote",
+        "text": "La machine pourrait composer des morceaux de musique élaborés et scientifiques, de n'importe quel degré de complexité.",
+        "author": "Ada Lovelace, notes sur la machine analytique, 1843 (traduction)"
+      }
+    },
+    {
+      "id": "shannon",
+      "mood": "pulse",
+      "label": "1948 · Laboratoires Bell",
+      "key": "Le bit<small>oui ou non, un ou zéro</small>",
+      "text": "Un siècle plus tard, Claude Shannon fonde la théorie de l'information. Son idée : un texte, une voix, une photo, tout message peut s'écrire comme une suite de oui et de non. De uns et de zéros. Des bits."
+    },
+    {
+      "id": "son",
+      "mood": "build",
+      "label": "Le son",
+      "key": "Le son en nombres<small>44 100 mesures par seconde</small>",
+      "text": "Prenez un son. C'est une onde, une pression de l'air qui monte et qui descend. Pour la numériser, on la mesure à intervalles réguliers : sur un disque compact, quarante-quatre mille cent fois par seconde. La musique devient une longue liste de nombres."
+    },
+    {
+      "id": "image",
+      "mood": "calm",
+      "label": "L'image",
+      "key": "Une grille de nombres<small>rouge, vert, bleu</small>",
+      "text": "Une image, c'est une grille de points. Chaque point, trois nombres : sa part de rouge, de vert et de bleu. Une image en haute définition en compte plus de six millions. Une vidéo en enchaîne vingt-cinq à soixante par seconde."
+    },
+    {
+      "id": "mathews",
+      "mood": "suspense",
+      "label": "1957 · Bell Labs, IBM 704",
+      "key": "Une musique calculée<small>Max Mathews, programme MUSIC</small>",
+      "text": "Mais si un son n'est qu'une liste de nombres, rien n'oblige à l'enregistrer. On peut le calculer. En mille neuf cent cinquante-sept, Max Mathews fait jouer à un ordinateur IBM une pièce de dix-sept secondes. Aucun instrument : seulement un programme."
+    },
+    {
+      "id": "shader",
+      "mood": "bright",
+      "label": "Les shaders",
+      "key": "Une formule par pixel",
+      "text": "C'est pareil pour l'image. Dans un jeu vidéo, un film d'animation, ou cette vidéo, chaque point est calculé par un petit programme, un shader, que la carte graphique exécute des millions de fois par seconde."
+    },
+    {
+      "id": "kkrieger",
+      "mood": "pulse",
+      "label": "2004 · La démoscène",
+      "text": "La démoscène pousse l'idée à l'extrême. En deux mille quatre, le groupe farbrausch publie un jeu de tir complet qui tient en quatre-vingt-seize kilo-octets, moins qu'une simple photo. Textures, décors, musique : tout est recalculé par le code au lancement.",
+      "visual": {
+        "type": "stat",
+        "value": 96,
+        "suffix": " Ko",
+        "label": ".kkrieger : un jeu complet, plus léger qu'une photo"
+      }
+    },
+    {
+      "id": "livecoding",
+      "mood": "pulse",
+      "label": "Algorave",
+      "key": "Composer en programmant<small>le live coding</small>",
+      "text": "Aujourd'hui, des musiciens montent sur scène avec un ordinateur et écrivent leur musique en direct. Le code est projeté sur un écran, et le public danse sur ce qui s'écrit. On appelle cela le live coding."
+    },
+    {
+      "id": "universel",
+      "mood": "build",
+      "label": "1936 · 1945",
+      "key": "Une seule machine pour tout<small>Turing, von Neumann</small>",
+      "text": "Pourquoi tout converge-t-il vers le code ? Parce que, depuis Alan Turing et John von Neumann, l'ordinateur est une machine universelle. Le programme est rangé en mémoire, comme les données. Le même langage peut donc fabriquer un son, une image, un texte, ou un autre programme."
+    },
+    {
+      "id": "frise",
+      "mood": "build",
+      "label": "Une longue convergence",
+      "text": "En moins de deux siècles, la musique, l'image, la page imprimée et le cinéma sont tous devenus des programmes.",
+      "visual": {
+        "type": "dates",
+        "events": [
+          { "date": "1843", "text": "Lovelace imagine une machine qui compose" },
+          { "date": "1936", "text": "Turing : la machine universelle" },
+          { "date": "1948", "text": "Shannon : le bit" },
+          { "date": "1957", "text": "Mathews : la musique calculée" },
+          { "date": "1984", "text": "PostScript : la page devient un programme" },
+          { "date": "1995", "text": "Toy Story, premier long métrage tout en images de synthèse" }
+        ]
+      }
+    },
+    {
+      "id": "ia",
+      "mood": "suspense",
+      "label": "Et les IA ?",
+      "key": "Un texte qui agit",
+      "text": "C'est là qu'entrent les intelligences artificielles. Un modèle de langage ne sait produire qu'une chose : du texte. Or le code est un texte qui agit. Pour dessiner un graphique, monter une vidéo ou composer une musique, l'IA écrit le programme qui le fera."
+    },
+    {
+      "id": "codeact",
+      "mood": "minimal",
+      "label": "2024 · L'étude CodeAct",
+      "text": "En deux mille vingt-quatre, des chercheurs comparent dix-sept modèles. Quand on les laisse agir en écrivant du code, plutôt qu'en remplissant des formulaires figés, ils réussissent jusqu'à vingt pour cent de tâches en plus.",
+      "visual": {
+        "type": "stat",
+        "value": 20,
+        "prefix": "+",
+        "suffix": " %",
+        "label": "de réussite quand l'IA agit en écrivant du code (CodeAct, 17 modèles)"
+      }
+    },
+    {
+      "id": "jetons",
+      "mood": "calm",
+      "label": "2025 · Anthropic",
+      "text": "Fin deux mille vingt-cinq, Anthropic décrit un agent qui, pour la même tâche, passe de cent cinquante mille jetons de texte à deux mille, simplement en écrivant un petit programme au lieu d'appeler ses outils un par un.",
+      "visual": {
+        "type": "chart",
+        "kind": "bar",
+        "title": "Jetons consommés pour une même tâche (exemple d'Anthropic, 2025)",
+        "data": [
+          { "label": "Outils appelés un par un", "value": 150000 },
+          { "label": "En écrivant du code", "value": 2000 }
+        ]
+      }
+    },
+    {
+      "id": "pourquoi",
+      "mood": "build",
+      "label": "Pourquoi le code",
+      "text": "Le code a tout pour plaire à une machine qui écrit. Il est précis : il ne laisse pas de place au flou. Il est vérifiable : on l'exécute, et l'erreur se voit. Il est compact. Et il se réutilise, et se corrige, ligne par ligne.",
+      "visual": {
+        "type": "list",
+        "items": [
+          "Précis : pas de place au flou",
+          "Vérifiable : on l'exécute, l'erreur se voit",
+          "Compact : quelques lignes pour des millions de pixels",
+          "Réutilisable, et corrigé ligne par ligne"
+        ]
+      }
+    },
+    {
+      "id": "miroir",
+      "mood": "pulse",
+      "label": "Cette vidéo",
+      "key": "Vous regardez du code",
+      "text": "Cette vidéo en est la preuve. Aucune caméra, aucun instrument. Chaque image a été calculée par un programme, la musique synthétisée par des équations, la voix produite par un modèle. Et tout ce code, c'est une IA qui l'a écrit."
+    },
+    {
+      "id": "karpathy",
+      "mood": "minimal",
+      "label": "2023 · Andrej Karpathy",
+      "text": "Le chercheur Andrej Karpathy a résumé la suite d'une formule : le langage de programmation le plus en vogue, c'est l'anglais. Décrire ce que l'on veut devient une façon de programmer.",
+      "visual": {
+        "type": "quote",
+        "text": "Le nouveau langage de programmation le plus en vogue, c'est l'anglais.",
+        "author": "Andrej Karpathy, janvier 2023 (traduction)"
+      }
+    },
+    {
+      "id": "outro",
+      "mood": "finale",
+      "text": "Si tout est code, alors savoir dire précisément ce que l'on veut, c'est déjà commencer à créer. La frontière entre écrire et fabriquer est en train de disparaître."
+    }
+  ]
+}
