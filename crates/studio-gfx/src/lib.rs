@@ -58,6 +58,25 @@ pub struct Gpu {
     msaa_4x: bool,
 }
 
+/// The adapters wgpu sees (Vulkan and OpenGL ES): description, and whether it is a software
+/// rasteriser; for `studio doctor`.
+pub fn adapters() -> Vec<(String, bool)> {
+    let backends = wgpu::Backends::VULKAN | wgpu::Backends::GL;
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
+    descriptor.backends = backends;
+    let instance = wgpu::Instance::new(descriptor);
+    pollster::block_on(instance.enumerate_adapters(backends))
+        .iter()
+        .map(|a| {
+            let info = a.get_info();
+            (
+                format!("{} ({:?}, {:?})", info.name, info.backend, info.device_type),
+                info.device_type == wgpu::DeviceType::Cpu,
+            )
+        })
+        .collect()
+}
+
 impl Gpu {
     /// Opens an adapter: hardware before software, Vulkan before OpenGL ES.
     pub fn new(choice: GpuChoice) -> Result<Arc<Self>, GfxError> {

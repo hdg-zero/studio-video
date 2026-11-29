@@ -53,8 +53,8 @@ macro_rules! cmd {
 const RENDER_OPTIONS_USAGE: &str = "studio render <projet> [options]
   --draft             brouillon rapide (720p, x264 veryfast)
   --only id1,id2      seulement ces segments (le son suit si la sélection est contiguë)
-  -j, --workers N     navigateurs en parallèle (défaut : moitié des threads CPU, max 8)
-  --gpu MODE          auto (défaut) | gpu (exige le GPU) | cpu (SwiftShader)
+  -j, --workers N     workers en parallèle (défaut : moitié des threads CPU, max 8)
+  --gpu MODE          auto (défaut) | gpu (exige le GPU) | cpu (rendu logiciel)
   --codec C           x264 (défaut) | vaapi (GPU Intel/AMD) | nvenc (GPU NVIDIA)
   --chunk-frames N    taille max d'un morceau en images (défaut 90) : granularité du cache
   -o, --output F      fichier de sortie (défaut : out/<Titre>.mp4)";
@@ -163,7 +163,7 @@ Compile scenes/ en bibliothèque chargée par stills, preview et render ; les au
             string("only"),
             with_short(string("output"), 'o'),
         ],
-        not_yet_p5
+        render_cmd
     ),
     cmd!(
         "make",
@@ -179,23 +179,23 @@ Sans OPENROUTER_API_KEY, réutilise les voix en cache ou estime les durées.",
             string("only"),
             with_short(string("output"), 'o'),
         ],
-        not_yet_p5
+        make
     ),
     cmd!(
         "check",
         "extrait des images de la vidéo finale (vérifier le fichier, pas la page)",
         "studio check <video.mp4> <t1> <t2> …",
         [],
-        not_yet_p5
+        check
     ),
     cmd!("clean", "supprime le cache (.studio) d’un projet", "studio clean <projet>", [], clean),
     cmd!(
         "doctor",
-        "vérifie l’installation (ffmpeg, Chromium, GPU, Python)",
+        "vérifie l’installation (ffmpeg, GPU, Rust)",
         "studio doctor [--refresh-gpu]
   --refresh-gpu   refait la détection du GPU (après une mise à jour de pilote)",
         [flag("refresh-gpu")],
-        not_yet_p3
+        doctor
     ),
     cmd!(
         "schema",
@@ -441,13 +441,14 @@ async fn stills(a: Parsed, c: Ctx) -> Result<Value> {
     if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
         return Err(Error::msg("times are seconds, e.g. `studio stills demo 2 8.5 20`"));
     }
-    let layers = crate::render3d::layers_choice(a.str("layer"))?;
-    let gpu = crate::render3d::gpu_choice(a.str("gpu"))?;
+    let layers = studio_render::stills::layers_choice(a.str("layer"))?;
+    let gpu = studio_render::stage::gpu_choice(a.str("gpu"))?;
     let cancel = c.cancel.clone();
-    let (_files, sheet) =
-        tokio::task::spawn_blocking(move || crate::render3d::render_stills(&project, &times, layers, gpu, &cancel))
-            .await
-            .map_err(io)??;
+    let (_files, sheet) = tokio::task::spawn_blocking(move || {
+        studio_render::stills::render_stills(&project, &times, layers, gpu, &cancel)
+    })
+    .await
+    .map_err(io)??;
     let file = studio_core::js::path::text(&sheet);
     if !c.json {
         log::ok(&file);
@@ -457,7 +458,8 @@ async fn stills(a: Parsed, c: Ctx) -> Result<Value> {
 
 async fn build_cmd(a: Parsed, _c: Ctx) -> Result<Value> {
     let project = load_project(require_project(&a)?)?;
-    let built = tokio::task::spawn_blocking(move || crate::render3d::build_scenes(&project)).await.map_err(io)??;
+    let built =
+        tokio::task::spawn_blocking(move || studio_render::stage::build_scenes(&project)).await.map_err(io)??;
     Ok(json!({
         "library": studio_core::js::path::text(&built.library),
         "hash": built.hash,
@@ -490,16 +492,116 @@ async fn schema(_a: Parsed, _c: Ctx) -> Result<Value> {
     Ok(json!({ "file": file }))
 }
 
+/// `{ kind, ...summary }`, keys in that order as the TypeScript studio prints them.
+fn with_kind(kind: &str, summary: &studio_render::RenderSummary) -> Value {
+    let mut v = json!({ "kind": kind });
+    if let (Some(out), Value::Object(fields)) = (v.as_object_mut(), to_value(summary)) {
+        out.extend(fields);
+    }
+    v
+}
+
+/// The options of `render` and `make`.
+fn render_options(a: &Parsed) -> Result<studio_render::RenderOptions> {
+    Ok(studio_render::RenderOptions {
+        quality: if a.flag("draft") { studio_render::Quality::Draft } else { studio_render::Quality::Final },
+        gpu: studio_render::stage::gpu_choice(a.str("gpu"))?,
+        codec: studio_render::encoder::Codec::parse(a.str("codec")).map_err(Error::msg)?,
+        workers: int(a.str("workers"), "workers")?.map(|n| n as usize),
+        chunk_frames: int(a.str("chunk-frames"), "chunk-frames")?.map_or(90, |n| n as usize),
+        only: list(a.str("only")).unwrap_or_default(),
+        output: a.str("output").map(std::path::PathBuf::from),
+    })
+}
+
+async fn render_with(
+    project: studio_core::project::Project,
+    opts: studio_render::RenderOptions,
+    c: &Ctx,
+) -> Result<studio_render::RenderSummary> {
+    let cancel = c.cancel.clone();
+    tokio::task::spawn_blocking(move || studio_render::render(&project, &opts, &cancel)).await.map_err(io)?
+}
+
+async fn render_cmd(a: Parsed, c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    let opts = render_options(&a)?;
+    let summary = render_with(project, opts, &c).await?;
+    Ok(with_kind("render", &summary))
+}
+
+/// voices (with a key) → timeline → music → render.
+async fn make(a: Parsed, c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    let opts = render_options(&a)?;
+    let has_key = studio_core::voice::api_key_available();
+    if has_key {
+        let tts = studio_tts::TtsOptions { only: None, force: false };
+        studio_tts::generate_voices(&project, &tts, &c.cancel).await?;
+    } else {
+        log::warn("pas de clé OpenRouter : voix en cache uniquement");
+    }
+    steps::write_timeline(&project, !has_key)?;
+    let estimated = steps::compute_timeline(&project)?.estimated;
+    if c.cancel.is_cancelled() {
+        return Err(Error::Aborted);
+    }
+    studio_audio::step::mix_soundtrack(&project, estimated.len() == project.capsule.segments.len(), &c.cancel).await?;
+    let summary = render_with(project, opts, &c).await?;
+    Ok(with_kind("make", &summary))
+}
+
+async fn check(a: Parsed, c: Ctx) -> Result<Value> {
+    let (Some(video), rest) = (a.positionals.first(), a.positionals.get(1..).unwrap_or_default()) else {
+        return Err(Error::msg("usage: studio check <video.mp4> <t1> <t2> …"));
+    };
+    if rest.is_empty() {
+        return Err(Error::msg("usage: studio check <video.mp4> <t1> <t2> …"));
+    }
+    let video = std::path::absolute(video).map_err(io)?;
+    let times: Vec<f64> = rest.iter().map(|t| to_number(t)).collect();
+    let file =
+        tokio::task::spawn_blocking(move || studio_render::check::check_video(&video, &times)).await.map_err(io)??;
+    let file = studio_core::js::path::text(&file);
+    if !c.json {
+        log::ok(&file);
+    }
+    Ok(json!({ "file": file }))
+}
+
+/// `--refresh-gpu` is accepted for compatibility: adapters are enumerated afresh every time.
+async fn doctor(_a: Parsed, c: Ctx) -> Result<Value> {
+    let report = tokio::task::spawn_blocking(studio_render::doctor::diagnose).await.map_err(io)?;
+    if !c.json {
+        let mut o = std::io::stdout().lock();
+        let _ = writeln!(o, "{}", color::dim(&format!("  {} threads CPU", report.cpu_threads)));
+        for check in &report.checks {
+            let mark = if check.ok {
+                color::green("✓")
+            } else if check.blocking {
+                color::red("✗")
+            } else {
+                color::yellow("!")
+            };
+            let detail =
+                if check.detail.is_empty() { String::new() } else { color::dim(&format!("  {}", check.detail)) };
+            let _ = writeln!(o, "{mark} {}{detail}", check.label);
+        }
+        if report.gpu.as_ref().is_some_and(|g| !g.hardware) {
+            let _ = writeln!(o, "{}", color::dim(&format!("  {}", studio_render::doctor::GPU_HELP)));
+        }
+        let failures = report.checks.iter().filter(|c| !c.ok && c.blocking).count();
+        if failures > 0 {
+            return Err(Error::msg(format!("{failures} problème(s) bloquant(s)")));
+        }
+    }
+    Ok(to_value(&report))
+}
+
 fn not_yet(phase: &str, what: &str) -> Result<Value> {
     Err(Error::msg(format!("pas encore porté en Rust (phase {phase} : {what}) ; utiliser le studio TypeScript")))
 }
 
-async fn not_yet_p3(_a: Parsed, _c: Ctx) -> Result<Value> {
-    not_yet("P3", "rendu GPU")
-}
-async fn not_yet_p5(_a: Parsed, _c: Ctx) -> Result<Value> {
-    not_yet("P5", "rendu vidéo")
-}
 async fn not_yet_p7(_a: Parsed, _c: Ctx) -> Result<Value> {
     not_yet("P7", "serveur web")
 }

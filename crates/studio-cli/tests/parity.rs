@@ -93,7 +93,17 @@ fn mask(s: &str) -> String {
 /// Lines only the Rust studio prints, listed in docs/parity-backlog.md ("Ajouts").
 const RUST_ADDITIONS: &[&str] = &["  build       compile les scènes Rust du projet (scenes/lib.rs)"];
 
+/// Texts the Rust studio words differently (no browser, no Python), as (TypeScript, Rust); listed
+/// in docs/parity-backlog.md ("Ajouts").
+const RUST_CHANGES: &[(&str, &str)] = &[
+    ("vérifie l’installation (ffmpeg, Chromium, GPU, Python)", "vérifie l’installation (ffmpeg, GPU, Rust)"),
+    ("navigateurs en parallèle", "workers en parallèle"),
+    ("cpu (SwiftShader)", "cpu (rendu logiciel)"),
+];
+
 fn without_additions(text: &str) -> String {
+    let text = RUST_CHANGES.iter().fold(text.to_owned(), |t, (ts, rs)| t.replace(rs, ts));
+    let text = text.as_str();
     let mut out: String =
         text.split_inclusive('\n').filter(|l| !RUST_ADDITIONS.contains(&l.trim_end_matches('\n'))).collect();
     // the same lines inside a JSON string (`{"error": …}`)

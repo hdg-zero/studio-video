@@ -1,96 +1,15 @@
-//! The pictures: `studio build` (compiling the scenes) and `studio stills`, the 3-D layer
-//! (scenes on the GPU) under the 2-D one (ready-made shots and overlays, `studio-overlay`).
+//! `studio stills`: a few frames as PNG and a contact sheet, to check the framing, with the 3-D
+//! layer, the 2-D layer or both.
 
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::sync::Arc;
 
 use studio_core::log::{self, Progress};
 use studio_core::project::{Project, load_timeline};
 use studio_core::timeline::Timeline;
 use studio_core::{Error, Result};
-use studio_scene_abi as abi;
 
-/// Compiles the project's scenes; returns the library to load.
-pub fn build_scenes(project: &Project) -> Result<studio_scenes::Built> {
-    let started = Instant::now();
-    log::step(&format!("compilation des scènes de {}", project.name));
-    let built = studio_scenes::build(&project.paths.root, &mut |rendered| {
-        log::debug(&studio_scenes::strip_ansi(rendered));
-    })
-    .map_err(|e| Error::msg(e.to_string()))?;
-    for w in &built.warnings {
-        let at = match (&w.file, w.line) {
-            (Some(f), Some(l)) => format!("{f}:{l}: "),
-            _ => String::new(),
-        };
-        let first = studio_scenes::strip_ansi(&w.rendered);
-        log::warn(&format!("{at}{}", first.lines().next().unwrap_or_default()));
-    }
-    log::ok(&format!(
-        "scènes compilées en {:.1} s : {}",
-        started.elapsed().as_secs_f64(),
-        studio_core::js::path::text(&built.library)
-    ));
-    Ok(built)
-}
-
-fn hex(css: &str) -> u32 {
-    u32::from_str_radix(css.trim_start_matches('#'), 16).unwrap_or(0)
-}
-
-/// CSS layout size (`layoutOf`).
-pub fn layout(project: &Project) -> (u32, u32) {
-    let f = &project.capsule.format;
-    let w = studio_core::js::math_round(f.width as f64 / f.pixel_ratio) as u32;
-    let h = studio_core::js::math_round(f.height as f64 / f.pixel_ratio) as u32;
-    (w, h)
-}
-
-/// What the scene library is built with.
-pub fn config(project: &Project, timeline: &Timeline) -> abi::Config {
-    let (width, height) = layout(project);
-    let look = &project.capsule.look;
-    let visuals = timeline
-        .segments
-        .iter()
-        .map(|s| match &s.spec.visual {
-            None => abi::VisualKind::None,
-            Some(
-                studio_core::capsule::VisualSpec::Image { fit, .. }
-                | studio_core::capsule::VisualSpec::Video { fit, .. },
-            ) if fit == "cover" => abi::VisualKind::Opaque,
-            Some(_) => abi::VisualKind::Overlay,
-        })
-        .collect();
-    abi::Config {
-        segments: timeline
-            .segments
-            .iter()
-            .map(|s| abi::Segment {
-                id: s.spec.id.clone(),
-                mood: s.spec.mood.clone(),
-                label: s.spec.label.clone(),
-                key: s.spec.key.clone(),
-                text: s.spec.text.clone(),
-                dur: s.dur,
-                t0: s.t0,
-                voice: s.voice,
-                t1: s.t1,
-            })
-            .collect(),
-        duration: timeline.duration,
-        width,
-        height,
-        visuals,
-        look: abi::Look {
-            background: hex(&look.background),
-            accent: hex(&look.accent),
-            fog_density: look.fog_density,
-            bloom: look.bloom,
-            exposure: look.exposure,
-        },
-    }
-}
+use crate::stage::{self, Stage, js_number};
 
 /// One time per segment: the middle of its voice (or of the segment when silent).
 fn segment_times(timeline: &Timeline) -> Vec<f64> {
@@ -104,20 +23,6 @@ fn segment_times(timeline: &Timeline) -> Vec<f64> {
             studio_core::js::math_round(t * 10.0) / 10.0
         })
         .collect()
-}
-
-fn js_number(t: f64) -> String {
-    ryu_js::Buffer::new().format(t).to_owned()
-}
-
-/// `--gpu auto|gpu|cpu`.
-pub fn gpu_choice(value: Option<&str>) -> Result<studio_gfx::GpuChoice> {
-    match value.unwrap_or("auto") {
-        "auto" => Ok(studio_gfx::GpuChoice::Auto),
-        "gpu" => Ok(studio_gfx::GpuChoice::Gpu),
-        "cpu" => Ok(studio_gfx::GpuChoice::Cpu),
-        other => Err(Error::msg(format!("--gpu must be auto, gpu or cpu (got \"{other}\")"))),
-    }
 }
 
 fn write_png(file: &Path, image: &studio_gfx::Image) -> Result<()> {
@@ -160,11 +65,7 @@ pub fn ui_layer(
     credits_source: Option<String>,
     strict: bool,
 ) -> Result<studio_overlay::Ui> {
-    let styles = match std::fs::read_to_string(&project.paths.styles) {
-        Ok(css) => css,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(Error::msg(format!("{}: {e}", project.paths.styles.display()))),
-    };
+    let styles = stage::project_styles(project)?;
     studio_overlay::Ui::new(
         &project.capsule,
         timeline,
@@ -178,47 +79,6 @@ pub fn ui_layer(
     .map_err(Error::msg)
 }
 
-/// The scenes, ready to render frames.
-struct Stage {
-    instance: studio_scenes::Instance,
-    renderer: studio_gfx::Renderer,
-    target: studio_gfx::Target,
-}
-
-impl Stage {
-    fn new(project: &Project, timeline: &Timeline, gpu: studio_gfx::GpuChoice) -> Result<Self> {
-        let built = build_scenes(project)?;
-        let library = studio_scenes::Library::open(&built.library).map_err(|e| Error::msg(e.to_string()))?;
-        let config = config(project, timeline);
-        let handler: studio_scenes::HostHandler = Box::new(|req| studio_canvas2d::handle(req, &mut |m| log::warn(m)));
-        let instance =
-            studio_scenes::Instance::new(library, &config, handler).map_err(|e| Error::msg(e.to_string()))?;
-        instance.info.warnings.iter().for_each(|w| log::warn(w));
-        let gpu = studio_gfx::Gpu::new(gpu).map_err(|e| Error::msg(e.to_string()))?;
-        log::debug(&format!("adaptateur : {}", gpu.describe()));
-        let look = &project.capsule.look;
-        let format = &project.capsule.format;
-        // as the TypeScript studio: no MSAA on a software rasteriser
-        let msaa = if gpu.is_software() { 0 } else { look.msaa };
-        let target = studio_gfx::Target {
-            width: format.width as u32,
-            height: format.height as u32,
-            pixel_ratio: format.pixel_ratio as f32,
-            msaa,
-            exposure: look.exposure as f32,
-        };
-        Ok(Self { instance, renderer: studio_gfx::Renderer::new(gpu), target })
-    }
-
-    fn render(&mut self, t: f64) -> Result<studio_gfx::Image> {
-        let at = |e: &dyn std::fmt::Display| Error::msg(format!("t={}: {e}", js_number(t)));
-        let frame = self.instance.frame(t).map_err(|e| at(&e))?;
-        let image = self.renderer.render(&frame, &self.target).map_err(|e| at(&e))?;
-        self.renderer.take_warnings().iter().for_each(|w| log::warn(&format!("t={}: {w}", js_number(t))));
-        Ok(image)
-    }
-}
-
 /// Renders `layers` at `times` (default: one per segment) into `.studio/stills`, then the contact
 /// sheet; returns the image files and the sheet.
 pub fn render_stills(
@@ -230,11 +90,22 @@ pub fn render_stills(
 ) -> Result<(Vec<PathBuf>, PathBuf)> {
     let timeline = load_timeline(project)?;
     let times = if times.is_empty() { segment_times(&timeline) } else { times.to_vec() };
-    let mut stage = if layers == Layers::Ui { None } else { Some(Stage::new(project, &timeline, gpu)?) };
+    let mut stage = if layers == Layers::Ui {
+        None
+    } else {
+        let built = stage::build_scenes(project)?;
+        let library = studio_scenes::Library::open(&built.library).map_err(|e| Error::msg(e.to_string()))?;
+        let gpu = studio_gfx::Gpu::new(gpu).map_err(|e| Error::msg(e.to_string()))?;
+        log::debug(&format!("adaptateur : {}", gpu.describe()));
+        let target = stage::target(project, &gpu, 1.0);
+        let stage = Stage::new(library, &stage::config(project, &timeline), Arc::clone(&gpu), target)?;
+        stage.info().warnings.iter().for_each(|w| log::warn(w));
+        Some(stage)
+    };
     let mut ui = if layers == Layers::ThreeD {
         None
     } else {
-        let source = stage.as_ref().and_then(|s| s.instance.info.credits_scene.clone());
+        let source = stage.as_ref().and_then(|s| s.info().credits_scene.clone());
         Some(ui_layer(project, &timeline, source, true)?)
     };
     let format = &project.capsule.format;
@@ -292,7 +163,7 @@ pub fn render_stills(
 }
 
 /// An `xstack` contact sheet: 2 columns of 640 px for 16:9, 4 columns of 360 px for 9:16.
-fn contact_sheet(images: &[PathBuf], output: &Path, width: u64, height: u64) -> Result<()> {
+pub(crate) fn contact_sheet(images: &[PathBuf], output: &Path, width: u64, height: u64) -> Result<()> {
     if images.is_empty() {
         return Err(Error::msg("no image for the contact sheet"));
     }

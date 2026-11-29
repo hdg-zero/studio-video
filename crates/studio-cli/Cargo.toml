@@ -15,19 +15,14 @@ path = "src/main.rs"
 studio-audio.workspace = true
 studio-core.workspace = true
 studio-tts.workspace = true
-studio-scenes.workspace = true
-studio-scene-abi.workspace = true
-studio-gfx.workspace = true
-studio-canvas2d.workspace = true
-studio-overlay.workspace = true
-png.workspace = true
-ryu-js.workspace = true
+studio-render.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 
 [dev-dependencies]
+png.workspace = true
 hound.workspace = true
 tempfile.workspace = true
 

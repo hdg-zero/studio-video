@@ -43,6 +43,20 @@ impl Ui {
     ) -> Result<Self, String> {
         let resolved = media::resolve(capsule, media_dir, frames_dir, strict)?;
         resolved.problems.iter().for_each(|p| warn(p));
+        Ok(Self::with_media(capsule, timeline, styles_css, &resolved, credits_source, None, warn))
+    }
+
+    /// The layer with shots already resolved (by [`media::resolve`], once for several layers), at
+    /// `pixel_ratio` device pixels per CSS pixel (`None`: the capsule's).
+    pub fn with_media(
+        capsule: &Capsule,
+        timeline: &Timeline,
+        styles_css: &str,
+        resolved: &media::Resolved,
+        credits_source: Option<String>,
+        pixel_ratio: Option<f32>,
+        warn: &mut dyn FnMut(&str),
+    ) -> Self {
         let own: HashSet<String> = capsule
             .segments
             .iter()
@@ -50,12 +64,15 @@ impl Ui {
             .map(|s| s.id.clone())
             .collect();
         let mut spec = OverlaySpec::from_capsule(capsule, own);
+        if let Some(dpr) = pixel_ratio {
+            spec.dpr = dpr;
+        }
         spec.styles = Styles::new(styles_css, warn);
         let overlays = Overlays::new(&spec, timeline, warn);
         let visuals = Visuals::new(&spec, &capsule.language, timeline, &resolved.media, warn);
         let credits_source = credits_source
             .or_else(|| timeline.segments.iter().rev().find(|s| s.spec.id != CREDITS_ID).map(|s| s.spec.id.clone()));
-        Ok(Self { timeline: timeline.clone(), overlays, visuals, credits_source })
+        Self { timeline: timeline.clone(), overlays, visuals, credits_source }
     }
 
     /// Frame size (device px).
