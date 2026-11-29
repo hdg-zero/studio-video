@@ -118,33 +118,59 @@ struct Job {
     layer: &'static str,
 }
 
-impl Job {
-    fn prepare(&self, dir: &Path, scenes_from: &Path, hide: bool) -> Result<PathBuf, String> {
-        let root = dir.join(&self.name);
-        let _ = std::fs::remove_dir_all(dir);
-        std::fs::create_dir_all(root.join(".studio")).map_err(|e| e.to_string())?;
-        std::fs::copy(self.project.join("capsule.json"), root.join("capsule.json")).map_err(|e| e.to_string())?;
-        std::fs::copy(self.project.join(".studio/timeline.json"), root.join(".studio/timeline.json"))
+/// A copy of `project` in `dir/<name>` (capsule, timeline, media, styles) with the scenes of
+/// `scenes_from`; missing media are replaced by placeholders.
+pub(crate) fn prepare_copy(project: &Path, name: &str, dir: &Path, scenes_from: &Path) -> Result<PathBuf, String> {
+    let root = dir.join(name);
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(root.join(".studio")).map_err(|e| e.to_string())?;
+    std::fs::copy(project.join("capsule.json"), root.join("capsule.json")).map_err(|e| e.to_string())?;
+    std::fs::copy(project.join(".studio/timeline.json"), root.join(".studio/timeline.json"))
+        .map_err(|e| e.to_string())?;
+    copy_dir(scenes_from, &root.join("scenes"))?;
+    if project.join("media").is_dir() {
+        copy_dir(&project.join("media"), &root.join("media"))?;
+    }
+    let capsule: Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("capsule.json")).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
-        copy_dir(scenes_from, &root.join("scenes"))?;
-        if self.project.join("media").is_dir() {
-            copy_dir(&self.project.join("media"), &root.join("media"))?;
-        }
-        let capsule: Value =
-            serde_json::from_str(&std::fs::read_to_string(root.join("capsule.json")).map_err(|e| e.to_string())?)
-                .map_err(|e| e.to_string())?;
-        for seg in capsule["segments"].as_array().into_iter().flatten() {
-            if let Some(src) = seg["visual"]["src"].as_str() {
-                let file = root.join("media").join(src);
-                if !file.exists() {
-                    placeholder(&file)?;
-                }
+    for seg in capsule["segments"].as_array().into_iter().flatten() {
+        if let Some(src) = seg["visual"]["src"].as_str() {
+            let file = root.join("media").join(src);
+            if !file.exists() {
+                placeholder(&file)?;
             }
         }
-        // the project's own rules (its TypeScript scenes may inject the same ones: no harm twice)
-        if self.project.join("styles.css").is_file() {
-            std::fs::copy(self.project.join("styles.css"), root.join("styles.css")).map_err(|e| e.to_string())?;
+    }
+    // the project's own rules (its TypeScript scenes may inject the same ones: no harm twice)
+    if project.join("styles.css").is_file() {
+        std::fs::copy(project.join("styles.css"), root.join("styles.css")).map_err(|e| e.to_string())?;
+    }
+    Ok(root)
+}
+
+/// Copies beside `root` the scenes its TypeScript scenes import from other projects of the oracle
+/// (`'../../<project>/scenes/…'`).
+pub(crate) fn copy_imported(oracle: &Path, root: &Path) -> Result<(), String> {
+    let mut imported = BTreeSet::new();
+    for entry in std::fs::read_dir(root.join("scenes")).map_err(|e| e.to_string())? {
+        let text = std::fs::read_to_string(entry.map_err(|e| e.to_string())?.path()).unwrap_or_default();
+        for part in text.split("'../../").skip(1) {
+            if let Some((name, _)) = part.split_once("/scenes/") {
+                imported.insert(name.to_owned());
+            }
         }
+    }
+    let dir = root.parent().unwrap_or(root);
+    for name in imported {
+        copy_dir(&oracle.join("projects").join(&name).join("scenes"), &dir.join(&name).join("scenes"))?;
+    }
+    Ok(())
+}
+
+impl Job {
+    fn prepare(&self, dir: &Path, scenes_from: &Path, hide: bool) -> Result<PathBuf, String> {
+        let root = prepare_copy(&self.project, &self.name, dir, scenes_from)?;
         if hide && self.layer == "3d" {
             // the 3-D layer only: titles, subtitles, fades, visuals and the vignette hidden
             std::fs::write(root.join("styles.css"), "#ui, #fade, #visual, #vig { display: none !important; }\n")
@@ -160,19 +186,7 @@ impl Job {
     fn typescript(&self) -> Result<(), String> {
         let ts = self.work.join("ts");
         let root = self.prepare(&ts, &self.project.join("scenes-ts"), true)?;
-        // scenes imported from other projects of the oracle
-        let mut imported = BTreeSet::new();
-        for entry in std::fs::read_dir(root.join("scenes")).map_err(|e| e.to_string())? {
-            let text = std::fs::read_to_string(entry.map_err(|e| e.to_string())?.path()).unwrap_or_default();
-            for part in text.split("'../../").skip(1) {
-                if let Some((name, _)) = part.split_once("/scenes/") {
-                    imported.insert(name.to_owned());
-                }
-            }
-        }
-        for name in imported {
-            copy_dir(&self.oracle.join("projects").join(&name).join("scenes"), &ts.join(&name).join("scenes"))?;
-        }
+        copy_imported(&self.oracle, &root)?;
         eprintln!("▸ studio TypeScript : stills {}", self.times().join(" "));
         run(Command::new("node")
             .arg(self.oracle.join("bin/studio.mjs"))

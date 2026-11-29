@@ -58,6 +58,9 @@ Lints : `unsafe_code = "forbid"` (sauf `studio-scene-abi` et `studio-scenes`, en
 | `studio-cli/tests/stills.rs`          | `new` puis `stills --layer 3d` et `--layer all` sur le modèle, comparés aux images du studio TypeScript (`fixtures/template/make-oracle.sh`) | non (figés)   |
 | `studio-overlay/tests/overlay_oracle.rs` | titres, chapitres, accroches, sous-titres ligne et mot à mot, phrase de fin, générique, fondus, avec et sans `styles.css` de projet, paysage et portrait (`fixtures/make-oracle.sh`) | non (figés) |
 | `studio-overlay/tests/visuals_oracle.rs` | les dix plans sans code à 21 instants, paysage et portrait (`fixtures/visuals/make-oracle.sh`) ; demande ffmpeg (clip) | non (figés) |
+| `studio-render` (tests unitaires)      | découpage en morceaux, clés de cache, tranche de son, arguments d'ffmpeg ; empreintes des scènes insensibles au reformatage, fermeture des modules | non |
+| `studio-cli/tests/render.rs`          | `render --draft --only` sur le modèle : nombre d'images, métadonnées, morceaux, cache au second rendu ; `check` ; `doctor --json` | non |
+| `cargo xtask render-parity`           | vidéos des deux studios (`template` ou un projet porté) : métadonnées ffprobe, images échantillonnées ; `--cache` : scénarios de cache ; `--resume` : reprise après SIGINT | oui |
 
 Les fixtures de `validation.rs` ont été produites par l'oracle ; pour les régénérer après un changement du schéma TypeScript, rejouer les capsules de `tests/fixtures/validation.json` dans `parseCapsule` de l'oracle.
 
@@ -77,4 +80,5 @@ Les fichiers lus par les deux outils (et hachés pour le cache) doivent être id
 - **Nouvelle commande** : une entrée dans `COMMANDS` (`studio-cli/src/commands.rs`), textes repris de la version TypeScript, un cas dans `tests/parity.rs`.
 - **Nouvelle fonction de three.js pour une scène** : dans `studio-scene` (même nom, même arithmétique en `f64`, tampons en `f32`), avec un test ; si elle touche au rendu, un cas dans `studio-gfx/tests/fixtures/make-scenes.py` et l'image de three.js.
 - **Porter une scène** : la garder dans `scenes-ts/`, écrire `scenes/<id>.rs`, puis `cargo xtask scene-parity <projet> <id>` jusqu'à passer les seuils ou documenter l'écart dans le registre de parité.
+- **Changement du rendu qui doit refaire les morceaux en cache** : rien à faire si le changement touche les crates de dessin (leur empreinte est calculée par `studio-render/build.rs`) ; sinon (encodage, découpage), incrémenter `plan::PIPELINE_VERSION`.
 - **Nouveau champ de capsule** : la règle dans `capsule_spec`, le champ dans les types (dans l'ordre du schéma), des cas dans `validation.json` produits par l'oracle, `cargo xtask schema`.

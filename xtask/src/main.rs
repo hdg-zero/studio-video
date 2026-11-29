@@ -8,9 +8,13 @@
 //!   TypeScript scenes (`scenes-ts/`), image by image (see [`scene_parity`]);
 //! - `overlay-parity [<project>…]`: the 2-D layer of the TypeScript studio's corpus, image by
 //!   image (see [`overlay_parity`]);
+//! - `render-parity <project|template> [--draft] [--cache] [--resume]`: the videos of both studios,
+//!   their metadata and sampled frames, the cache scenarios and the resumption after Ctrl+C (see
+//!   [`render_parity`]);
 //! - `schema`: regenerates `schemas/capsule.schema.json`.
 
 mod overlay_parity;
+mod render_parity;
 mod scene_parity;
 
 use std::process::{Command, ExitCode};
@@ -68,8 +72,9 @@ fn main() -> ExitCode {
         "schema" => schema(),
         "scene-parity" => scene_parity::scene_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         "overlay-parity" => overlay_parity::overlay_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
+        "render-parity" => render_parity::render_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         _ => {
-            eprintln!("usage : cargo xtask <check|parity|scene-parity|overlay-parity|schema>");
+            eprintln!("usage : cargo xtask <check|parity|scene-parity|overlay-parity|render-parity|schema>");
             false
         }
     };

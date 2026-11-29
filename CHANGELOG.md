@@ -2,6 +2,26 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## 2.0.0-alpha.5 — 2026-11-29
+
+Rendu vidéo natif (phase P5 du [plan](docs/migration-rust.md)) : `render`, `make`, `check` et `doctor` sans navigateur. Oracle : studio TypeScript 1.8.1.
+
+- **`render`** : `studio-rs render <projet> [--draft] [--only id1,id2] [-j N] [--gpu auto|gpu|cpu] [--codec x264|vaapi|nvenc] [--chunk-frames N] [-o fichier]`, mêmes options, mêmes noms de sortie (`out/<Titre>[_brouillon][_ids].mp4`), même son (tranche contiguë pour `--only`) que la version TypeScript. Vidéos identiques à ffprobe près : codec, profil, taille, format de pixels, étiquettes BT.709, cadence, nombre d'images, durée.
+- **Cache de morceaux plus juste** : modifier une scène, un module partagé, le titre ou une image de `media/` refait les mêmes morceaux que la version TypeScript ; reformater une scène ou n'en changer qu'un commentaire n'en refait aucun. Les morceaux de la version TypeScript ne sont pas repris (un rendu complet la première fois).
+- **Ctrl+C puis relance reprend** : les morceaux finis restent, aucun fichier partiel ; l'arrêt est immédiat.
+- **Couleurs fidèles** : les images vont à ffmpeg sans passer par JPEG ; la légère teinte verte que la version TypeScript donnait aux gris disparaît.
+- **Plus rapide** (rendu logiciel des deux côtés, machine de développement à 4 cœurs) : `studio-demo` (103 s, 3 094 images 1080p) en 4 min contre 10 min ; le modèle en 57 s contre 151 s, et en brouillon 27 s contre 72 s. Le gain sur GPU reste à mesurer sur la machine de référence.
+- **`make`** : voix (avec une clé), timeline, musique, rendu, comme avant. **`check <vidéo> t…`** : planche des images de la vidéo finale. **`doctor`** : ffmpeg, ffprobe, encodeurs, adaptateurs GPU vus par `wgpu`, celui que prendrait un rendu, Rust ; plus de Node.js, Chromium ni Python.
+- Une scène qui boucle n'immobilise plus le rendu : après 2 minutes sans image, il s'arrête en nommant le segment et l'instant.
+
+### Migration Rust
+
+- **Crate** `studio-render` : découpage et clés de cache (`PIPELINE_VERSION` 3), empreintes des scènes sur les jetons et la fermeture des modules (`proc-macro2`), empreinte des crates de dessin calculée à la compilation, workers à deux fils (scène et GPU, couche 2D et ffmpeg) sur un périphérique `wgpu` partagé, encodeurs ffmpeg en RGBA brut, concaténation et mixage, `stills`, `check`, `doctor`. ADR 0017. `studio-cli` ne dépend plus que de lui pour l'image.
+- **Parité vérifiée** (`cargo xtask render-parity`) : métadonnées ffprobe identiques pour le modèle et `studio-demo` ; images échantillonnées à 10, 50 et 90 % de chaque segment comparées à l'image du studio TypeScript avant encodage : modèle 12 sur 12, `studio-demo` 45 sur 48 (l'ouverture à mi-morphose connue depuis P3, et deux nuages de particules où les deux vidéos dépassent le seuil par le bruit d'x264) ; scénarios de cache sur `studio-demo` : scène 277 images re-rendues des deux côtés, `shared.rs` 671, titre 3 094, image 124, scène reformatée 277 contre 0 ; reprise : code 130, aucun morceau partiel, seuls les morceaux manquants rendus à la relance.
+- **Mémoire** : 295 Mo pour un worker, environ 140 Mo par worker de plus (hors processus ffmpeg), sur `studio-demo` en 1080p.
+- **Pas encore fait** : P0 (machine de référence, GPU matériel : les objectifs de vitesse de la section 9 du plan se mesurent là) ; `tout-est-code` et le shader personnalisé (P6) ; aperçu et interface (P7).
+- **Scènes portées** : inchangé (modèle et `studio-demo`).
+
 ## 2.0.0-alpha.4 — 2026-11-27
 
 Incrustations et plans sans code natifs (phase P4 du [plan](docs/migration-rust.md)) : `stills` donne l'image complète sans navigateur. Oracle : studio TypeScript 1.8.1.
