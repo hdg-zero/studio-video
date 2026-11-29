@@ -85,7 +85,17 @@ fn shadow(dy: f32, blur: f32, alpha: f32, d: f32) -> Vec<Shadow> {
 }
 
 fn style(family: &'static str, weight: u16, size: f32, color: Rgba) -> TextStyle {
-    TextStyle { family, weight, size, color, letter_spacing: 0.0, word_spacing: 0.0, uppercase: false, tabular: false }
+    TextStyle {
+        family,
+        weight,
+        size,
+        color,
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
+        uppercase: false,
+        tabular: false,
+        italic: false,
+    }
 }
 
 fn with_alpha(c: Rgba, a: f32) -> Rgba {
@@ -418,9 +428,11 @@ impl StatShot {
             })
             .collect();
         // Chromium quirk (measured): when the figure holds a narrow no-break space (the French
-        // thousands separator, from a fallback font), the tabular digits get no letter-spacing,
-        // nor does the last character of the line
-        let quirk = text.contains('\u{202f}');
+        // thousands separator, from a fallback font) and the line has no letter (a suffix such as
+        // « € » or « % », not « m/s »: no script but Common), the tabular digits get no
+        // letter-spacing, nor does the last character of the line
+        let quirk =
+            text.contains('\u{202f}') && !format!("{}{}", self.prefix, self.suffix).chars().any(char::is_alphabetic);
         let runs: Vec<Run> = runs
             .into_iter()
             .map(|mut r| {

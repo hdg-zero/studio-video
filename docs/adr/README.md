@@ -19,3 +19,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0013 | [JSON au format de JavaScript](0013-json-au-format-javascript.md)                | Acceptée |
 | 0014 | [Moteur audio : tirages dans l'ordre, rendu en parallèle](0014-moteur-audio-parallele.md) | Acceptée |
 | 0015 | [Rendu natif : choix de mise en œuvre de la phase P3](0015-rendu-natif-choix-p3.md) | Acceptée |
+| 0016 | [Incrustations natives sans moteur CSS](0016-incrustations-sans-moteur-css.md) | Acceptée |

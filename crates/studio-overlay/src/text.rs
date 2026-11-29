@@ -29,6 +29,8 @@ pub struct TextStyle {
     pub uppercase: bool,
     /// `font-variant-numeric: tabular-nums`.
     pub tabular: bool,
+    /// `font-style: italic`: the embedded faces are upright, so slanted as Skia fakes it.
+    pub italic: bool,
 }
 
 impl TextStyle {
@@ -39,12 +41,17 @@ impl TextStyle {
     /// The shaped `text` in this style.
     pub fn shape(&self, text: &str) -> Line {
         let text = if self.uppercase { text.to_uppercase() } else { text.to_owned() };
-        font::shape_spaced(&self.spec(), &text, self.letter_spacing, self.word_spacing)
+        self.slant(font::shape_spaced(&self.spec(), &text, self.letter_spacing, self.word_spacing))
+    }
+
+    fn slant(&self, mut line: Line) -> Line {
+        line.oblique = if self.italic { 0.25 } else { 0.0 };
+        line
     }
 
     /// The shaped `text` (already transformed) as one inline item, for [`Line::slice`].
     pub fn shape_item(&self, text: &str) -> Line {
-        font::shape_item(&self.spec(), text, self.letter_spacing, self.word_spacing, self.tabular)
+        self.slant(font::shape_item(&self.spec(), text, self.letter_spacing, self.word_spacing, self.tabular))
     }
 
     /// Rounded ascent, descent and line gap of the primary font.
@@ -250,7 +257,13 @@ pub struct Flow {
 /// line height is the minimum of every line). A run whose text is `"\n"` is a forced break.
 pub fn layout(runs: &[Run], strut: &TextStyle, flow: Flow) -> Paragraph {
     let Flow { line_height, max_width, align, pad } = flow;
-    let room = max_width - 2.0 * pad;
+    // Blink's line breaker counts the inline box's end padding only with its last word: the other
+    // words fit when they leave room for the start padding alone (the line may then overflow by
+    // up to `pad`). A last word that overflows only because of the end padding goes to the next
+    // line, and the line it leaves is aligned as if it were `pad` wider (measured).
+    let room = max_width - pad;
+    let last_room = max_width - 2.0 * pad;
+    let mut widened: Vec<usize> = Vec::new();
     // each run is shaped whole (kerning across spaces), then cut at the breaks
     let texts: Vec<String> =
         runs.iter().map(|r| if r.style.uppercase { r.text.to_uppercase() } else { r.text.clone() }).collect();
@@ -262,7 +275,9 @@ pub fn layout(runs: &[Run], strut: &TextStyle, flow: Flow) -> Paragraph {
     let mut lines: Vec<Vec<Fragment>> = vec![Vec::new()];
     let mut x = 0.0f32;
     let mut pending_spaces: Vec<Fragment> = Vec::new();
-    for word in words(&texts) {
+    let all_words = words(&texts);
+    let count = all_words.len();
+    for (n, word) in all_words.into_iter().enumerate() {
         let pieces: Vec<Fragment> = word
             .pieces
             .iter()
@@ -279,7 +294,12 @@ pub fn layout(runs: &[Run], strut: &TextStyle, flow: Flow) -> Paragraph {
             pending_spaces.clear();
         }
         let current = lines.last_mut().expect("never empty");
-        if !current.is_empty() && x + spaces_width + word_width > room + 1.0 / 128.0 {
+        let end = x + spaces_width + word_width;
+        let last = n + 1 == count;
+        if !current.is_empty() && end > if last { last_room } else { room } + 1.0 / 128.0 {
+            if last && end <= room + 1.0 / 128.0 {
+                widened.push(lines.len() - 1);
+            }
             lines.push(Vec::new());
             x = 0.0;
             pending_spaces.clear();
@@ -311,8 +331,9 @@ pub fn layout(runs: &[Run], strut: &TextStyle, flow: Flow) -> Paragraph {
     let mut out = Vec::new();
     let mut top = 0.0f32;
     let mut widest = 0.0f32;
-    for mut fragments in lines {
+    for (i, mut fragments) in lines.into_iter().enumerate() {
         let width = snap_items(&mut fragments) + 2.0 * pad;
+        let aligned = if widened.contains(&i) { width + pad } else { width };
         let mut above = strut_above;
         let mut below = strut_below;
         for f in fragments.iter().filter(|f| !f.space) {
@@ -323,8 +344,9 @@ pub fn layout(runs: &[Run], strut: &TextStyle, flow: Flow) -> Paragraph {
         widest = widest.max(width);
         let left = match align {
             Align::Left => 0.0,
-            Align::Center => layout_unit((max_width - width) / 2.0),
-            Align::Right => max_width - width,
+            // an overflowing line starts at the start edge
+            Align::Center => layout_unit((max_width - aligned) / 2.0).max(0.0),
+            Align::Right => (max_width - aligned).max(0.0),
         };
         let height = above + below;
         for f in &mut fragments {
@@ -350,6 +372,7 @@ mod tests {
             word_spacing: 0.0,
             uppercase: false,
             tabular: false,
+            italic: false,
         }
     }
 
@@ -383,5 +406,22 @@ mod tests {
         let s = style(20.0);
         let spaced = TextStyle { letter_spacing: 2.0, ..s.clone() };
         assert!((spaced.shape("abc").width - s.shape("abc").width - 6.0).abs() < 0.01);
+    }
+
+    /// Measured in Chromium: a 25 px subtitle in a 980 px box, its span padded by 10 px.
+    #[test]
+    fn the_end_padding_counts_only_with_the_last_word() {
+        let s = style(25.0);
+        let flow = Flow { line_height: LineHeight::Factor(1.3), max_width: 980.0, align: Align::Center, pad: 10.0 };
+        let lay = |t: &str| layout(&[Run { text: t.into(), style: s.clone(), index: 0 }], &s, flow);
+        // « n'en » would fit but for the end padding: next line, and line 1 centred 10 px wider
+        let p = lay("Un vaisseau spatial de cent mètres filant à quatre-vingt-dix pour cent de c n'en");
+        assert_eq!(p.lines.len(), 2);
+        assert!((p.lines[0].left - 23.234_375).abs() < 0.02, "{}", p.lines[0].left);
+        // not the last word: it stays, the line overflows and starts at the left edge
+        let p = lay("Un vaisseau spatial de cent mètres filant à quatre-vingt-dix pour cent de c n'en mesure");
+        assert_eq!(p.lines.len(), 2);
+        assert_eq!(p.lines[0].left, 0.0);
+        assert!((p.lines[0].width - 980.11).abs() < 0.02, "{}", p.lines[0].width);
     }
 }

@@ -119,29 +119,43 @@ fn parse_size(token: &str) -> Option<f32> {
     }
 }
 
-/// The faces of one family and weight (CSS Fonts 4 weight matching), in declaration order.
-pub fn select(spec: &FontSpec) -> Vec<&'static FontFace> {
-    let all = faces();
-    let family = spec
-        .families
-        .iter()
-        .find(|f| all.iter().any(|face| face.family.eq_ignore_ascii_case(f)))
-        .map_or(FALLBACK_FAMILY, String::as_str);
+/// The family that draws what the requested one has no glyph for (Greek, Cyrillic, arrows,
+/// mathematical signs…), as a browser falls back on a system font: embedded, so the pictures do
+/// not depend on the fonts of the machine.
+const SYMBOL_FAMILY: &str = "Inter";
+
+/// The weight of `family` CSS Fonts 4 matching picks for `w`.
+fn match_weight(all: &[FontFace], family: &str, w: u16) -> Option<u16> {
     let mut weights: Vec<u16> =
         all.iter().filter(|f| f.family.eq_ignore_ascii_case(family)).map(|f| f.weight).collect();
     weights.sort_unstable();
     weights.dedup();
-    let w = spec.weight;
     let heavier = |from: u16| weights.iter().copied().find(|&x| x >= from);
     let lighter = |from: u16| weights.iter().rev().copied().find(|&x| x <= from);
-    let chosen = if (400..=500).contains(&w) {
+    if (400..=500).contains(&w) {
         weights.iter().copied().find(|&x| x >= w && x <= 500).or_else(|| lighter(w)).or_else(|| heavier(w))
     } else if w < 400 {
         lighter(w).or_else(|| heavier(w))
     } else {
         heavier(w).or_else(|| lighter(w))
-    };
-    all.iter().filter(|f| f.family.eq_ignore_ascii_case(family) && Some(f.weight) == chosen).collect()
+    }
+}
+
+/// The faces of one family and weight (CSS Fonts 4 weight matching), in declaration order,
+/// after those of the symbol family (consulted only for characters the family lacks).
+pub fn select(spec: &FontSpec) -> Vec<&'static FontFace> {
+    let all = faces();
+    let family = spec
+        .families
+        .iter()
+        .find(|f| all.iter().any(|face| face.family.eq_ignore_ascii_case(f) && face.family != SYMBOL_FAMILY))
+        .map_or(FALLBACK_FAMILY, String::as_str);
+    let mut out = Vec::new();
+    for name in [SYMBOL_FAMILY, family] {
+        let chosen = match_weight(all, name, spec.weight);
+        out.extend(all.iter().filter(|f| f.family.eq_ignore_ascii_case(name) && Some(f.weight) == chosen));
+    }
+    out
 }
 
 /// A glyph placed on the line, in CSS pixels from the pen's start (y down).
@@ -176,6 +190,9 @@ pub struct Line {
     pub descent: f32,
     /// Font line gap (hhea), rounded like Blink: `line-height: normal` is ascent + descent + gap.
     pub line_gap: f32,
+    /// Synthetic oblique: horizontal shift per unit of height above the baseline (Skia's fake
+    /// italic is 1/4, for `font-style: italic` without an italic face); 0 for upright.
+    pub oblique: f32,
     size: f32,
     faces: Vec<&'static FontFace>,
 }
@@ -288,7 +305,7 @@ fn shape_with(
         }
         i = j;
     }
-    Line { glyphs, width: pen, em_ascent, em_descent, ascent, descent, line_gap, size, faces }
+    Line { glyphs, width: pen, em_ascent, em_descent, ascent, descent, line_gap, oblique: 0.0, size, faces }
 }
 
 /// Narrow spaces missing from the embedded faces.
@@ -330,7 +347,7 @@ impl Line {
             let face = &self.faces[g.face].face;
             let scale = self.size / face.units_per_em() as f32;
             let (dx, dy) = origin(g.x, g.y);
-            let mut t = Transformed { inner: sink, scale, dx, dy };
+            let mut t = Transformed { inner: sink, scale, dx, dy, oblique: self.oblique };
             face.outline_glyph(g.id, &mut t);
         }
     }
@@ -341,11 +358,12 @@ struct Transformed<'a, S> {
     scale: f32,
     dx: f32,
     dy: f32,
+    oblique: f32,
 }
 
 impl<S: OutlineBuilder> Transformed<'_, S> {
     fn p(&self, x: f32, y: f32) -> (f32, f32) {
-        (self.dx + x * self.scale, self.dy - y * self.scale)
+        (self.dx + (x + self.oblique * y) * self.scale, self.dy - y * self.scale)
     }
 }
 
@@ -390,13 +408,23 @@ mod tests {
 
     #[test]
     fn matches_weights_like_css() {
-        let w = |css: &str| select(&FontSpec::parse(css).unwrap())[0].weight;
+        let w = |css: &str| select(&FontSpec::parse(css).unwrap()).last().unwrap().weight;
         assert_eq!(w("200 10px \"Space Grotesk\""), 300);
         assert_eq!(w("450 10px \"Space Grotesk\""), 500);
         assert_eq!(w("900 10px \"Space Grotesk\""), 700);
         assert_eq!(w("700 10px \"JetBrains Mono\""), 600);
         assert_eq!(w("300 10px \"JetBrains Mono\""), 400);
-        assert_eq!(select(&FontSpec::parse("10px sans-serif").unwrap())[0].family, "Space Grotesk");
+        assert_eq!(select(&FontSpec::parse("10px sans-serif").unwrap()).last().unwrap().family, "Space Grotesk");
+    }
+
+    #[test]
+    fn falls_back_on_the_symbol_family() {
+        let faces = select(&FontSpec::parse("700 20px \"Space Grotesk\"").unwrap());
+        let face = |c: char| faces.iter().rposition(|f| f.covers(c)).map(|i| (faces[i].family, faces[i].weight));
+        assert_eq!(face('γ'), Some(("Inter", 700)));
+        assert_eq!(face('→'), Some(("Inter", 700)));
+        assert_eq!(face('a'), Some(("Space Grotesk", 700)));
+        assert_eq!(face('\u{202f}'), None, "narrow spaces keep Chromium's measured width");
     }
 
     #[test]

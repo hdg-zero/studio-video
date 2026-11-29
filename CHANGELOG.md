@@ -2,6 +2,24 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## 2.0.0-alpha.4 — 2026-11-27
+
+Incrustations et plans sans code natifs (phase P4 du [plan](docs/migration-rust.md)) : `stills` donne l'image complète sans navigateur. Oracle : studio TypeScript 1.8.1.
+
+- **`stills` complet** : `studio-rs stills <projet> [t…] [--gpu auto|gpu|cpu] [--layer 3d|ui|all]`. Par défaut l'image de la vidéo : scène, plan sans code, carton de titre, chapitre, accroche, sous-titres (ligne ou mot à mot), phrase de fin, générique, fondus au noir et vignette. `--layer ui` donne la couche 2D seule sur fond noir, sans GPU ni compilation des scènes ; `--layer 3d` la scène seule.
+- **Les dix plans sans code** : image (mouvements de caméra, `cover` et `contain` avec fond flouté), clip vidéo (découpé par ffmpeg en cache dans `.studio/frames/`), titre, citation, chiffre clé qui compte, liste, étapes, barres, courbe, frise. Légende et crédit d'image compris.
+- **`styles.css` du projet appliqué** aux accroches et sous-titres (tailles, graisses, marges, position, fond) ; une règle hors de ce périmètre est signalée au lieu d'être ignorée en silence.
+- **Italique** (`<i>`, `<em>`) dans les accroches, chapitres et génériques, incliné comme Chromium le fait pour Space Grotesk.
+- `cargo xtask scene-parity <projet> --all` compare l'image complète ; `cargo xtask overlay-parity` compare la couche 2D de tout le corpus.
+
+### Migration Rust
+
+- **Crate** `studio-overlay` : mise en page façon Blink (pixels CSS, `LayoutUnit`, demi-interligne, calage des glyphes), peinture tiny-skia en couches, cascade des règles des accroches et sous-titres, plans sans code, découpe des clips. ADR 0016.
+- **Parité vérifiée** (écart moyen sur 255) : incrustations en paysage et portrait, avec et sans `styles.css` de `studio-demo`, 7 instants chacun (0,01 à 0,09) ; dix plans à 21 instants dans les deux orientations (0,004 à 0,36) ; image complète du modèle à 4 instants (0,20 à 0,37) ; MEASURES_CORPUS.
+- **Écarts acceptés** (registre de parité) : règles de `styles.css` hors périmètre ; balises HTML autres que `small`, `b`, `i`, `br` ; images AVIF et SVG ; pas de fonte de secours système (les espaces fines gardent la chasse que Chromium leur donnait) ; rééchantillonnage des images par tiny-skia.
+- **Pas encore fait** : P0 (machine de référence, GPU matériel) ; rendu vidéo, `make`, `check`, `doctor` (P5) ; `tout-est-code` et le shader personnalisé (P6) ; aperçu et interface (P7).
+- **Scènes portées** : inchangé (modèle et `studio-demo`).
+
 ## 2.0.0-alpha.3 — 2026-11-27
 
 Rendu natif de la couche 3D (phase P3 du [plan](docs/migration-rust.md)) : plus de Chromium ni de three.js pour les scènes. Oracle : studio TypeScript 1.8.1.

@@ -55,7 +55,9 @@ Lints : `unsafe_code = "forbid"` (sauf `studio-scene-abi` et `studio-scenes`, en
 | `studio-canvas2d/tests/chromium_oracle.rs` | dégradés, tracés, textes et `measureText` comparés aux images de Chromium (`fixtures/canvas-oracle.mjs`)                                       | non (figés)   |
 | `studio-gfx/tests/three_oracle.rs`    | 9 scènes de fonctionnalités (matériaux, brouillard, points, lignes, instances, transparence, bloom) comparées à three.js r160 (`scene-oracle.mjs`) | non (figés)   |
 | `studio-scenes/tests/template.rs`     | compilation du modèle, chargement de la bibliothèque, images à 4 instants                                                                            | non           |
-| `studio-cli/tests/stills.rs`          | `new` puis `stills --layer 3d` sur le modèle, comparé aux images du studio TypeScript (`fixtures/template/make-oracle.sh`)                         | non (figés)   |
+| `studio-cli/tests/stills.rs`          | `new` puis `stills --layer 3d` et `--layer all` sur le modèle, comparés aux images du studio TypeScript (`fixtures/template/make-oracle.sh`) | non (figés)   |
+| `studio-overlay/tests/overlay_oracle.rs` | titres, chapitres, accroches, sous-titres ligne et mot à mot, phrase de fin, générique, fondus, avec et sans `styles.css` de projet, paysage et portrait (`fixtures/make-oracle.sh`) | non (figés) |
+| `studio-overlay/tests/visuals_oracle.rs` | les dix plans sans code à 21 instants, paysage et portrait (`fixtures/visuals/make-oracle.sh`) ; demande ffmpeg (clip) | non (figés) |
 
 Les fixtures de `validation.rs` ont été produites par l'oracle ; pour les régénérer après un changement du schéma TypeScript, rejouer les capsules de `tests/fixtures/validation.json` dans `parseCapsule` de l'oracle.
 

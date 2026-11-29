@@ -24,17 +24,17 @@ use serde_json::Value;
 const MEAN_MAX: f64 = 1.0;
 const OVER_MAX: f64 = 1.0;
 
-fn fail(msg: &str) -> bool {
+pub(crate) fn fail(msg: &str) -> bool {
     eprintln!("✗ {msg}");
     false
 }
 
-fn run(cmd: &mut Command) -> Result<(), String> {
+pub(crate) fn run(cmd: &mut Command) -> Result<(), String> {
     let st = cmd.status().map_err(|e| format!("{cmd:?}: {e}"))?;
     if st.success() { Ok(()) } else { Err(format!("{cmd:?}: {st}")) }
 }
 
-fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
+pub(crate) fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
     for entry in std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))? {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -50,7 +50,7 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
 }
 
 /// `Math.round(x * 10) / 10`, printed as JavaScript prints it.
-fn tenth(x: f64) -> String {
+pub(crate) fn tenth(x: f64) -> String {
     let r = (x * 10.0 + 0.5).floor() / 10.0;
     format!("{r}")
 }
@@ -67,7 +67,7 @@ fn rgb(file: &Path) -> Result<(u32, u32, Vec<u8>), String> {
 
 /// Mean absolute difference and share (%) of pixels beyond 24; writes the difference × 4.
 #[allow(clippy::many_single_char_names)]
-fn compare(first: &Path, second: &Path, diff: &Path) -> Result<(f64, f64), String> {
+pub(crate) fn compare(first: &Path, second: &Path, diff: &Path) -> Result<(f64, f64), String> {
     let (w, h, a) = rgb(first)?;
     let (bw, bh, b) = rgb(second)?;
     if (w, h) != (bw, bh) {
@@ -93,7 +93,7 @@ fn compare(first: &Path, second: &Path, diff: &Path) -> Result<(f64, f64), Strin
 }
 
 /// A placeholder for a missing medium: a grey image or a two-second grey video.
-fn placeholder(file: &Path) -> Result<(), String> {
+pub(crate) fn placeholder(file: &Path) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -141,6 +141,10 @@ impl Job {
                 }
             }
         }
+        // the project's own rules (its TypeScript scenes may inject the same ones: no harm twice)
+        if self.project.join("styles.css").is_file() {
+            std::fs::copy(self.project.join("styles.css"), root.join("styles.css")).map_err(|e| e.to_string())?;
+        }
         if hide && self.layer == "3d" {
             // the 3-D layer only: titles, subtitles, fades, visuals and the vignette hidden
             std::fs::write(root.join("styles.css"), "#ui, #fade, #visual, #vig { display: none !important; }\n")
@@ -183,7 +187,7 @@ impl Job {
         let root = self.prepare(&self.work.join("rs"), &self.project.join("scenes"), false)?;
         eprintln!("▸ studio Rust : stills {}", self.times().join(" "));
         run(Command::new(env!("CARGO"))
-            .args(["run", "--quiet", "--locked", "-p", "studio-cli", "--", "stills"])
+            .args(["run", "--quiet", "--release", "--locked", "-p", "studio-cli", "--", "stills"])
             .arg(&root)
             .args(self.times())
             .args(["--gpu", "cpu", "--layer", self.layer]))

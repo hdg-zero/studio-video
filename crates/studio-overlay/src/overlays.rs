@@ -397,6 +397,7 @@ impl Overlays {
             word_spacing: 0.0,
             uppercase: false,
             tabular: false,
+            italic: false,
         };
         let shadows = vec![
             Shadow { dx: 0.0, dy: 2.0 * d, blur: 16.0 * d, color: black(0.95) },
@@ -711,6 +712,7 @@ fn html_blocks(
                 .enumerate()
                 .map(|(index, p)| {
                     let mut style = strut.clone();
+                    style.italic |= p.italic;
                     if p.bold && !bold_is_block {
                         style.weight = bolder(style.weight);
                     }
