@@ -10,13 +10,15 @@ Incrustations et plans sans code natifs (phase P4 du [plan](docs/migration-rust.
 - **Les dix plans sans code** : image (mouvements de caméra, `cover` et `contain` avec fond flouté), clip vidéo (découpé par ffmpeg en cache dans `.studio/frames/`), titre, citation, chiffre clé qui compte, liste, étapes, barres, courbe, frise. Légende et crédit d'image compris.
 - **`styles.css` du projet appliqué** aux accroches et sous-titres (tailles, graisses, marges, position, fond) ; une règle hors de ce périmètre est signalée au lieu d'être ignorée en silence.
 - **Italique** (`<i>`, `<em>`) dans les accroches, chapitres et génériques, incliné comme Chromium le fait pour Space Grotesk.
+- **Grec, flèches, signes mathématiques** : dessinés avec une police de secours embarquée (Inter) au lieu d'un carré vide ; même rendu sur toute machine.
+- **Plus rapide** : planche de `studio-demo` (16 images complètes) en 3,3 à 4,0 s contre 6,8 à 6,9 s, et 1,8 s pour la couche 2D seule (rendu logiciel des deux côtés, machine de développement à 4 cœurs).
 - `cargo xtask scene-parity <projet> --all` compare l'image complète ; `cargo xtask overlay-parity` compare la couche 2D de tout le corpus.
 
 ### Migration Rust
 
 - **Crate** `studio-overlay` : mise en page façon Blink (pixels CSS, `LayoutUnit`, demi-interligne, calage des glyphes), peinture tiny-skia en couches, cascade des règles des accroches et sous-titres, plans sans code, découpe des clips. ADR 0016.
-- **Parité vérifiée** (écart moyen sur 255) : incrustations en paysage et portrait, avec et sans `styles.css` de `studio-demo`, 7 instants chacun (0,01 à 0,09) ; dix plans à 21 instants dans les deux orientations (0,004 à 0,36) ; image complète du modèle à 4 instants (0,20 à 0,37) ; MEASURES_CORPUS.
-- **Écarts acceptés** (registre de parité) : règles de `styles.css` hors périmètre ; balises HTML autres que `small`, `b`, `i`, `br` ; images AVIF et SVG ; pas de fonte de secours système (les espaces fines gardent la chasse que Chromium leur donnait) ; rééchantillonnage des images par tiny-skia.
+- **Parité vérifiée** (écart moyen sur 255) : incrustations en paysage et portrait, avec et sans `styles.css` de `studio-demo`, 7 instants chacun (0,01 à 0,09) ; dix plans à 21 instants dans les deux orientations (0,004 à 0,36) ; image complète du modèle à 4 instants (0,20 à 0,37) ; couche 2D des 16 projets du corpus, chaque segment à 10, 50 et 90 % (`cargo xtask overlay-parity`) : 593 images sur 600 sous les seuils ; image complète de `studio-demo` (`scene-parity --all`) : 44 sur 45, l'écart restant étant celui de P3.
+- **Écarts acceptés** (registre de parité) : règles de `styles.css` hors périmètre ; balises HTML autres que `small`, `b`, `i`, `br` ; images AVIF et SVG ; police de secours embarquée au lieu de celle du système (les 7 images du corpus hors seuils montrent « γ » et « × », que le Chromium de comparaison prenait dans Carlito) ; rééchantillonnage des images par tiny-skia.
 - **Pas encore fait** : P0 (machine de référence, GPU matériel) ; rendu vidéo, `make`, `check`, `doctor` (P5) ; `tout-est-code` et le shader personnalisé (P6) ; aperçu et interface (P7).
 - **Scènes portées** : inchangé (modèle et `studio-demo`).
 

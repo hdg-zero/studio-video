@@ -4,7 +4,7 @@ Deux parties : le **rattrapage** des changements de la version TypeScript publi�
 
 ## Rattrapage de la version TypeScript
 
-Version de référence des phases P1 à P3 : **1.8.1** (2026-11-10). Aucune version TypeScript publiée depuis.
+Version de référence des phases P1 à P4 : **1.8.1** (2026-11-10). Aucune version TypeScript publiée depuis.
 
 | Version TS | Changement                                                 | Crates touchés | Test de parité | État                       |
 | ---------- | ---------------------------------------------------------- | -------------- | -------------- | -------------------------- |
