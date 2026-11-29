@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use bytemuck::Zeroable as _;
-use studio_scene_abi::{Blending, Frame, Light, MaterialData, Primitive, Shading, Side};
+use studio_scene_abi::{Blending, Frame, Light, MaterialData, Primitive, ShaderSource, Shading, Side, UniformValue};
 use wgpu::util::DeviceExt;
 
 use crate::post::Post;
@@ -242,6 +242,8 @@ struct PipelineKey {
     color_alpha: bool,
     /// Attributes the geometry lacks (`ATTR_*`): read with a zero stride from a constant buffer.
     missing: u8,
+    /// The custom shader drawing it (`Shading::Custom`).
+    custom: Option<u32>,
 }
 
 const ATTR_NORMAL: u8 = 1;
@@ -301,6 +303,54 @@ pub struct Renderer {
     post: Post,
     targets: Option<Targets>,
     warnings: Vec<String>,
+    /// Custom shaders: their uniforms and compiled module (`None`: did not compile).
+    custom: Vec<CustomShader>,
+    custom_layout: wgpu::BindGroupLayout,
+    custom_pipeline_layout: wgpu::PipelineLayout,
+}
+
+/// A custom shader's uniforms (name, WGSL type) and its module (`None`: did not compile).
+type CustomShader = (Vec<(String, String)>, Option<wgpu::ShaderModule>);
+
+/// The WGSL module of a custom shader: the scene shader (vertex stage, varyings), its uniforms
+/// as the fields of `u` (one 16-byte slot each), its code, and the fragment entry point.
+fn custom_module_source(source: &ShaderSource) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::from(include_str!("scene.wgsl"));
+    out.push_str("\n// --- custom shader ---\n\nstruct CustomUniforms {\n");
+    for (name, ty) in &source.uniforms {
+        let _ = writeln!(out, "    @align(16) {name}: {ty},");
+    }
+    if source.uniforms.is_empty() {
+        out.push_str("    unused: vec4f,\n");
+    }
+    out.push_str(
+        "}\n@group(3) @binding(0) var<uniform> u: CustomUniforms;\n\n\
+         struct ShaderInput {\n    uv: vec2f,\n    view_position: vec3f,\n    view_normal: vec3f,\n    front_facing: bool,\n}\n\n",
+    );
+    out.push_str(&source.fragment);
+    out.push_str(
+        "\n\n@fragment\nfn fs_custom(in: Varyings, @builtin(front_facing) front_facing: bool) -> Fragment {\n\
+         \x20   var out: Fragment;\n\
+         \x20   out.color = fragment(ShaderInput(in.uv, in.view_position, in.view_normal, front_facing));\n\
+         \x20   return out;\n}\n",
+    );
+    out
+}
+
+/// The uniform buffer of a custom draw: each declared uniform in its 16-byte slot.
+fn custom_uniforms(declared: &[(String, String)], values: &[(String, UniformValue)]) -> Vec<f32> {
+    let mut out = vec![0.0; declared.len().max(1) * 4];
+    for (i, (name, _)) in declared.iter().enumerate() {
+        let slot = &mut out[i * 4..i * 4 + 4];
+        match values.iter().find(|(n, _)| n == name).map(|(_, v)| v) {
+            Some(UniformValue::Float(v)) => slot[0] = *v,
+            Some(UniformValue::Vec2(v)) => slot[..2].copy_from_slice(v),
+            Some(UniformValue::Vec3(v)) => slot[..3].copy_from_slice(v),
+            Some(UniformValue::Texture(_)) | None => {}
+        }
+    }
+    out
 }
 
 impl Renderer {
@@ -327,9 +377,18 @@ impl Renderer {
             entries: &[uniform_entry(0, true)],
         });
         let texture_layout = resources::texture_layout(device);
+        let custom_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("custom uniforms"),
+            entries: &[uniform_entry(0, false)],
+        });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("scene"),
             bind_group_layouts: &[Some(&frame_layout), Some(&draw_layout), Some(&texture_layout)],
+            immediate_size: 0,
+        });
+        let custom_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("custom shader"),
+            bind_group_layouts: &[Some(&frame_layout), Some(&draw_layout), Some(&texture_layout), Some(&custom_layout)],
             immediate_size: 0,
         });
         let frame_buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -380,8 +439,45 @@ impl Renderer {
             post,
             targets: None,
             warnings: Vec::new(),
+            custom: Vec::new(),
+            custom_layout,
+            custom_pipeline_layout,
             gpu,
         }
+    }
+
+    /// The custom shaders of the scene library (`CapsuleInfo::shaders`), compiled once; one that
+    /// does not compile is reported in the warnings and its draws are skipped.
+    pub fn set_shaders(&mut self, shaders: &[ShaderSource]) {
+        let device = self.gpu.device.clone();
+        self.pipelines.retain(|k, _| k.custom.is_none());
+        self.custom = shaders
+            .iter()
+            .enumerate()
+            .map(|(i, source)| {
+                if let Some((name, _)) =
+                    source.uniforms.iter().find(|(_, ty)| !matches!(ty.as_str(), "f32" | "vec2f" | "vec3f"))
+                {
+                    self.warnings.push(format!(
+                        "shader personnalisé {i} : uniforme {name} non pris en charge (f32, vec2f ou vec3f seulement)"
+                    ));
+                    return (source.uniforms.clone(), None);
+                }
+                let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+                let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label: Some("custom shader"),
+                    source: wgpu::ShaderSource::Wgsl(custom_module_source(source).into()),
+                });
+                let module = match pollster::block_on(scope.pop()) {
+                    None => Some(module),
+                    Some(e) => {
+                        self.warnings.push(format!("shader personnalisé {i} : {e}"));
+                        None
+                    }
+                };
+                (source.uniforms.clone(), module)
+            })
+            .collect();
     }
 
     fn draw_buffer(
@@ -482,7 +578,14 @@ impl Renderer {
             return;
         }
         let samples = self.targets.as_ref().map_or(1, |t| t.samples);
-        let pipeline = create_pipeline(&self.gpu.device, &self.shader, &self.pipeline_layout, key, samples);
+        let (module, layout, fragment) = match key.custom {
+            Some(n) => match self.custom.get(n as usize).and_then(|c| c.1.as_ref()) {
+                Some(m) => (m, &self.custom_pipeline_layout, "fs_custom"),
+                None => return,
+            },
+            None => (&self.shader, &self.pipeline_layout, "fs_mesh"),
+        };
+        let pipeline = create_pipeline(&self.gpu.device, module, layout, fragment, key, samples);
         self.pipelines.insert(key, pipeline);
     }
 
@@ -512,6 +615,24 @@ impl Renderer {
             self.ensure_pipeline(p.key);
         }
         let loops: Vec<Option<wgpu::Buffer>> = passes.iter().map(|p| self.loop_indices(frame, p)).collect();
+        let customs: Vec<Option<wgpu::BindGroup>> = passes
+            .iter()
+            .map(|p| {
+                let n = p.key.custom? as usize;
+                let material = &frame.materials[frame.draws[p.draw].material as usize];
+                let data = custom_uniforms(&self.custom[n].0, &material.uniforms);
+                let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("custom uniforms"),
+                    contents: bytemuck::cast_slice(&data),
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
+                Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("custom uniforms"),
+                    layout: &self.custom_layout,
+                    entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }],
+                }))
+            })
+            .collect();
 
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         let t = self.targets.as_ref().expect("targets are set above");
@@ -547,10 +668,14 @@ impl Renderer {
                 multiview_mask: None,
             });
             pass.set_bind_group(0, &self.frame_group, &[]);
-            for (i, (p, loop_buffer)) in passes.iter().zip(&loops).enumerate() {
+            for (i, ((p, loop_buffer), custom)) in passes.iter().zip(&loops).zip(&customs).enumerate() {
                 let d = &frame.draws[p.draw];
                 let material = &frame.materials[d.material as usize];
-                pass.set_pipeline(&self.pipelines[&p.key]);
+                let Some(pipeline) = self.pipelines.get(&p.key) else { continue };
+                pass.set_pipeline(pipeline);
+                if let Some(group) = custom {
+                    pass.set_bind_group(3, group, &[]);
+                }
                 pass.set_bind_group(1, &self.draw_group, &[(i as u64 * DRAW_STRIDE) as u32]);
                 let texture = material.map.and_then(|m| self.textures.get(&m)).unwrap_or(&self.white);
                 pass.set_bind_group(2, &texture.bind_group, &[]);
@@ -657,10 +782,14 @@ impl Renderer {
         let mut passes = Vec::with_capacity(frame.draws.len());
         for (i, d) in frame.draws.iter().enumerate() {
             let Some(m) = frame.materials.get(d.material as usize) else { continue };
-            if let Shading::Custom(n) = m.shading {
-                self.warn_once(format!("matériau à shader personnalisé {n} : pas encore pris en charge, non dessiné"));
-                continue;
-            }
+            let custom = match m.shading {
+                Shading::Custom(n) if self.custom.get(n as usize).is_some_and(|c| c.1.is_some()) => Some(n),
+                Shading::Custom(n) => {
+                    self.warn_once(format!("shader personnalisé {n} absent ou invalide : non dessiné"));
+                    continue;
+                }
+                _ => None,
+            };
             let kind = match d.primitive {
                 Primitive::Points => DrawKind::Points,
                 Primitive::Sprite => DrawKind::Sprite,
@@ -705,6 +834,7 @@ impl Renderer {
                 depth_write: m.depth_write,
                 color_alpha,
                 missing,
+                custom,
             };
             let sides: &[Side] = if m.transparent && m.side == Side::Double && triangles {
                 &[Side::Back, Side::Front]
@@ -803,6 +933,7 @@ fn create_pipeline(
     device: &wgpu::Device,
     shader: &wgpu::ShaderModule,
     layout: &wgpu::PipelineLayout,
+    fragment: &str,
     key: PipelineKey,
     samples: u32,
 ) -> wgpu::RenderPipeline {
@@ -850,7 +981,7 @@ fn create_pipeline(
         },
         fragment: Some(wgpu::FragmentState {
             module: shader,
-            entry_point: Some("fs_mesh"),
+            entry_point: Some(fragment),
             compilation_options: wgpu::PipelineCompilationOptions::default(),
             targets: &[Some(wgpu::ColorTargetState {
                 format: HDR_FORMAT,

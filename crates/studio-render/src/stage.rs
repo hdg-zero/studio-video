@@ -151,7 +151,10 @@ impl Stage {
         target: studio_gfx::Target,
     ) -> Result<Self> {
         let instance = instance(library, config)?;
-        Ok(Self { instance, renderer: studio_gfx::Renderer::new(gpu), target })
+        let mut renderer = studio_gfx::Renderer::new(gpu);
+        renderer.set_shaders(&instance.info.shaders);
+        renderer.take_warnings().iter().for_each(|w| log::warn(w));
+        Ok(Self { instance, renderer, target })
     }
 
     /// What the library reported.

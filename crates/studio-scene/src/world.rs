@@ -304,6 +304,42 @@ pub enum Uniform {
     Texture(Tex),
 }
 
+impl Uniform {
+    /// The WGSL type of the uniform (a texture has none: custom shaders read numbers only).
+    pub fn wgsl_type(&self) -> &'static str {
+        match self {
+            Self::Float(_) => "f32",
+            Self::Vec2(_) => "vec2f",
+            Self::Vec3(_) | Self::Color(_) => "vec3f",
+            Self::Texture(_) => "texture",
+        }
+    }
+}
+
+impl From<f64> for Uniform {
+    fn from(v: f64) -> Self {
+        Self::Float(v)
+    }
+}
+
+impl From<Vector2> for Uniform {
+    fn from(v: Vector2) -> Self {
+        Self::Vec2(v)
+    }
+}
+
+impl From<Vector3> for Uniform {
+    fn from(v: Vector3) -> Self {
+        Self::Vec3(v)
+    }
+}
+
+impl From<Color> for Uniform {
+    fn from(c: Color) -> Self {
+        Self::Color(c)
+    }
+}
+
 impl Default for Material {
     fn default() -> Self {
         Self {
@@ -367,6 +403,14 @@ impl Material {
     /// The uniform `name` of a custom shader.
     pub fn uniform_mut(&mut self, name: &str) -> Option<&mut Uniform> {
         self.uniforms.iter_mut().find(|(n, _)| n == name).map(|(_, u)| u)
+    }
+
+    /// `material.uniforms[name].value = value` (a name the shader does not declare is ignored, as
+    /// three.js ignores it).
+    pub fn set_uniform(&mut self, name: &str, value: impl Into<Uniform>) {
+        if let Some(u) = self.uniform_mut(name) {
+            *u = value.into();
+        }
     }
 }
 
@@ -749,6 +793,37 @@ pub struct World {
     pub background: Color,
     /// The runtime's shared dot sprite (`dotTexture()`), once made.
     pub(crate) dot_texture: Option<Tex>,
+    /// The custom shaders, by number.
+    pub(crate) shaders: Vec<ShaderDef>,
+}
+
+/// A custom shader (`THREE.ShaderMaterial`), written in WGSL.
+///
+/// `fragment` defines `fn fragment(in: ShaderInput) -> vec4f`, where `in.uv` is three.js' `vUv`
+/// (also `in.view_position`, `in.view_normal`, `in.front_facing`) and each uniform is a field of
+/// `u`: `u.uTime`. The returned colour is linear, as `gl_FragColor` in a `ShaderMaterial` drawn
+/// before bloom and tone mapping. The vertex stage is three.js' default one (`projectionMatrix *
+/// modelViewMatrix * vec4(position, 1.0)`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShaderDef {
+    /// WGSL code.
+    pub fragment: String,
+    /// The uniforms and their initial values, in declaration order.
+    pub uniforms: Vec<(String, Uniform)>,
+}
+
+impl ShaderDef {
+    /// The shader of `fragment`, without uniforms.
+    pub fn new(fragment: &str) -> Self {
+        Self { fragment: fragment.to_owned(), uniforms: Vec::new() }
+    }
+
+    /// Adds the uniform `name` with its initial value.
+    #[must_use]
+    pub fn uniform(mut self, name: &str, value: impl Into<Uniform>) -> Self {
+        self.uniforms.push((name.to_owned(), value.into()));
+        self
+    }
 }
 
 impl World {
@@ -765,9 +840,28 @@ impl World {
             fog,
             background,
             dot_texture: None,
+            shaders: Vec::new(),
         };
         w.scene = w.object(Kind::Group);
         w
+    }
+
+    /// `new THREE.ShaderMaterial({ uniforms, fragmentShader })`: a material drawn by `def`, with
+    /// its uniforms at their initial values (set them with [`Material::set_uniform`]). The same
+    /// code registered twice is one shader.
+    pub fn shader_material(&mut self, def: ShaderDef) -> Mat {
+        let found = self.shaders.iter().position(|s| s.fragment == def.fragment && same_layout(s, &def));
+        let id = found.unwrap_or_else(|| {
+            self.shaders.push(def.clone());
+            self.shaders.len() - 1
+        });
+        let id = u32::try_from(id).expect("fewer than 2³² shaders");
+        self.material(Material { uniforms: def.uniforms, ..Material::shader(id) })
+    }
+
+    /// The custom shaders, by number.
+    pub fn shaders(&self) -> &[ShaderDef] {
+        &self.shaders
     }
 
     /// A new object (not attached: see [`World::add`]).
@@ -1106,6 +1200,12 @@ impl IntoMat for Material {
     }
 }
 
+/// Same uniform names and kinds.
+fn same_layout(a: &ShaderDef, b: &ShaderDef) -> bool {
+    a.uniforms.len() == b.uniforms.len()
+        && a.uniforms.iter().zip(&b.uniforms).all(|(x, y)| x.0 == y.0 && x.1.wgsl_type() == y.1.wgsl_type())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1156,5 +1256,24 @@ mod tests {
         let Kind::InstancedMesh { instance_matrix, instance_color, .. } = &w[m].kind else { unreachable!() };
         assert_eq!(&instance_matrix.array[16..32], &Matrix4::IDENTITY.to_f32());
         assert_eq!(instance_color.as_ref().unwrap().array, vec![0.0, 0.0, 0.0, 1.0, 0.5, 0.25, 0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn shader_materials_share_their_shader_and_keep_their_uniforms() {
+        let mut w = world();
+        let def = ShaderDef::new("fn fragment(in: ShaderInput) -> vec4f { return vec4f(u.k); }").uniform("k", 0.5);
+        let a = w.shader_material(def.clone());
+        let b = w.shader_material(def.clone());
+        let c = w.shader_material(def.uniform("tint", Color::hex(0xff0000)));
+        assert_eq!(w.shaders().len(), 2, "same code and layout: one shader");
+        assert_eq!(
+            (w[a].kind, w[b].kind, w[c].kind),
+            (MaterialKind::Shader(0), MaterialKind::Shader(0), MaterialKind::Shader(1))
+        );
+        assert_eq!(w.shaders()[1].uniforms[1].1.wgsl_type(), "vec3f");
+        w[a].set_uniform("k", 2.0);
+        w[a].set_uniform("missing", 1.0);
+        assert_eq!(w[a].uniforms, vec![("k".to_owned(), Uniform::Float(2.0))]);
+        assert_eq!(w[b].uniforms, vec![("k".to_owned(), Uniform::Float(0.5))], "each material its own values");
     }
 }

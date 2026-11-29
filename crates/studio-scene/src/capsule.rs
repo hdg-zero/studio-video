@@ -294,6 +294,14 @@ impl Engine {
             fonts: def.fonts.clone(),
             credits_scene: credits_id,
             warnings,
+            shaders: world
+                .shaders()
+                .iter()
+                .map(|d| abi::ShaderSource {
+                    fragment: d.fragment.clone(),
+                    uniforms: d.uniforms.iter().map(|(n, u)| (n.clone(), u.wgsl_type().to_owned())).collect(),
+                })
+                .collect(),
         };
         let engine = Self {
             world,

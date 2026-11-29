@@ -17,7 +17,7 @@ pub mod ffi;
 pub use codec::{Decode, Encode, Reader};
 
 /// Version of the boundary. A library built for another version is refused (`studio build`).
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
 /// A segment of the timeline, as the scenes see it.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -99,6 +99,22 @@ pub struct CapsuleInfo {
     pub credits_scene: Option<String>,
     /// Warnings (segments without a scene…).
     pub warnings: Vec<String>,
+    /// The custom shaders (`ShaderMaterial`), numbered as `Shading::Custom` numbers them.
+    pub shaders: Vec<ShaderSource>,
+}
+
+/// A custom shader: its WGSL fragment code and its uniforms.
+///
+/// The code defines `fn fragment(in: ShaderInput) -> vec4f`; `ShaderInput` has `uv`,
+/// `view_position` and `view_normal` (three.js' `vUv`, `vViewPosition`, `vNormal`) and
+/// `front_facing`; the uniforms are the fields of `u` (`u.uTime`). The colour it returns is
+/// linear, before bloom and tone mapping, as `gl_FragColor` in a three.js `ShaderMaterial`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ShaderSource {
+    /// WGSL code.
+    pub fragment: String,
+    /// Uniforms in declaration order: name and WGSL type (`f32`, `vec2f`, `vec3f`, `vec4f`).
+    pub uniforms: Vec<(String, String)>,
 }
 
 /// How a draw's vertices are assembled.
@@ -449,7 +465,8 @@ codec_struct!(Segment { id, mood, label, key, text, dur, t0, voice, t1 });
 codec_unit_enum!(VisualKind { None = 0, Opaque = 1, Overlay = 2 });
 codec_struct!(Look { background, accent, fog_density, bloom, exposure });
 codec_struct!(Config { segments, duration, width, height, visuals, look });
-codec_struct!(CapsuleInfo { sdk_version, scenes, fonts, credits_scene, warnings });
+codec_struct!(ShaderSource { fragment, uniforms });
+codec_struct!(CapsuleInfo { sdk_version, scenes, fonts, credits_scene, warnings, shaders });
 codec_unit_enum!(Primitive { Triangles = 0, Lines = 1, LineStrip = 2, LineLoop = 3, Points = 4, Sprite = 5 });
 codec_unit_enum!(Blending { None = 0, Normal = 1, Additive = 2, Multiply = 3 });
 codec_unit_enum!(Side { Front = 0, Back = 1, Double = 2 });
