@@ -11,13 +11,14 @@
 
 pub mod css;
 pub mod font;
+pub mod mask;
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use studio_scene_abi::canvas::{Align, Baseline, Command, Composite, Paint, Request};
 use studio_scene_abi::{Decode, Encode};
 use tiny_skia::{
-    BlendMode, Color, FillRule, GradientStop, LinearGradient, Paint as SkPaint, PathBuilder, Pixmap, Point,
+    BlendMode, Color, FillRule, GradientStop, LinearGradient, Mask, Paint as SkPaint, PathBuilder, Pixmap, Point,
     PremultipliedColorU8, RadialGradient, Rect, Shader, SpreadMode, Stroke, Transform,
 };
 
@@ -53,7 +54,8 @@ pub fn render(width: u32, height: u32, commands: &[Command]) -> Result<Vec<u8>, 
         return Ok(Vec::new());
     }
     let pixmap = Pixmap::new(width, height).ok_or_else(|| format!("toile {width}×{height} invalide"))?;
-    let mut ctx = Context { pixmap, state: State::default(), stack: Vec::new(), path: PathState::default() };
+    let mut ctx =
+        Context { pixmap, state: State::default(), stack: Vec::new(), path: PathState::default(), mask: None };
     for c in commands {
         ctx.run(c);
     }
@@ -109,6 +111,8 @@ struct Context {
     state: State,
     stack: Vec<State>,
     path: PathState,
+    /// Scratch mask of the canvas' size for glyph masks, blank outside a draw.
+    mask: Option<Mask>,
 }
 
 /// Cubic approximation constant of a quarter circle.
@@ -304,11 +308,47 @@ impl Context {
         };
         let Some(device) = device else { return };
         let paint = if stroke { self.state.stroke.clone() } else { self.state.fill.clone() };
-        if stroke {
+        // Skia draws glyphs larger than its atlas (256 px) as paths, without the mask's gamma
+        if !stroke && (t.is_translate() || t.is_identity()) && self.state.font.size <= 256.0 {
+            self.fill_glyphs(&device, &paint);
+        } else if stroke {
             self.stroke_path(&device, &paint);
         } else {
             self.fill_path(&device, &paint);
         }
+    }
+
+    /// Fills axis-aligned text as Skia does, through a glyph mask corrected for the text's
+    /// luminance ([`mask`]).
+    fn fill_glyphs(&mut self, device: &tiny_skia::Path, paint: &Paint) {
+        let (width, height) = (self.pixmap.width(), self.pixmap.height());
+        let (Some(p), Some(cov)) = (self.paint(paint), mask::coverage(device, width, height)) else { return };
+        // SkPaintPriv::ComputeLuminanceColor: a gradient counts as mid grey
+        let lum = match paint {
+            Paint::Color(c) => css::parse(c).map_or(0, |c| {
+                let v = |x: f32| (x * 255.0).round() as u8;
+                mask::luminance(v(c.r), v(c.g), v(c.b))
+            }),
+            _ => mask::luminance(0x7f, 0x80, 0x7f),
+        };
+        let table = mask::preblend(lum);
+        let Some(mut scratch) = self.mask.take().or_else(|| Mask::new(width, height)) else { return };
+        let data = scratch.data_mut();
+        let stride = width as usize;
+        let at = |x: usize, y: usize| (cov.y as usize + y) * stride + cov.x as usize + x;
+        for y in 0..cov.height {
+            for x in 0..cov.width {
+                data[at(x, y)] = table[usize::from(cov.alpha[y * cov.width + x])];
+            }
+        }
+        if let Some(rect) = Rect::from_xywh(cov.x as f32, cov.y as f32, cov.width as f32, cov.height as f32) {
+            self.pixmap.fill_rect(rect, &p, Transform::identity(), Some(&scratch));
+        }
+        let data = scratch.data_mut();
+        for y in 0..cov.height {
+            data[at(0, y)..at(0, y) + cov.width].fill(0);
+        }
+        self.mask = Some(scratch);
     }
 
     /// `putImageData`: replaces the pixels, ignoring the transform, alpha and compositing.
