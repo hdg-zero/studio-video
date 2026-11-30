@@ -2,7 +2,9 @@
 //!
 //! numpy uses pocketfft; both are exact algorithms of the same transform, so results differ
 //! only in their last bits. Plans are cached by length: the synthesiser filters many signals of
-//! the same few lengths.
+//! the same few lengths. Only short lengths are cached: a plan holds tables of its length, and the
+//! lengths of whole tracks differ from one project to the next, so caching them grew each worker
+//! thread by gigabytes over a long-lived process (the audio parity suite reached 12 GB).
 
 use realfft::RealFftPlanner;
 use realfft::num_complex::Complex;
@@ -11,6 +13,9 @@ use crate::SR;
 
 /// Complex spectrum of a real signal: `n / 2 + 1` bins.
 pub type Spectrum = Vec<Complex<f64>>;
+
+/// Longest transform whose plan is kept (2¹⁸ samples, about 6 s at 44.1 kHz).
+const CACHED_MAX: usize = 1 << 18;
 
 /// FFT plans, reused across calls.
 pub struct Fft {
@@ -46,7 +51,11 @@ impl Fft {
 
     /// `np.fft.rfft(x, size)`: `x` zero-padded (or cut) to `size` samples.
     pub fn rfft(&mut self, x: &[f64], size: usize) -> Spectrum {
-        let plan = self.planner.plan_fft_forward(size);
+        let plan = if size <= CACHED_MAX {
+            self.planner.plan_fft_forward(size)
+        } else {
+            RealFftPlanner::new().plan_fft_forward(size)
+        };
         let mut input = plan.make_input_vec();
         let m = x.len().min(size);
         input[..m].copy_from_slice(&x[..m]);
@@ -58,7 +67,11 @@ impl Fft {
     /// `np.fft.irfft(spectrum, size)`: the real signal of `size` samples, scaled by `1 / size`.
     /// The imaginary parts of the DC and Nyquist bins are ignored, as pocketfft ignores them.
     pub fn irfft(&mut self, mut spectrum: Spectrum, size: usize) -> Vec<f64> {
-        let plan = self.planner.plan_fft_inverse(size);
+        let plan = if size <= CACHED_MAX {
+            self.planner.plan_fft_inverse(size)
+        } else {
+            RealFftPlanner::new().plan_fft_inverse(size)
+        };
         spectrum.resize(size / 2 + 1, Complex::new(0.0, 0.0));
         spectrum[0].im = 0.0;
         if size.is_multiple_of(2) {
