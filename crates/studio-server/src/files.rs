@@ -177,6 +177,7 @@ fn mime(file: &Path) -> &'static str {
         "js" => "text/javascript; charset=utf-8",
         "css" => "text/css; charset=utf-8",
         "json" | "map" => "application/json",
+        "wasm" => "application/wasm",
         "woff" => "font/woff",
         "woff2" => "font/woff2",
         "png" => "image/png",

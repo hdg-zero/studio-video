@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "Tâches du dépôt : `cargo xtask check`, `parity`, `scene-parity`, `overlay-parity`, `schema`."
+description = "Tâches du dépôt : `cargo xtask check`, `parity`, `scene-parity`, `overlay-parity`, `render-parity`, `schema`, `ui`."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

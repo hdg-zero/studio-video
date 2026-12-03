@@ -11,11 +11,15 @@
 //! - `render-parity <project|template> [--draft] [--cache] [--resume]`: the videos of both studios,
 //!   their metadata and sampled frames, the cache scenarios and the resumption after Ctrl+C (see
 //!   [`render_parity`]);
-//! - `schema`: regenerates `schemas/capsule.schema.json`.
+//! - `schema`: regenerates `schemas/capsule.schema.json`;
+//! - `ui [--dev]`: builds the web UI into `ui/dist` (see [`ui`]);
+//! - `ui-parity`: both web UIs through the same scenarios, compared request by request, text by
+//!   text and screenshot by screenshot (see [`ui::ui_parity`]).
 
 mod overlay_parity;
 mod render_parity;
 mod scene_parity;
+mod ui;
 
 use std::process::{Command, ExitCode};
 
@@ -27,6 +31,7 @@ fn cargo(args: &[&str]) -> bool {
 fn check() -> bool {
     let mut ok = cargo(&["fmt", "--all", "--check"])
         && cargo(&["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"])
+        && wasm_clippy()
         && cargo(&["test", "--workspace", "--locked"]);
     if ok {
         if Command::new(env!("CARGO")).args(["deny", "--version"]).output().is_ok_and(|o| o.status.success()) {
@@ -38,6 +43,22 @@ fn check() -> bool {
         }
     }
     ok
+}
+
+/// Clippy on the web UI as the browser runs it (its `wasm32` code paths), when the target is
+/// installed.
+fn wasm_clippy() -> bool {
+    let installed = Command::new("rustup")
+        .args(["target", "list", "--installed"])
+        .output()
+        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).lines().any(|l| l == "wasm32-unknown-unknown"));
+    if !installed {
+        eprintln!(
+            "! cible wasm32-unknown-unknown absente : clippy de l'interface web sauté (rustup target add wasm32-unknown-unknown)"
+        );
+        return true;
+    }
+    cargo(&["clippy", "--locked", "-p", "studio-ui", "--target", "wasm32-unknown-unknown", "--", "-D", "warnings"])
 }
 
 fn parity() -> bool {
@@ -74,8 +95,12 @@ fn main() -> ExitCode {
         "scene-parity" => scene_parity::scene_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         "overlay-parity" => overlay_parity::overlay_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         "render-parity" => render_parity::render_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
+        "ui" => ui::ui(&std::env::args().skip(2).collect::<Vec<_>>()),
+        "ui-parity" => ui::ui_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         _ => {
-            eprintln!("usage : cargo xtask <check|parity|scene-parity|overlay-parity|render-parity|schema>");
+            eprintln!(
+                "usage : cargo xtask <check|parity|scene-parity|overlay-parity|render-parity|schema|ui|ui-parity>"
+            );
             false
         }
     };

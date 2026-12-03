@@ -263,7 +263,7 @@ async fn front_end(app: &App, req: &Parts, path: &str) -> HttpResult {
     if !target.exists() {
         return Err(HttpError::new(
             500,
-            "interface web absente : définir STUDIO_UI_DIST (packages/ui/dist du studio TypeScript, construit) en attendant la phase P8",
+            "interface web absente : la construire avec `cargo xtask ui` (ou définir STUDIO_UI_DIST)",
         ));
     }
     let cache = if target.ends_with("index.html") { "no-store" } else { "max-age=3600" };

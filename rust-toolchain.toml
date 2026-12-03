@@ -1,3 +1,5 @@
 [toolchain]
 channel = "stable"
 components = ["rustfmt", "clippy"]
+# the web UI (crates/studio-ui) is built for the browser
+targets = ["wasm32-unknown-unknown"]
