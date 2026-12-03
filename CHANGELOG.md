@@ -2,6 +2,22 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## 2.0.0-alpha.7 — 2026-12-03
+
+Serveur de l'interface et aperçu (phase P7 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
+
+- **`studio-rs ui`** : la même API que la version TypeScript (projets, édition de la capsule, import de médias, tâches et leur journal en direct, fichiers et lecture des vidéos par plages, clips de voix, diagnostic), avec les mêmes contrôles d'hôte et d'origine. Jusqu'au front-end Rust (P8), il sert celui de la version TypeScript : construire `packages/ui` et le désigner par `STUDIO_UI_DIST`. L'assistant n'est pas encore porté (P9) : l'interface le montre indisponible.
+- **Aperçu rendu par le serveur** : `studio-rs preview <projet>` et l'onglet Vérifier de l'interface montrent l'image du rendu (scènes, plans, titres, sous-titres), envoyée en 720p ; plus de différence entre ce que montre l'aperçu et ce que produit le rendu. Il se recharge seul : en moins d'une seconde après la modification d'une scène (recompilation comprise), en 0,3 s après celle de la capsule, des voix ou des médias. Une capsule invalide ou une scène qui ne compile pas affiche l'erreur et garde le dernier aperçu.
+- **`studio-demo` se rend tel quel** : ses quatre clips et son image sont versionnés en versions légères (7,9 Mo au lieu de 37 Mo : x264 CRF 26 sans son, JPEG recompressé), au lieu de manquer au rendu.
+- **Étapes partagées** : la CLI et les tâches de l'interface exécutent le même code (`tts`, `timeline`, `music`, `stills`, `render`, `make`).
+
+### Migration Rust
+
+- **Crates** `studio-protocol` (contrat de l'API, schémas des requêtes validés avec les messages de zod), `studio-pipeline` (`run_action`), `studio-server` (axum ; file de travaux, flux SSE, fichiers, surveillance, aperçu). ADR 0020 ; ADR 0005 acceptée.
+- **Parité vérifiée** (`api_parity`, ajoutée à `cargo xtask parity`) : les deux serveurs sur des copies des mêmes projets, 48 requêtes, le premier message du flux d'événements et la tâche lancée : 51 sur 51 identiques (statut, type, en-têtes, corps ; heures, ports et identifiants masqués), corps des routes de l'assistant exceptés. L'interface TypeScript, servie par le serveur Rust, parcourt les projets et joue l'aperçu (vérifié dans Chromium). Parité de la CLI inchangée (3 sur 3).
+- **Aperçu mesuré** (machine de développement à 4 cœurs, rendu logiciel, `tout-est-code`) : 58 ms par image 720p ; rechargement 0,28 à 0,34 s après `capsule.json`, 0,86 à 0,92 s après `scenes/shared.rs`. Sur GPU : à mesurer sur la machine de référence.
+- **Pas encore fait** : P0 (machine de référence) ; front-end Rust (P8) ; assistant (P9).
+
 ## 2.0.0-alpha.6 — 2026-11-29
 
 Portage de `tout-est-code` et shaders personnalisés (phase P6 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.

@@ -62,6 +62,9 @@ Lints : `unsafe_code = "forbid"` (sauf `studio-scene-abi` et `studio-scenes`, en
 | `studio-overlay/tests/visuals_oracle.rs` | les dix plans sans code à 21 instants, paysage et portrait (`fixtures/visuals/make-oracle.sh`) ; demande ffmpeg (clip) | non (figés) |
 | `studio-render` (tests unitaires)      | découpage en morceaux, clés de cache, tranche de son, arguments d'ffmpeg ; empreintes des scènes insensibles au reformatage, fermeture des modules | non |
 | `studio-cli/tests/render.rs`          | `render --draft --only` sur le modèle : nombre d'images, métadonnées, morceaux, cache au second rendu ; `check` ; `doctor --json` | non |
+| `studio-cli/tests/api_parity.rs`      | `studio ui` des deux studios sur des copies des mêmes projets : 48 requêtes (projets, capsule, médias, fichiers et plages d'octets, tâches, erreurs, hôte et origine) et le premier message du flux d'événements : statut, type, en-têtes, corps ; fichiers écrits par la tâche | oui |
+| `studio-server` (tests unitaires)     | chemins lisibles, noms d'import, plages d'octets, contrôle de l'hôte et de l'origine, file de travaux (ordre, échecs, annulation), surveillance (rafale = un événement) | non |
+| `studio-server/tests/preview.rs`      | `preview` sur le modèle : page, image JPEG 720p par WebSocket, rechargement après une modification de la capsule, erreur puis dernier aperçu gardé, socket refusé à une autre origine | non |
 | `cargo xtask render-parity`           | vidéos des deux studios (`template` ou un projet porté) : métadonnées ffprobe, images échantillonnées ; `--cache` : scénarios de cache ; `--resume` : reprise après SIGINT | oui |
 
 Les fixtures de `validation.rs` ont été produites par l'oracle ; pour les régénérer après un changement du schéma TypeScript, rejouer les capsules de `tests/fixtures/validation.json` dans `parseCapsule` de l'oracle.

@@ -58,7 +58,7 @@ impl Quality {
     }
 
     /// Scale of the pixel ratio, quality, x264 preset.
-    fn preset(self) -> (f64, u32, &'static str) {
+    pub fn preset(self) -> (f64, u32, &'static str) {
         match self {
             Self::Final => (1.0, 16, "medium"),
             Self::Draft => (2.0 / 3.0, 23, "veryfast"),

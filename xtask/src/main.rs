@@ -47,6 +47,7 @@ fn parity() -> bool {
     }
     cargo(&["test", "--locked", "-p", "studio-core", "--test", "differential", "--", "--nocapture"])
         && cargo(&["test", "--locked", "-p", "studio-cli", "--test", "parity", "--", "--nocapture"])
+        && cargo(&["test", "--locked", "-p", "studio-cli", "--test", "api_parity", "--", "--nocapture"])
         // the audio engine on the whole corpus: optimised build, one project at a time
         && cargo(&[
             "test", "--release", "--locked", "-p", "studio-audio", "--test", "oracle_parity", "--", "--nocapture",

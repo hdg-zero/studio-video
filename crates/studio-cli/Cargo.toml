@@ -18,12 +18,14 @@ studio-tts.workspace = true
 studio-render.workspace = true
 studio-pipeline.workspace = true
 studio-protocol.workspace = true
+studio-server.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 
 [dev-dependencies]
+reqwest.workspace = true
 png.workspace = true
 hound.workspace = true
 tempfile.workspace = true

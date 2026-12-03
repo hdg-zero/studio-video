@@ -8,7 +8,7 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0002 | [Scènes en bibliothèque native et ABI C](0002-scenes-bibliotheque-native.md)     | Acceptée |
 | 0003 | [wgpu et fidélité à three.js](0003-wgpu-et-fidelite-threejs.md)                  | Proposée |
 | 0004 | [ffmpeg reste un processus](0004-ffmpeg-en-processus.md)                         | Acceptée |
-| 0005 | [Aperçu en flux](0005-apercu-en-flux.md)                                         | Proposée |
+| 0005 | [Aperçu en flux](0005-apercu-en-flux.md)                                         | Acceptée |
 | 0006 | [Générateur aléatoire de numpy reproduit au bit près](0006-numpy-rng.md)         | Acceptée |
 | 0007 | [Front-end en Rust (Leptos)](0007-front-end-leptos.md)                           | Acceptée |
 | 0008 | [Aperçu rendu par le moteur Rust](0008-apercu-rendu-par-le-serveur.md)           | Acceptée |
@@ -23,3 +23,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0017 | [Rendu vidéo natif : morceaux, workers, empreintes des sources](0017-rendu-video-natif.md) | Acceptée |
 | 0018 | [Shaders personnalisés en WGSL](0018-shaders-personnalises-wgsl.md) | Acceptée |
 | 0019 | [Texte des canevas : masques de glyphes corrigés comme dans Chromium](0019-texte-des-canevas-en-masques.md) | Acceptée |
+| 0020 | [Serveur de l'interface et aperçu en images](0020-serveur-de-l-interface.md) | Acceptée |

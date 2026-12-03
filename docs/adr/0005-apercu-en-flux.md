@@ -1,6 +1,6 @@
 # 0005. Aperçu en flux
 
-**Statut** : Proposée (à confirmer par le prototype S6)
+**Statut** : Acceptée (2026-12-03, mise en œuvre en P7 : ADR 0020 ; images à la demande plutôt que flux continu)
 
 ## Contexte
 

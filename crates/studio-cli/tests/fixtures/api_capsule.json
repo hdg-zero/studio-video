@@ -1,0 +1,8 @@
+{
+  "title": "Titre",
+  "kicker": "Essai",
+  "segments": [
+    { "id": "intro", "mood": "ouverture", "text": "Une première phrase, assez longue pour durer un peu." },
+    { "id": "suite", "mood": "calme", "text": "Une seconde phrase.", "label": "Suite" }
+  ]
+}

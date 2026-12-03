@@ -149,7 +149,7 @@ Compile scenes/ en bibliothèque chargée par stills, preview et render ; les au
         "aperçu temps réel dans le navigateur, rechargé à chaque modification",
         "studio preview <projet> [--port 8124]",
         [string("port")],
-        not_yet_p7
+        preview
     ),
     cmd!(
         "render",
@@ -211,7 +211,7 @@ Sans OPENROUTER_API_KEY, réutilise les voix en cache ou estime les durées.",
         "studio ui [--port 8123] [--host 127.0.0.1]
   --host   0.0.0.0 pour l'ouvrir depuis une autre machine du réseau (sans authentification)",
         [string("port"), string("host")],
-        not_yet_p7
+        ui
     ),
 ];
 
@@ -582,10 +582,48 @@ async fn doctor(_a: Parsed, c: Ctx) -> Result<Value> {
     Ok(to_value(&report))
 }
 
-fn not_yet(phase: &str, what: &str) -> Result<Value> {
-    Err(Error::msg(format!("pas encore porté en Rust (phase {phase} : {what}) ; utiliser le studio TypeScript")))
+/// A port option (`int` of the TypeScript studio, then a TCP port).
+fn port(a: &Parsed, default: u16) -> Result<u16> {
+    match int(a.str("port"), "port")? {
+        None => Ok(default),
+        Some(n) => u16::try_from(n as u64).map_err(|_| Error::msg(format!("--port expects a TCP port, got {n}"))),
+    }
 }
 
-async fn not_yet_p7(_a: Parsed, _c: Ctx) -> Result<Value> {
-    not_yet("P7", "serveur web")
+/// Waits for Ctrl+C, then stops `server`.
+async fn serve_until_cancelled(server: studio_server::Server, c: &Ctx) -> Value {
+    c.cancel.cancelled().await;
+    let url = server.url.clone();
+    server.close().await;
+    json!({ "url": url })
+}
+
+async fn preview(a: Parsed, c: Ctx) -> Result<Value> {
+    let project = load_project(require_project(&a)?)?;
+    let server = studio_server::serve_preview(&project, port(&a, 8124)?).await?;
+    log::ok(&format!("aperçu : {}  (Ctrl+C pour arrêter)", server.url));
+    Ok(serve_until_cancelled(server, &c).await)
+}
+
+async fn ui(a: Parsed, c: Ctx) -> Result<Value> {
+    let host = a.str("host").unwrap_or("127.0.0.1").to_owned();
+    let opts = studio_server::UiOptions {
+        port: port(&a, 8123)?,
+        host: host.clone(),
+        root: studio_core::home::projects_root(),
+        ui_dist: studio_server::ui_dist(),
+    };
+    let server = studio_server::start_ui(opts).await?;
+    if host != "127.0.0.1" && host != "localhost" {
+        log::warn(&format!("interface ouverte sur {host} : toute machine du réseau peut lancer des rendus"));
+    }
+    log::ok(&format!("interface : {}  (Ctrl+C pour arrêter)", server.url));
+    let result = {
+        c.cancel.cancelled().await;
+        log::info("arrêt…");
+        let url = server.url.clone();
+        server.close().await;
+        json!({ "url": url })
+    };
+    Ok(result)
 }
