@@ -130,7 +130,7 @@ pub fn read_json(file: &Path) -> Result<serde_json::Value> {
 /// Loads the timeline written by `studio timeline`.
 pub fn load_timeline(project: &Project) -> Result<Timeline> {
     if !project.paths.timeline.exists() {
-        return Err(Error::msg(format!("no timeline yet for {0}: run `studio timeline {0}` first", project.name)));
+        return Err(Error::msg(format!("no timeline yet for {0}: run `studio-rs timeline {0}` first", project.name)));
     }
     let v = read_json(&project.paths.timeline)?;
     serde_json::from_value(v).map_err(|e| Error::msg(format!("{}: {e}", jspath::text(&project.paths.timeline))))

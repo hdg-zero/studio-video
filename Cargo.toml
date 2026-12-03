@@ -21,7 +21,6 @@ studio-canvas2d = { path = "crates/studio-canvas2d" }
 studio-tts = { path = "crates/studio-tts" }
 studio-overlay = { path = "crates/studio-overlay" }
 studio-render = { path = "crates/studio-render" }
-glam = "0.34"
 hound = "3.5"
 libm = "0.2"
 indexmap = { version = "2.14", features = ["serde"] }

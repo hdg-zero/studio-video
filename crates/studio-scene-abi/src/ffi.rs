@@ -147,7 +147,7 @@ pub unsafe fn new_entry(
         }
     } else {
         inst.out = format!(
-            "bibliothèque de scènes compilée pour l'ABI {}, le studio parle l'ABI {} : relancez `studio build`",
+            "bibliothèque de scènes compilée pour l'ABI {}, le studio parle l'ABI {} : relancez `studio-rs build`",
             crate::ABI_VERSION,
             api.abi_version
         )

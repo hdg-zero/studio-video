@@ -170,7 +170,7 @@ pub async fn mix_soundtrack(project: &Project, no_voice: bool, cancel: &Cancella
         .map_err(|_| Error::msg(format!("music.seed must be a non-negative integer (numpy), got {}", m.seed)))?;
     if !project.paths.timeline.exists() {
         return Err(Error::msg(format!(
-            "no timeline: run `studio timeline {}` first ({} is missing)",
+            "no timeline: run `studio-rs timeline {}` first ({} is missing)",
             project.name,
             jspath::text(&project.paths.timeline)
         )));
@@ -211,7 +211,7 @@ pub fn clip_files(project: &Project) -> Vec<PathBuf> {
 pub async fn check_voices(project: &Project, cancel: &CancellationToken) -> Result<()> {
     let files = clip_files(project);
     if files.is_empty() {
-        return Err(Error::msg(format!("no voice clip to check: run `studio tts {}` first", project.name)));
+        return Err(Error::msg(format!("no voice clip to check: run `studio-rs tts {}` first", project.name)));
     }
     let result = tokio::select! {
         r = tokio::task::spawn_blocking(move || pitch::check(&files, 0.3)) => {

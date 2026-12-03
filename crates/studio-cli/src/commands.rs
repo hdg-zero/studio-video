@@ -261,7 +261,7 @@ async fn new(a: Parsed, _c: Ctx) -> Result<Value> {
     let root = scaffold::create_project(name, a.str("title"), a.str("dir").map(Path::new), vertical)?;
     let root = studio_core::js::path::text(&root);
     log::ok(&format!("projet créé : {root}{}", if vertical { " (vertical 1080×1920)" } else { "" }));
-    log::info(&format!("ensuite : écrire capsule.json et scenes/, puis `studio make {name} --draft`"));
+    log::info(&format!("ensuite : écrire capsule.json et scenes/, puis `studio-rs make {name} --draft`"));
     Ok(json!({ "name": name, "root": root, "vertical": vertical }))
 }
 
@@ -306,9 +306,9 @@ async fn short_cmd(a: Parsed, c: Ctx) -> Result<Value> {
     }
     let missing: Vec<&str> = segments.iter().filter(|id| !r.voices.contains(id)).map(String::as_str).collect();
     if !missing.is_empty() {
-        log::warn(&format!("voix à générer pour : {} (studio tts {})", missing.join(", "), r.name));
+        log::warn(&format!("voix à générer pour : {} (studio-rs tts {})", missing.join(", "), r.name));
     }
-    log::info(&format!("ensuite : `studio stills {0}` pour vérifier le cadrage, puis `studio make {0}`", r.name));
+    log::info(&format!("ensuite : `studio-rs stills {0}` pour vérifier le cadrage, puis `studio-rs make {0}`", r.name));
     Ok(json!({
         "name": r.name,
         "root": r.root,
@@ -439,7 +439,7 @@ async fn stills(a: Parsed, c: Ctx) -> Result<Value> {
     let project = load_project(require_project(&a)?)?;
     let times: Vec<f64> = a.positionals[1..].iter().map(|t| to_number(t)).collect();
     if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
-        return Err(Error::msg("times are seconds, e.g. `studio stills demo 2 8.5 20`"));
+        return Err(Error::msg("times are seconds, e.g. `studio-rs stills demo 2 8.5 20`"));
     }
     let layers = studio_render::stills::layers_choice(a.str("layer"))?;
     let gpu = studio_render::stage::gpu_choice(a.str("gpu"))?;

@@ -46,7 +46,7 @@ pub fn write_timeline(project: &Project, estimate: bool) -> Result<Timeline> {
     let ComputedTimeline { timeline, estimated } = compute_timeline(project)?;
     if !estimated.is_empty() && !estimate {
         return Err(Error::msg(format!(
-            "no up-to-date voice for: {}. Run `studio tts {1}`, or `studio timeline {1} --estimate` to work without voice.",
+            "no up-to-date voice for: {}. Run `studio-rs tts {1}`, or `studio-rs timeline {1} --estimate` to work without voice.",
             estimated.join(", "),
             project.name
         )));

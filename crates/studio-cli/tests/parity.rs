@@ -99,6 +99,9 @@ const RUST_CHANGES: &[(&str, &str)] = &[
     ("vérifie l’installation (ffmpeg, Chromium, GPU, Python)", "vérifie l’installation (ffmpeg, GPU, Rust)"),
     ("navigateurs en parallèle", "workers en parallèle"),
     ("cpu (SwiftShader)", "cpu (rendu logiciel)"),
+    // the commands suggested in messages name the binary being run (`studio` again at P10)
+    ("`studio ", "`studio-rs "),
+    ("(studio tts ", "(studio-rs tts "),
 ];
 
 fn without_additions(text: &str) -> String {
@@ -313,8 +316,8 @@ fn whole_corpus() {
                 }
                 outcome.push((
                     o.status.code(),
-                    mask(&String::from_utf8_lossy(&o.stdout)),
-                    mask(&String::from_utf8_lossy(&o.stderr)),
+                    mask(&without_additions(&String::from_utf8_lossy(&o.stdout))),
+                    mask(&without_additions(&String::from_utf8_lossy(&o.stderr))),
                     files,
                 ));
             }
