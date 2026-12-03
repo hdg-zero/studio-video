@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 studio-core.workspace = true
+studio-protocol.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -279,20 +279,7 @@ fn write_clip(file: &Path, data: &[u8]) -> Result<()> {
     util::write_file_atomic(file, data).map_err(|e| Error::msg(e.to_string()))
 }
 
-/// A voice of Fish Audio's public library.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-pub struct VoiceSearchResult {
-    /// `reference_id`.
-    pub id: String,
-    /// Title.
-    pub title: String,
-    /// Languages.
-    pub languages: Vec<String>,
-    /// Number of uses.
-    pub uses: f64,
-    /// Description, whitespace collapsed, 90 characters at most.
-    pub description: String,
-}
+pub use studio_protocol::VoiceSearchResult;
 
 /// JavaScript's `\s`.
 fn js_space(c: char) -> bool {

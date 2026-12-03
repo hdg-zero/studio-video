@@ -119,7 +119,7 @@ pub struct MediaFile {
 }
 
 /// `GET /api/projects/:name`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProjectDetail {
     /// `studio status`.
     pub status: studio_core::status::ProjectStatus,
@@ -135,6 +135,59 @@ pub struct ProjectDetail {
     pub moods: Vec<String>,
     /// Pictures and clips of `media/`, usable in ready-made shots.
     pub media: Vec<MediaFile>,
+}
+
+/// One check of `studio doctor`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Check {
+    /// What is checked.
+    pub label: String,
+    /// It passed.
+    pub ok: bool,
+    /// Version, adapter, advice.
+    pub detail: String,
+    /// A failed blocking check prevents rendering; others only slow it down or disable a feature.
+    pub blocking: bool,
+}
+
+/// The GPU adapter a render would use.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GpuInfo {
+    /// Backend (`Vulkan`, `Gl`).
+    pub profile: String,
+    /// Adapter description.
+    pub renderer: String,
+    /// Not a software rasteriser.
+    pub hardware: bool,
+}
+
+/// `GET /api/doctor`: the whole diagnosis (`studio doctor`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DoctorReport {
+    /// Every check, in order.
+    pub checks: Vec<Check>,
+    /// CPU threads.
+    pub cpu_threads: usize,
+    /// The selected adapter, when there is one.
+    pub gpu: Option<GpuInfo>,
+    /// No blocking check failed.
+    pub ok: bool,
+}
+
+/// `GET /api/voices`: a voice of Fish Audio's public library.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VoiceSearchResult {
+    /// `reference_id`.
+    pub id: String,
+    /// Title.
+    pub title: String,
+    /// Languages.
+    pub languages: Vec<String>,
+    /// Number of uses.
+    pub uses: f64,
+    /// Description, whitespace collapsed, 90 characters at most.
+    pub description: String,
 }
 
 /// One validation problem.
@@ -276,5 +329,16 @@ mod tests {
             studio_core::json::stringify(&to_value(&r)),
             r#"{"kind":"render","output":"o.mp4","frames":3,"renderedFrames":1,"seconds":2.5,"renderer":"cpu"}"#
         );
+    }
+}
+
+#[cfg(test)]
+mod read_back {
+    use super::*;
+
+    #[test]
+    fn events_read_back() {
+        let e: ServerEvent = serde_json::from_str(r#"{"type":"project","name":"demo"}"#).unwrap();
+        assert_eq!(e, ServerEvent::Project { name: "demo".into() });
     }
 }

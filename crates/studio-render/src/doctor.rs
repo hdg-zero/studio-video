@@ -3,47 +3,9 @@
 //! Node.js, Chromium and Python are gone (native renderer, native audio); the checks are ffmpeg
 //! and its encoders, the GPU adapters `wgpu` sees, and the Rust toolchain that compiles the scenes.
 
-use serde::Serialize;
-
 use crate::encoder::{self, Codec};
 
-/// One check.
-#[derive(Debug, Clone, Serialize)]
-pub struct Check {
-    /// What is checked.
-    pub label: String,
-    /// It passed.
-    pub ok: bool,
-    /// Version, adapter, advice.
-    pub detail: String,
-    /// A failed blocking check prevents rendering; others only slow it down or disable a feature.
-    pub blocking: bool,
-}
-
-/// The adapter a render would use.
-#[derive(Debug, Clone, Serialize)]
-pub struct GpuInfo {
-    /// Backend (`Vulkan`, `Gl`).
-    pub profile: String,
-    /// Adapter description.
-    pub renderer: String,
-    /// Not a software rasteriser.
-    pub hardware: bool,
-}
-
-/// The whole diagnosis.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Report {
-    /// Every check, in order.
-    pub checks: Vec<Check>,
-    /// CPU threads.
-    pub cpu_threads: usize,
-    /// The selected adapter, when there is one.
-    pub gpu: Option<GpuInfo>,
-    /// No blocking check failed.
-    pub ok: bool,
-}
+pub use studio_protocol::{Check, DoctorReport as Report, GpuInfo};
 
 /// Advice when only a software adapter is found.
 pub const GPU_HELP: &str = "Pas de GPU détecté : vérifiez mesa et vulkan-icd-loader (+ vulkan-radeon, vulkan-intel ou nvidia-utils). Le rendu fonctionne quand même, en plus lent (rasteriseur logiciel).";

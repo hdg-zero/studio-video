@@ -9,12 +9,12 @@ use crate::project::{Project, load_project, output_name};
 use crate::steps::compute_timeline;
 use crate::util::sha256;
 use crate::voice::{api_key_available, clip_hash, clip_path, read_manifest};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 /// `fresh`: up to date · `stale`: exists but its inputs changed · `missing`: never produced.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Freshness {
     /// Up to date.
@@ -26,7 +26,7 @@ pub enum Freshness {
 }
 
 /// One segment's state.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SegmentStatus {
     /// Id.
     pub id: String,
@@ -49,7 +49,7 @@ pub struct SegmentStatus {
 }
 
 /// State of a produced file.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StepStatus {
     /// State.
     pub state: Freshness,
@@ -60,7 +60,7 @@ pub struct StepStatus {
 }
 
 /// State of the mix.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MusicStatus {
     /// State.
@@ -74,7 +74,7 @@ pub struct MusicStatus {
 }
 
 /// A video in `out/`.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RenderFile {
     /// Path.
     pub file: String,
@@ -91,7 +91,7 @@ pub struct RenderFile {
 }
 
 /// The command that moves the project forward.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NextStep {
     /// Command line.
     pub command: String,
@@ -100,7 +100,7 @@ pub struct NextStep {
 }
 
 /// Names of the full renders in `out/`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Outputs {
     /// Final render.
     #[serde(rename = "final")]
@@ -110,7 +110,7 @@ pub struct Outputs {
 }
 
 /// Size of the render cache.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CacheUsage {
     /// Cached chunks.
     pub chunks: u64,
@@ -119,7 +119,7 @@ pub struct CacheUsage {
 }
 
 /// Everything `studio status` reports.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectStatus {
     /// Project name.
@@ -415,7 +415,7 @@ pub fn next_step(s: &ProjectStatus) -> Option<NextStep> {
 }
 
 /// One line of `studio projects`.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectSummary {
     /// Folder name.
     pub name: String,
@@ -428,7 +428,7 @@ pub struct ProjectSummary {
     /// Newest of `capsule.json` and `out/`.
     pub mtime: f64,
     /// Set when `capsule.json` does not parse or validate.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
 
