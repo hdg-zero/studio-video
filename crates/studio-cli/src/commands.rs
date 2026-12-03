@@ -11,7 +11,8 @@ use studio_core::log::{self, color};
 use studio_core::project::load_project;
 use studio_core::status::{Freshness, list_projects, project_status};
 use studio_core::util::format_bytes;
-use studio_core::{Error, Result, json as sjson, scaffold, short, steps};
+use studio_core::{Error, Result, json as sjson, scaffold, short};
+use studio_protocol::{ActionKind, ActionOptions};
 use tokio_util::sync::CancellationToken;
 
 /// What a command runs with.
@@ -390,13 +391,15 @@ async fn status(a: Parsed, c: Ctx) -> Result<Value> {
 }
 
 async fn tts(a: Parsed, c: Ctx) -> Result<Value> {
-    let project = load_project(require_project(&a)?)?;
-    let opts = studio_tts::TtsOptions { only: list(a.str("only")), force: a.flag("force") };
-    let manifest = studio_tts::generate_voices(&project, &opts, &c.cancel).await?;
-    if a.flag("check") {
-        studio_audio::step::check_voices(&project, &c.cancel).await?;
-    }
-    Ok(json!({ "kind": "tts", "clips": manifest.clips.len() }))
+    action(&a, &c, ActionKind::Tts, |a| {
+        Ok(ActionOptions {
+            only: list(a.str("only")),
+            force: Some(a.flag("force")),
+            check: Some(a.flag("check")),
+            ..ActionOptions::default()
+        })
+    })
+    .await
 }
 
 async fn voicecheck(a: Parsed, c: Ctx) -> Result<Value> {
@@ -406,9 +409,10 @@ async fn voicecheck(a: Parsed, c: Ctx) -> Result<Value> {
 }
 
 async fn music(a: Parsed, c: Ctx) -> Result<Value> {
-    let project = load_project(require_project(&a)?)?;
-    let file = studio_audio::step::mix_soundtrack(&project, a.flag("no-voice"), &c.cancel).await?;
-    Ok(json!({ "kind": "music", "file": file }))
+    action(&a, &c, ActionKind::Music, |a| {
+        Ok(ActionOptions { no_voice: Some(a.flag("no-voice")), ..ActionOptions::default() })
+    })
+    .await
 }
 
 async fn voices(a: Parsed, c: Ctx) -> Result<Value> {
@@ -429,31 +433,31 @@ async fn voices(a: Parsed, c: Ctx) -> Result<Value> {
     Ok(to_value(&found))
 }
 
-async fn timeline(a: Parsed, _c: Ctx) -> Result<Value> {
-    let project = load_project(require_project(&a)?)?;
-    let tl = steps::write_timeline(&project, a.flag("estimate"))?;
-    Ok(json!({ "kind": "timeline", "duration": sjson::num(tl.duration), "segments": tl.segments.len() }))
+async fn timeline(a: Parsed, c: Ctx) -> Result<Value> {
+    action(&a, &c, ActionKind::Timeline, |a| {
+        Ok(ActionOptions { estimate: Some(a.flag("estimate")), ..ActionOptions::default() })
+    })
+    .await
 }
 
 async fn stills(a: Parsed, c: Ctx) -> Result<Value> {
-    let project = load_project(require_project(&a)?)?;
-    let times: Vec<f64> = a.positionals[1..].iter().map(|t| to_number(t)).collect();
-    if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
-        return Err(Error::msg("times are seconds, e.g. `studio-rs stills demo 2 8.5 20`"));
-    }
-    let layers = studio_render::stills::layers_choice(a.str("layer"))?;
-    let gpu = studio_render::stage::gpu_choice(a.str("gpu"))?;
-    let cancel = c.cancel.clone();
-    let (_files, sheet) = tokio::task::spawn_blocking(move || {
-        studio_render::stills::render_stills(&project, &times, layers, gpu, &cancel)
+    let result = action(&a, &c, ActionKind::Stills, |a| {
+        let times: Vec<f64> = a.positionals.get(1..).unwrap_or_default().iter().map(|t| to_number(t)).collect();
+        if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
+            return Err(Error::msg("times are seconds, e.g. `studio-rs stills demo 2 8.5 20`"));
+        }
+        Ok(ActionOptions {
+            times: Some(times),
+            gpu: a.str("gpu").map(str::to_owned),
+            layer: a.str("layer").map(str::to_owned),
+            ..ActionOptions::default()
+        })
     })
-    .await
-    .map_err(io)??;
-    let file = studio_core::js::path::text(&sheet);
+    .await?;
     if !c.json {
-        log::ok(&file);
+        log::ok(result["file"].as_str().unwrap_or_default());
     }
-    Ok(json!({ "kind": "stills", "file": file }))
+    Ok(result)
 }
 
 async fn build_cmd(a: Parsed, _c: Ctx) -> Result<Value> {
@@ -492,63 +496,43 @@ async fn schema(_a: Parsed, _c: Ctx) -> Result<Value> {
     Ok(json!({ "file": file }))
 }
 
-/// `{ kind, ...summary }`, keys in that order as the TypeScript studio prints them.
-fn with_kind(kind: &str, summary: &studio_render::RenderSummary) -> Value {
-    let mut v = json!({ "kind": kind });
-    if let (Some(out), Value::Object(fields)) = (v.as_object_mut(), to_value(summary)) {
-        out.extend(fields);
-    }
-    v
+/// The options of `render` and `make`, checked before the step runs.
+fn render_options(a: &Parsed) -> Result<ActionOptions> {
+    let opts = ActionOptions {
+        only: list(a.str("only")),
+        draft: Some(a.flag("draft")),
+        gpu: a.str("gpu").map(str::to_owned),
+        codec: a.str("codec").map(str::to_owned),
+        workers: int(a.str("workers"), "workers")?.map(|n| n.min(f64::from(u32::MAX)) as u32),
+        chunk_frames: int(a.str("chunk-frames"), "chunk-frames")?.map(|n| n.min(f64::from(u32::MAX)) as u32),
+        output: a.str("output").map(str::to_owned),
+        ..ActionOptions::default()
+    };
+    studio_pipeline::render_options(&opts)?;
+    Ok(opts)
 }
 
-/// The options of `render` and `make`.
-fn render_options(a: &Parsed) -> Result<studio_render::RenderOptions> {
-    Ok(studio_render::RenderOptions {
-        quality: if a.flag("draft") { studio_render::Quality::Draft } else { studio_render::Quality::Final },
-        gpu: studio_render::stage::gpu_choice(a.str("gpu"))?,
-        codec: studio_render::encoder::Codec::parse(a.str("codec")).map_err(Error::msg)?,
-        workers: int(a.str("workers"), "workers")?.map(|n| n as usize),
-        chunk_frames: int(a.str("chunk-frames"), "chunk-frames")?.map_or(90, |n| n as usize),
-        only: list(a.str("only")).unwrap_or_default(),
-        output: a.str("output").map(std::path::PathBuf::from),
-    })
-}
-
-async fn render_with(
-    project: studio_core::project::Project,
-    opts: studio_render::RenderOptions,
+/// Runs a step of the project named by the first positional argument; its result as JSON.
+/// `options` are read once the project is loaded (its errors come first, as in the TypeScript studio).
+async fn action(
+    a: &Parsed,
     c: &Ctx,
-) -> Result<studio_render::RenderSummary> {
-    let cancel = c.cancel.clone();
-    tokio::task::spawn_blocking(move || studio_render::render(&project, &opts, &cancel)).await.map_err(io)?
+    kind: ActionKind,
+    options: impl FnOnce(&Parsed) -> Result<ActionOptions>,
+) -> Result<Value> {
+    let project = load_project(require_project(a)?)?;
+    let opts = options(a)?;
+    let result = studio_pipeline::run_action(project, kind, &opts, &c.cancel).await?;
+    Ok(studio_protocol::to_value(&result))
 }
 
 async fn render_cmd(a: Parsed, c: Ctx) -> Result<Value> {
-    let project = load_project(require_project(&a)?)?;
-    let opts = render_options(&a)?;
-    let summary = render_with(project, opts, &c).await?;
-    Ok(with_kind("render", &summary))
+    action(&a, &c, ActionKind::Render, render_options).await
 }
 
 /// voices (with a key) → timeline → music → render.
 async fn make(a: Parsed, c: Ctx) -> Result<Value> {
-    let project = load_project(require_project(&a)?)?;
-    let opts = render_options(&a)?;
-    let has_key = studio_core::voice::api_key_available();
-    if has_key {
-        let tts = studio_tts::TtsOptions { only: None, force: false };
-        studio_tts::generate_voices(&project, &tts, &c.cancel).await?;
-    } else {
-        log::warn("pas de clé OpenRouter : voix en cache uniquement");
-    }
-    steps::write_timeline(&project, !has_key)?;
-    let estimated = steps::compute_timeline(&project)?.estimated;
-    if c.cancel.is_cancelled() {
-        return Err(Error::Aborted);
-    }
-    studio_audio::step::mix_soundtrack(&project, estimated.len() == project.capsule.segments.len(), &c.cancel).await?;
-    let summary = render_with(project, opts, &c).await?;
-    Ok(with_kind("make", &summary))
+    action(&a, &c, ActionKind::Make, render_options).await
 }
 
 async fn check(a: Parsed, c: Ctx) -> Result<Value> {

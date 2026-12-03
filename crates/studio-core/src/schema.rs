@@ -181,8 +181,10 @@ pub enum Schema {
     },
     /// A fixed-length array.
     Tuple(Vec<Schema>),
-    /// An object.
+    /// An object; unknown keys are dropped.
     Object(Vec<Field>),
+    /// `z.object(…).strict()`: unknown keys are an issue.
+    Strict(Vec<Field>),
     /// Objects told apart by the string at `key` (each option is an [`Schema::Object`] whose
     /// `key` field is a [`Schema::Literal`]).
     Union {
@@ -370,6 +372,21 @@ impl Schema {
                 };
                 parse_fields(fields, map, ctx)
             }
+            Self::Strict(fields) => {
+                let Some(Value::Object(map)) = v else {
+                    invalid_type(ctx, "objet", v);
+                    return None;
+                };
+                let out = parse_fields(fields, map, ctx);
+                let unknown: Vec<String> =
+                    map.keys().filter(|k| !fields.iter().any(|f| f.name == *k)).map(|k| format!("\"{k}\"")).collect();
+                if unknown.is_empty() {
+                    return out;
+                }
+                let s = if unknown.len() > 1 { "s" } else { "" };
+                ctx.issue(&[], format!("Clé{s} non reconnue{s} : {}", unknown.join(", ")), false);
+                None
+            }
             Self::Union { key, options } => {
                 let Some(Value::Object(map)) = v else {
                     invalid_type(ctx, "objet", v);
@@ -480,7 +497,7 @@ impl Schema {
                 m.insert("minItems".into(), Value::from(items.len()));
                 m.insert("maxItems".into(), Value::from(items.len()));
             }
-            Self::Object(fields) => {
+            Self::Object(fields) | Self::Strict(fields) => {
                 m.insert("type".into(), s("object"));
                 let mut props = Map::new();
                 for f in fields {
@@ -499,6 +516,9 @@ impl Schema {
                     fields.iter().filter(|f| matches!(f.presence, Presence::Required)).map(|f| s(f.name)).collect();
                 if !required.is_empty() {
                     m.insert("required".into(), Value::Array(required));
+                }
+                if matches!(self, Self::Strict(_)) {
+                    m.insert("additionalProperties".into(), Value::Bool(false));
                 }
             }
             Self::Union { options, .. } => {
@@ -589,6 +609,17 @@ mod tests {
             ["(root): Trop petit : entier doit être >=-9007199254740991", "(root): Trop petit : nombre doit être >0"]
         );
         assert_eq!(messages(&s, &json!(-2.5)), ["(root): Entrée invalide : entier attendu, nombre reçu"]);
+    }
+
+    #[test]
+    fn strict_objects_name_unknown_keys_after_the_fields() {
+        let s = Schema::Strict(vec![opt("a", Schema::Bool)]);
+        assert_eq!(
+            messages(&s, &json!({"a": 1, "x": 1, "y": 2})),
+            ["a: Entrée invalide : booléen attendu, nombre reçu", "(root): Clés non reconnues : \"x\", \"y\""]
+        );
+        assert_eq!(messages(&s, &json!({"z": 1})), ["(root): Clé non reconnue : \"z\""]);
+        assert!(messages(&s, &json!({"a": true})).is_empty());
     }
 
     #[test]

@@ -33,6 +33,7 @@ use crate::encoder::{self, AudioSlice, Codec, EncodeSettings, FrameEncoder};
 use crate::fingerprint;
 use crate::plan::{self, Chunk, KeyInputs};
 use crate::stage::{self, Stage, js_number};
+pub use studio_protocol::RenderSummary;
 
 /// Fingerprint of the studio's drawing code (`build.rs`).
 const PIPELINE_HASH: &str = env!("STUDIO_PIPELINE_HASH");
@@ -96,22 +97,6 @@ impl Default for RenderOptions {
             output: None,
         }
     }
-}
-
-/// What a render did.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RenderSummary {
-    /// The video.
-    pub output: String,
-    /// Frames in the video.
-    pub frames: usize,
-    /// Frames rendered (the others came from the cache).
-    pub rendered_frames: usize,
-    /// Wall time.
-    pub seconds: f64,
-    /// The adapter.
-    pub renderer: String,
 }
 
 /// A chunk to render and its cache file.
