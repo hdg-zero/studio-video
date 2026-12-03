@@ -122,3 +122,7 @@ CLAUDE.local.md
 *.zip
 tmp/
 .tmp/
+
+# Clips des plans de studio-demo : versions légères (x264 CRF 26, sans son) des originaux,
+# versionnées pour que le projet se rende tel quel.
+!projects/studio-demo/media/*.mp4
