@@ -49,6 +49,17 @@ async fn frames_over_a_socket_and_reloads_on_edits() {
     assert_eq!(reloaded["type"], "ready", "{reloaded}");
     assert!(reloaded["duration"].as_f64().unwrap() > duration, "{reloaded}");
 
+    // a format whose 720p width is odd (1280×1080 → 853.3×720): the frame takes the 2-D
+    // layer's size instead of failing on the even size an encoder needs
+    capsule["format"] = serde_json::json!({ "width": 1280, "height": 1080 });
+    std::fs::write(&file, serde_json::to_string_pretty(&capsule).unwrap()).unwrap();
+    let reloaded = next_text(&mut ws, Duration::from_secs(60)).await;
+    assert_eq!(reloaded["type"], "ready", "{reloaded}");
+    ws.send(Message::Text(r#"{"t": 2}"#.into())).await.unwrap();
+    let frame = tokio::time::timeout(Duration::from_secs(60), ws.next()).await.unwrap().unwrap().unwrap();
+    let Message::Binary(jpeg) = frame else { panic!("expected a frame, got {frame:?}") };
+    assert_eq!(jpeg_size(&jpeg), (853, 720));
+
     // an invalid capsule: an error, the last valid preview stays
     std::fs::write(&file, "{").unwrap();
     let error = next_text(&mut ws, Duration::from_secs(60)).await;

@@ -157,6 +157,12 @@ impl Stage {
         Ok(Self { instance, renderer, target })
     }
 
+    /// Draws into a frame of another size (the preview takes the 2-D layer's size).
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.target.width = width;
+        self.target.height = height;
+    }
+
     /// What the library reported.
     pub fn info(&self) -> &abi::CapsuleInfo {
         &self.instance.info

@@ -120,15 +120,15 @@ impl Painter {
         let gpu = shared_gpu()?;
         let (scale, ..) = studio_render::Quality::Draft.preset();
         let target = stage::target(&project, &gpu, scale);
-        let stage = Stage::new(library, &stage::config(&project, &timeline), Arc::clone(&gpu), target)
+        let mut stage = Stage::new(library, &stage::config(&project, &timeline), Arc::clone(&gpu), target)
             .map_err(|e| e.to_string())?;
         let name = self.name.clone();
         stage.info().warnings.iter().for_each(|w| log::warn(&format!("aperçu {name} : {w}")));
         let ui = ui_layer(&project, &timeline, stage.info().credits_scene.clone(), target.pixel_ratio)?;
-        if ui.size() != (target.width, target.height) {
-            let (w, h) = ui.size();
-            return Err(format!("image 3-D de {}×{}, calque 2-D de {w}×{h}", target.width, target.height));
-        }
+        // a preview is not encoded: the frame takes the 2-D layer's size even when the format,
+        // scaled to 720p, has an odd width (a render rounds it to an even size for the encoder)
+        let (w, h) = ui.size();
+        stage.resize(w, h);
         log::debug(&format!("aperçu {name} : rechargé"));
         let duration = timeline.duration;
         self.live = Some(Live { stage, ui, duration });
