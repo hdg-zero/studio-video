@@ -2,6 +2,22 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## 2.0.0-alpha.8 — 2026-12-03
+
+Interface web en Rust (phase P8 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
+
+- **Interface en Rust** : `studio-rs ui` sert désormais sa propre interface, construite par `cargo xtask ui` (une fois : `cargo install wasm-bindgen-cli --version 0.2.130 --locked`). Mêmes écrans, mêmes textes et même parcours que la version TypeScript : accueil et nouveau projet, les cinq étapes (écrire, voix, musique, vérifier, exporter), éditeur de narration, plans sans code et import de médias, réglages, lecteur d'aperçu, planche contact, rendus, file des tâches et journal. Plus besoin de Node.js ni du studio TypeScript pour s'en servir.
+- **Textes ajustés au studio natif** : « workers » au lieu de « navigateurs », « Rendu » au lieu de « Rendu WebGL », « rasteriseur logiciel » au lieu de « SwiftShader », diagnostic « GPU, ffmpeg, compilateur Rust », scènes `scenes/<id>.rs`.
+- **Aperçu des formats à largeur impaire** : un format comme 1280 × 1080 (853,3 × 720 en brouillon) s'affichait en erreur ; l'aperçu prend désormais la taille de la couche 2D. Le rendu brouillon de ces formats échoue toujours, comme dans la version TypeScript (registre de parité).
+- L'assistant reste à venir (P9) : son panneau dit qu'il est indisponible.
+
+### Migration Rust
+
+- **Crate** `studio-ui` (Leptos 0.8, rendu côté client, wasm32) : 4 950 lignes pour les 6 222 de `packages/ui/src` ; styles et polices de la version TypeScript inchangés ; wasm de 1,9 Mo (650 Ko compressé). `studio-core` compile pour wasm ; les types de diagnostic et de recherche de voix passent dans `studio-protocol`. ADR 0021.
+- **Parité vérifiée** (`cargo xtask ui-parity`, nouvelle) : les deux interfaces servies par le serveur Rust sur des copies des projets, six scénarios, 19 points de contrôle : 16 requêtes de modification identiques (corps compris), `capsule.json` identique à l'octet partout, texte affiché identique (écarts de texte volontaires exceptés), captures à 0,93 % de pixels différents au plus ; aucune erreur dans les pages. Deux passes consécutives vertes.
+- **`cargo xtask check`** passe aussi clippy sur le code wasm de l'interface ; la cible `wasm32-unknown-unknown` est déclarée dans `rust-toolchain.toml`.
+- **Pas encore fait** : P0 (machine de référence) ; assistant (P9) ; bascule (P10).
+
 ## 2.0.0-alpha.7 — 2026-12-03
 
 Serveur de l'interface et aperçu (phase P7 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.

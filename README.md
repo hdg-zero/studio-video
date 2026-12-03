@@ -2,7 +2,7 @@
 
 Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narrées (version TypeScript 1.8.1). Une capsule est écrite dans `capsule.json` ; le studio produit la voix off, la timeline, la musique et la vidéo.
 
-**État : `2.0.0-alpha.7`, phase P7 du [plan de migration](docs/migration-rust.md).** Toutes les commandes sont portées, sans navigateur ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, serveur de l'interface et aperçu rendu par le serveur. Restent le front-end en Rust (P8 ; d'ici là, celui de la version TypeScript) et l'assistant (P9) ; les deux outils s'utilisent sur les mêmes projets.
+**État : `2.0.0-alpha.8`, phase P8 du [plan de migration](docs/migration-rust.md).** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos). Reste l'assistant de l'interface (P9) ; les deux outils s'utilisent sur les mêmes projets.
 
 ## Prérequis
 
@@ -16,6 +16,8 @@ Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narr�
 ```bash
 cargo install --locked --path crates/studio-cli   # installe `studio-rs` dans ~/.cargo/bin
 studio-rs --version
+cargo install wasm-bindgen-cli --version 0.2.130 --locked   # une fois, pour l'interface web
+cargo xtask ui                                      # construit l'interface dans ui/dist
 ```
 
 Jusqu'à la bascule (phase P10), le binaire s'appelle `studio-rs` pour cohabiter avec `studio` (TypeScript). `STUDIO_HOME` désigne ce dépôt quand le binaire est installé ailleurs (modèle de projet, schéma) ; `STUDIO_PROJECTS` désigne le dossier des projets.
@@ -43,13 +45,14 @@ Jusqu'à la bascule (phase P10), le binaire s'appelle `studio-rs` pour cohabiter
 
 Toutes acceptent `--json` (stdout ne contient alors qu'un document JSON, le résultat ou `{"error": …}`) et `--verbose`. Codes de sortie : `0`, `1` en erreur, `130` interrompu. Le contrat est celui de la version TypeScript, décrit dans [AGENTS.md](AGENTS.md).
 
-`ui` sert, jusqu'à la phase P8, le front-end de la version TypeScript : construire `packages/ui` du studio TypeScript (`npm run build`) et désigner `packages/ui/dist` par `STUDIO_UI_DIST`. L'assistant de l'interface répond qu'il n'est pas encore porté (phase P9).
+`ui` sert l'interface construite par `cargo xtask ui` (`<STUDIO_HOME>/ui/dist`, ou le dossier désigné par `STUDIO_UI_DIST`). L'assistant de l'interface répond qu'il n'est pas encore porté (phase P9).
 
 ## Développement
 
 ```bash
 cargo xtask check                                   # format, clippy, tests (et cargo deny s'il est installé)
 STUDIO_ORACLE_HOME=/chemin/du/studio cargo xtask parity   # parité contre la version TypeScript
+STUDIO_ORACLE_HOME=/chemin/du/studio cargo xtask ui-parity   # les deux interfaces, mêmes scénarios
 ```
 
 Voir [docs/development.md](docs/development.md) et [CONTRIBUTING.md](CONTRIBUTING.md). Documentation : [docs/README.md](docs/README.md). Historique : [CHANGELOG.md](CHANGELOG.md).

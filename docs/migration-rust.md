@@ -1,6 +1,6 @@
 # Migration du studio vers Rust
 
-> **Avancement** : phase P1 livrée en `2.0.0-alpha.1`, phase P2 (audio) en `2.0.0-alpha.2`, phase P3 (couche 3D, `studio-demo` et modèle portés) en `2.0.0-alpha.3`, phase P4 (incrustations et plans sans code) en `2.0.0-alpha.4`, phase P5 (rendu vidéo, `make`, `check`, `doctor`) en `2.0.0-alpha.5`, phase P6 (`tout-est-code`, shaders WGSL) en `2.0.0-alpha.6`, phase P7 (serveur de l'interface, aperçu rendu par le serveur) en `2.0.0-alpha.7` (voir `CHANGELOG.md`) ; mesures et prototypes de P0 en attente de la machine de référence. Écarts et rattrapage : `docs/parity-backlog.md`.
+> **Avancement** : phase P1 livrée en `2.0.0-alpha.1`, phase P2 (audio) en `2.0.0-alpha.2`, phase P3 (couche 3D, `studio-demo` et modèle portés) en `2.0.0-alpha.3`, phase P4 (incrustations et plans sans code) en `2.0.0-alpha.4`, phase P5 (rendu vidéo, `make`, `check`, `doctor`) en `2.0.0-alpha.5`, phase P6 (`tout-est-code`, shaders WGSL) en `2.0.0-alpha.6`, phase P7 (serveur de l'interface, aperçu rendu par le serveur) en `2.0.0-alpha.7`, phase P8 (interface web en Leptos) en `2.0.0-alpha.8` (voir `CHANGELOG.md`) ; mesures et prototypes de P0 en attente de la machine de référence. Écarts et rattrapage : `docs/parity-backlog.md`.
 
 |                      |                                                                          |
 | -------------------- | ------------------------------------------------------------------------ |
