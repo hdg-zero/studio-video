@@ -9,9 +9,11 @@
 mod api;
 mod app;
 mod assistant;
+mod conversation;
 mod format;
 mod jobs;
 mod json;
+mod markdown;
 mod moods;
 mod preview;
 mod project;

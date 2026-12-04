@@ -7,12 +7,17 @@
 // - the text of the page at each checkpoint, once the documented wording changes are applied;
 // - the screenshots, within a small tolerance (relative times, documented wording).
 //
+// The assistant runs against a fake OpenRouter on 127.0.0.1 (scripted answers, never the real,
+// paid API), through a second server on the same projects started with a test key: the other
+// scenarios keep the screens of a studio without key.
+//
 // Run by `cargo xtask ui-parity`, which builds both binaries first. Environment:
 // STUDIO_ORACLE_HOME (the TypeScript studio, built, with its node_modules: its Playwright is
 // used), STUDIO_RS_BIN (the release binary), STUDIO_CHROMIUM (optional browser executable),
 // UI_PARITY_OUT (folder for screenshots and the report, default target/ui-parity).
 
 import { spawn, execFileSync } from 'node:child_process';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -77,16 +82,42 @@ async function freePort() {
   });
 }
 
-/** A side: its projects folder, its server. */
-async function setup(name, dist, base) {
-  const root = path.join(base, name);
-  const projects = path.join(root, 'projects');
-  await mkdir(projects, { recursive: true });
-  const env = { ...process.env, STUDIO_PROJECTS: projects, STUDIO_UI_DIST: dist, NO_COLOR: '1' };
-  for (const k of ['OPENROUTER_API_KEY', 'OR_KEY', 'key_or', 'BRAVE_API_KEY', 'TAVILY_API_KEY']) delete env[k];
-  execFileSync(bin, ['new', 'demo', '--title', 'Démo de l’interface'], { env, cwd: root, stdio: 'ignore' });
-  await mkdir(path.join(projects, 'demo/media'), { recursive: true });
-  await cp(path.join(repo, 'projects/studio-demo/media/fractale.jpg'), path.join(projects, 'demo/media/fractale.jpg'));
+/**
+ * A fake OpenRouter: the model list, and a scripted answer per question (the last user message).
+ * Each answer is streamed in small pieces, then its usage.
+ */
+const ANSWERS = [
+  [
+    /^Relis toute la narration/,
+    'Le surtitre peut annoncer le sujet.\n\n```studio-edits\n{"edits":[{"op":"set","path":"kicker","value":"Proposé par l’assistant"}]}\n```\n\nValidez pour l’appliquer.',
+  ],
+  [/^Bonjour/, '**Bonjour** ! Je peux :\n\n- relire la narration ;\n- écrire une scène, avec `define_scene`.\n\n1. un\n2. deux'],
+];
+async function fakeOpenRouter() {
+  const server = http.createServer((req, res) => {
+    if (req.url.endsWith('/models')) {
+      res.end(JSON.stringify({ data: [{ id: 'anthropic/claude-sonnet-9', name: 'Sonnet 9', created: 2, pricing: { prompt: '0.000003', completion: '0.000015' } }] }));
+      return;
+    }
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      const messages = JSON.parse(body).messages;
+      const question = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+      const text = ANSWERS.find(([re]) => re.test(question))?.[1] ?? 'Rien à proposer.';
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      for (let i = 0; i < text.length; i += 24)
+        res.write(`data: ${JSON.stringify({ model: 'anthropic/claude-sonnet-9', choices: [{ delta: { content: text.slice(i, i + 24) } }] })}\n\n`);
+      const usage = { prompt_tokens: 1000, completion_tokens: 50, prompt_tokens_details: { cached_tokens: 800 }, cost: 0.001 };
+      res.end(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage })}\n\ndata: [DONE]\n\n`);
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, url: `http://127.0.0.1:${server.address().port}` };
+}
+
+/** Starts `studio-rs ui`; resolves once it listens. */
+async function serve(name, root, env) {
   const port = await freePort();
   const server = spawn(bin, ['ui', '--port', String(port)], { env, cwd: root, stdio: ['ignore', 'ignore', 'pipe'] });
   await new Promise((resolve, reject) => {
@@ -97,7 +128,28 @@ async function setup(name, dist, base) {
     });
     server.on('exit', (c) => reject(new Error(`${name} : serveur arrêté (${c}) : ${seen}`)));
   });
-  return { name, root, projects, server, url: `http://127.0.0.1:${port}` };
+  return { server, url: `http://127.0.0.1:${port}` };
+}
+
+/** A side: its projects folder, its server, and a server with a key for the assistant. */
+async function setup(name, dist, base, openrouter) {
+  const root = path.join(base, name);
+  const projects = path.join(root, 'projects');
+  await mkdir(projects, { recursive: true });
+  const env = { ...process.env, STUDIO_PROJECTS: projects, STUDIO_UI_DIST: dist, NO_COLOR: '1' };
+  for (const k of ['OPENROUTER_API_KEY', 'OR_KEY', 'key_or', 'BRAVE_API_KEY', 'TAVILY_API_KEY', 'STUDIO_AI_MODEL']) delete env[k];
+  execFileSync(bin, ['new', 'demo', '--title', 'Démo de l’interface'], { env, cwd: root, stdio: 'ignore' });
+  await mkdir(path.join(projects, 'demo/media'), { recursive: true });
+  await cp(path.join(repo, 'projects/studio-demo/media/fractale.jpg'), path.join(projects, 'demo/media/fractale.jpg'));
+  const main = await serve(name, root, env);
+  const ai = await serve(`${name} (assistant)`, root, {
+    ...env,
+    OPENROUTER_API_KEY: 'test-only',
+    OPENROUTER_BASE_URL: openrouter.url,
+    NO_PROXY: '127.0.0.1',
+    no_proxy: '127.0.0.1',
+  });
+  return { name, root, projects, servers: [main.server, ai.server], url: main.url, aiUrl: ai.url };
 }
 
 const capsule = (side, project = 'demo') => readFile(path.join(side.projects, project, 'capsule.json'), 'utf8');
@@ -278,6 +330,36 @@ const SCENARIOS = [
     await page.waitForSelector('.job-list li');
     await snap('journal', 'demo', '.dock');
   },
+
+  async function assistant({ page, snap, side }) {
+    await page.goto(`${side.aiUrl}/#/demo/ecrire`);
+    await page.waitForSelector('#seg-0');
+    if (!(await page.locator('aside.assistant').count())) await page.click('.project-heading button:has-text("Assistant")');
+    await page.waitForSelector('.assistant-suggestions .suggestion');
+    await page.waitForFunction(() => document.querySelector('.assistant-model input')?.placeholder === 'anthropic/claude-sonnet-9');
+    await snap('assistant, conversation vide', 'demo', 'aside.assistant');
+    await page.click('.assistant-suggestions .suggestion:has-text("Relire la narration")');
+    await page.waitForSelector('.proposal .proposal-option');
+    await page.waitForSelector('.msg-model');
+    await snap('assistant, proposition vérifiée', 'demo', 'aside.assistant');
+    await page.locator('.proposal-option input').uncheck();
+    await page.click('.proposal button:has-text("Valider")');
+    await page.waitForSelector('.proposal-done');
+    await page.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 10_000 });
+    await snap('assistant, proposition appliquée', 'demo', 'aside.assistant');
+    await page.click('.proposal button:has-text("Annuler ces modifications")');
+    await page.waitForFunction(() => /Annulé/.test(document.querySelector('.proposal-head')?.textContent ?? ''));
+    await page.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 10_000 });
+    await snap('assistant, proposition annulée', 'demo', 'aside.assistant');
+    await page.fill('.assistant-input textarea', 'Bonjour, que sais-tu faire ?');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('.msg-model').length === 2);
+    await snap('assistant, réponse en Markdown', 'demo', 'aside.assistant');
+    // kept in this browser: a reload shows the same conversation
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('.msg-model').length === 2);
+    await snap('assistant, conversation gardée', 'demo', 'aside.assistant');
+  },
 ];
 
 /** Runs every scenario on one side. */
@@ -297,6 +379,8 @@ async function run(browser, side, out) {
     } catch {
       body = `${body.length} octets`;
     }
+    // undo keys and job ids are random
+    if (body) body = JSON.parse(JSON.stringify(body).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '<id>'));
     requests.push({ method: r.method(), path: url.pathname.replace(/[0-9a-f-]{36}/, '<id>') + url.search, body });
   });
   const snaps = [];
@@ -310,7 +394,7 @@ async function run(browser, side, out) {
       snaps.push({ label, text: canon(side.name, text), capsule: await capsule(side, project), file });
     };
     const t0 = Date.now();
-    await scenario({ page, snap });
+    await scenario({ page, snap, side });
     console.error(`  ${side.name} · ${scenario.name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }
   await context.close();
@@ -362,9 +446,10 @@ function firstDiff(a, b) {
 
 const out = process.env.UI_PARITY_OUT ?? path.join(repo, 'target/ui-parity');
 await mkdir(out, { recursive: true });
+const openrouter = await fakeOpenRouter();
 const sides = [
-  await setup('ts', path.join(oracle, 'packages/ui/dist'), base),
-  await setup('rs', path.join(repo, 'ui/dist'), base),
+  await setup('ts', path.join(oracle, 'packages/ui/dist'), base, openrouter),
+  await setup('rs', path.join(repo, 'ui/dist'), base, openrouter),
 ];
 const browser = await chromium.launch(process.env.STUDIO_CHROMIUM ? { executablePath: process.env.STUDIO_CHROMIUM } : {});
 let failures = 0;
@@ -407,7 +492,8 @@ try {
   console.error(`captures : ${out}`);
 } finally {
   await browser.close();
-  for (const s of sides) s.server.kill();
+  for (const s of sides) for (const server of s.servers) server.kill();
+  openrouter.server.close();
   await rm(base, { recursive: true, force: true }).catch(() => undefined);
 }
 if (failures) {

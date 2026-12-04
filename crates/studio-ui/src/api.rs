@@ -125,6 +125,16 @@ pub async fn ai_status() -> ApiResult<AiStatus> {
     call("GET", "/api/ai/status", None).await
 }
 
+/// Models offered by OpenRouter.
+pub async fn ai_models() -> ApiResult<Vec<studio_protocol::assistant::ModelInfo>> {
+    call("GET", "/api/ai/models", None).await
+}
+
+/// Posts a JSON body.
+pub async fn post<T: DeserializeOwned>(url: &str, body: &Value) -> ApiResult<T> {
+    call("POST", url, Some(body)).await
+}
+
 /// Imports a picture or clip into the project's `media/` folder; the name it was saved under.
 pub async fn upload_media(project: &str, file: &web_sys::File) -> ApiResult<String> {
     let url = format!("/api/projects/{}/media?name={}", encode(project), encode(&file.name()));

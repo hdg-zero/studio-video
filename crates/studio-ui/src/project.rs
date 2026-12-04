@@ -158,12 +158,23 @@ impl Ctx {
         open_tab(Tab::Verifier);
     }
 
-    /// Sends a request to the assistant (and opens it).
-    pub fn ask(&self, _prompt: String, _display: Option<String>, _segment: Option<String>) {
+    /// Sends a request to the assistant (and opens it), once pending edits are saved.
+    pub fn ask(&self, prompt: String, display: Option<String>, segment: Option<String>) {
         self.toggle_assistant(true);
         let this = *self;
         spawn_local(async move {
             this.save().await;
+            crate::conversation::send(
+                &this.name(),
+                &prompt,
+                crate::conversation::SendOptions {
+                    model: crate::conversation::model_pref(),
+                    web: crate::conversation::web_pref(),
+                    step: Some(this.tab.get_untracked().id().to_owned()),
+                    segment,
+                    display,
+                },
+            );
         });
     }
 
@@ -381,7 +392,7 @@ fn Loaded(ctx: Ctx, conflict: RwSignal<bool>, main: NodeRef<leptos::html::Div>) 
                 </section>
             </div>
             <Show when=move || ctx.assistant_open.get()>
-                <Assistant on_close=Callback::new(move |()| ctx.toggle_assistant(false)) />
+                <Assistant ctx=ctx on_close=Callback::new(move |()| ctx.toggle_assistant(false)) />
             </Show>
         </div>
     }
