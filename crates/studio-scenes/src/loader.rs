@@ -46,7 +46,7 @@ impl Library {
             let v = version();
             if v != ABI_VERSION {
                 return Err(Error::Load(format!(
-                    "bibliothèque de scènes compilée pour l'ABI {v}, le studio parle l'ABI {ABI_VERSION} : relancez `studio-rs build`"
+                    "bibliothèque de scènes compilée pour l'ABI {v}, le studio parle l'ABI {ABI_VERSION} : relancez `studio build`"
                 )));
             }
             let symbol = |name: &[u8]| Error::Load(format!("symbole {} absent", String::from_utf8_lossy(name)));

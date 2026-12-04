@@ -10,7 +10,7 @@ use std::process::Command;
 use serde_json::Value;
 
 fn studio(args: &[&str], project: &Path) -> Value {
-    let out = Command::new(env!("CARGO_BIN_EXE_studio-rs"))
+    let out = Command::new(env!("CARGO_BIN_EXE_studio"))
         .args(&args[..1])
         .arg(project)
         .args(&args[1..])
@@ -41,7 +41,7 @@ fn renders_a_segment_then_reuses_its_chunks() {
     }
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/template");
     let dir = tempfile::tempdir().expect("tempdir");
-    let bin = env!("CARGO_BIN_EXE_studio-rs");
+    let bin = env!("CARGO_BIN_EXE_studio");
     let st = Command::new(bin).args(["new", "demo", "--dir"]).arg(dir.path()).output().expect("studio new");
     assert!(st.status.success(), "studio new: {}", String::from_utf8_lossy(&st.stderr));
     let project = dir.path().join("demo");
@@ -77,7 +77,7 @@ fn renders_a_segment_then_reuses_its_chunks() {
 
 #[test]
 fn doctor_reports_as_json() {
-    let out = Command::new(env!("CARGO_BIN_EXE_studio-rs")).args(["doctor", "--json"]).output().expect("doctor");
+    let out = Command::new(env!("CARGO_BIN_EXE_studio")).args(["doctor", "--json"]).output().expect("doctor");
     let report: Value = serde_json::from_slice(&out.stdout).expect("JSON report");
     assert!(report["checks"].as_array().is_some_and(|c| c.iter().any(|c| c["label"] == "ffmpeg")));
     assert!(report["cpuThreads"].as_u64().is_some_and(|n| n > 0));

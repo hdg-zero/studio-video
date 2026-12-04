@@ -1,8 +1,8 @@
-# Studio vidéo (Rust)
+# Studio vidéo
 
 Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narrées (version TypeScript 1.8.1). Une capsule est écrite dans `capsule.json` ; le studio produit la voix off, la timeline, la musique et la vidéo.
 
-**État : `2.0.0-alpha.9`, phase P9 du [plan de migration](docs/migration-rust.md).** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos), assistant qui écrit et vérifie des scènes Rust. Reste la bascule (P10) ; les deux outils s'utilisent sur les mêmes projets.
+**État : bascule (phase P10 du [plan de migration](docs/migration-rust.md)), après `2.0.0-alpha.9`.** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos), assistant qui écrit et vérifie des scènes Rust. Le binaire s'appelle de nouveau `studio` ; les deux versions s'utilisent sur les mêmes projets.
 
 ## Prérequis
 
@@ -14,13 +14,14 @@ Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narr�
 ## Installation
 
 ```bash
-cargo install --locked --path crates/studio-cli   # installe `studio-rs` dans ~/.cargo/bin
-studio-rs --version
-cargo install wasm-bindgen-cli --version 0.2.130 --locked   # une fois, pour l'interface web
-cargo xtask ui                                      # construit l'interface dans ui/dist
+bash scripts/setup.sh   # chaîne Rust et cible wasm, wasm-bindgen, studio en release, interface web,
+                        # SDK des scènes en cache, lien ~/.local/bin/studio, diagnostic
+studio --version
 ```
 
-Jusqu'à la bascule (phase P10), le binaire s'appelle `studio-rs` pour cohabiter avec `studio` (TypeScript). `STUDIO_HOME` désigne ce dépôt quand le binaire est installé ailleurs (modèle de projet, schéma) ; `STUDIO_PROJECTS` désigne le dossier des projets.
+Le script se relance sans risque. À la main : `cargo build --release --locked -p studio-cli`, `cargo install wasm-bindgen-cli --version 0.2.130 --locked` (une fois), `cargo xtask ui`. Paquet Arch : `makepkg -si` dans `packaging/arch/` (installation dans `/usr/share/studio`, projets par défaut dans `~/Projets/videos`).
+
+Le binaire trouve son installation (modèle, interface, SDK des scènes) à partir de son propre chemin ; `STUDIO_HOME` la désigne autrement, `STUDIO_PROJECTS` désigne le dossier des projets. Un studio TypeScript encore installé sous le même nom `studio` doit être retiré du `PATH` (ou appelé par son chemin).
 
 ## Commandes portées
 

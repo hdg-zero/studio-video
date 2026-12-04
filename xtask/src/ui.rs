@@ -1,5 +1,5 @@
 //! `cargo xtask ui [--dev]`: builds the web UI (`crates/studio-ui`) into `ui/dist`, the folder
-//! `studio-rs ui` serves: `index.html`, `app.js` and `app_bg.wasm` (wasm-bindgen), `app.css`
+//! `studio ui` serves: `index.html`, `app.js` and `app_bg.wasm` (wasm-bindgen), `app.css`
 //! (the stylesheets in cascade order, fonts first) and the fonts in `assets/`.
 //!
 //! Needs the `wasm32-unknown-unknown` target and the wasm-bindgen CLI of the exact version the

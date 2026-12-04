@@ -23,7 +23,7 @@ use tokio_util::sync::CancellationToken;
 
 /// The chat's answer without a key.
 pub const NO_KEY: &str =
-    "pas de clé OpenRouter : lancer `studio-rs ui` depuis un terminal où OPENROUTER_API_KEY est définie";
+    "pas de clé OpenRouter : lancer `studio ui` depuis un terminal où OPENROUTER_API_KEY est définie";
 
 /// `GET ai/status`.
 pub async fn status() -> Response {

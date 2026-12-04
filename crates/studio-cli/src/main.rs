@@ -27,8 +27,8 @@ Usage : studio <commande> [arguments] [--json] [--verbose]
 {}
 
 Chaîne habituelle : new → (capsule.json + scenes/) → tts → timeline → music → stills → render
-`studio-rs status <projet>` indique la prochaine étape. `studio-rs ui` ouvre l'interface web.
-`studio-rs help <commande>` pour le détail. Documentation : docs/README.md",
+`studio status <projet>` indique la prochaine étape. `studio ui` ouvre l'interface web.
+`studio help <commande>` pour le détail. Documentation : docs/README.md",
         color::bold("studio"),
         lines.join("\n")
     )
@@ -47,7 +47,7 @@ async fn run(argv: &[String], cancel: &CancellationToken) -> Result<Option<(bool
     };
     if name == "--version" || name == "-V" {
         // addition of the Rust studio (the TypeScript one has no --version)
-        print(&format!("studio-rs {} ({})", env!("CARGO_PKG_VERSION"), env!("STUDIO_COMMIT")));
+        print(&format!("studio {} ({})", env!("CARGO_PKG_VERSION"), env!("STUDIO_COMMIT")));
         return Ok(None);
     }
     if name.is_empty() || name == "help" || name == "--help" || name == "-h" {

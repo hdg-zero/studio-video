@@ -1,7 +1,7 @@
 //! Applies a validated plan to the project's files, and undoes it (`ai/apply.ts`). The plan is
 //! checked again first (the capsule may have changed since the assistant answered), then every
 //! file is written. What the files held before is saved in `.studio/assistant/undo/` first, so
-//! the change can be undone from the same card, even after `studio-rs ui` was restarted.
+//! the change can be undone from the same card, even after `studio ui` was restarted.
 
 use crate::check::{ProposalState, verify};
 use serde_json::{Map, Value};

@@ -1,4 +1,4 @@
-//! Records the commit the binary was built from, for `studio-rs --version`.
+//! Records the commit the binary was built from, for `studio --version`.
 
 fn main() {
     let commit = std::process::Command::new("git")

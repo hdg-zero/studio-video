@@ -369,7 +369,7 @@ pub fn Assistant(ctx: Ctx, on_close: Callback<()>) -> impl IntoView {
                             <p>
                                 "L’assistant utilise OpenRouter, comme la voix. Arrêtez l’interface (Ctrl+C) puis relancez-la depuis un terminal avec votre clé :"
                             </p>
-                            <pre>"OPENROUTER_API_KEY=sk-or-… studio-rs ui"</pre>
+                            <pre>"OPENROUTER_API_KEY=sk-or-… studio ui"</pre>
                             <p class="small muted">
                                 "La clé reste dans l’environnement : elle n’est jamais écrite dans un fichier ni envoyée au navigateur."
                             </p>

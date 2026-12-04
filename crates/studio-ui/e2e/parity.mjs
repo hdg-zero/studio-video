@@ -1,5 +1,5 @@
 // UI parity: the same scenarios on the TypeScript front-end (`packages/ui/dist` of the TypeScript
-// studio) and on the Rust front-end (`ui/dist`), each served by `studio-rs ui` on its own copy
+// studio) and on the Rust front-end (`ui/dist`), each served by `studio ui` on its own copy
 // of the same projects. Only the front-end differs, so everything it produces must match:
 //
 // - the requests that change something (method, path, JSON body);
@@ -28,7 +28,7 @@ import { isDeepStrictEqual } from 'node:util';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
 const oracle = process.env.STUDIO_ORACLE_HOME;
-const bin = process.env.STUDIO_RS_BIN ?? path.join(repo, 'target/release/studio-rs');
+const bin = process.env.STUDIO_RS_BIN ?? path.join(repo, 'target/release/studio');
 if (!oracle) {
   console.error('✗ STUDIO_ORACLE_HOME doit désigner le studio TypeScript (construit, avec node_modules)');
   process.exit(1);
@@ -37,7 +37,6 @@ const { chromium } = createRequire(path.join(oracle, 'package.json'))('playwrigh
 
 /** Wording the Rust front-end changes on purpose (docs/adr/0021-interface-web-en-rust.md). */
 const WORDING = [
-  ['OPENROUTER_API_KEY=sk-or-… studio ui', 'OPENROUTER_API_KEY=sk-or-… studio-rs ui'],
   ['Diagnostic en cours (Chromium, GPU, ffmpeg, Python)…', 'Diagnostic en cours (GPU, ffmpeg, compilateur Rust)…'],
   [
     'Rendu sur CPU : environ 1 image/s par worker. Voir docs/performance.md pour activer le GPU sous Arch Linux.',
@@ -116,7 +115,7 @@ async function fakeOpenRouter() {
   return { server, url: `http://127.0.0.1:${server.address().port}` };
 }
 
-/** Starts `studio-rs ui`; resolves once it listens. */
+/** Starts `studio ui`; resolves once it listens. */
 async function serve(name, root, env) {
   const port = await freePort();
   const server = spawn(bin, ['ui', '--port', String(port)], { env, cwd: root, stdio: ['ignore', 'ignore', 'pipe'] });

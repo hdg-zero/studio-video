@@ -2,6 +2,19 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## Non publié — bascule (phase P10)
+
+Préparation de la version 2.0.0 (phase P10 du [plan](docs/migration-rust.md)), sur la branche `phase/p10`. Oracle : studio TypeScript 1.8.1.
+
+- **Le binaire s'appelle de nouveau `studio`** : les commandes suggérées par les messages, l'aide et l'interface (« lancez `studio music` », `OPENROUTER_API_KEY=… studio ui`) sont celles de la version TypeScript, au mot près. Un studio TypeScript encore installé sous ce nom doit sortir du `PATH`.
+- **Installation en une commande** : `bash scripts/setup.sh` (chaîne Rust et cible wasm, `wasm-bindgen`, studio en release, interface web, SDK des scènes compilé en cache, lien `~/.local/bin/studio`, diagnostic). Paquet Arch : `packaging/arch/PKGBUILD` (installation dans `/usr/share/studio`, projets par défaut dans `~/Projets/videos`).
+- Un studio installé ailleurs que dans son dépôt compile les scènes contre son propre SDK (`crates/studio-scene` sous son installation, ou `STUDIO_SCENE_SDK`).
+
+### Migration Rust
+
+- Exceptions de texte retirées des suites de parité : `api_parity` compare désormais aussi le corps du chat sans clé (57 sur 57 identiques) ; la parité de la CLI n'a plus de correspondance `studio-rs`.
+- **Reste, avec l'accord du mainteneur** : fusion dans `main` et étiquette `v2.0.0`, archivage du dépôt TypeScript, installation sur la machine de référence (P0), capsule de bout en bout produite avec le binaire seul (scène écrite par l'assistant comprise), rendu complet des deux projets comparé une dernière fois.
+
 ## 2.0.0-alpha.9 — 2026-12-04
 
 Assistant en Rust (phase P9 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.

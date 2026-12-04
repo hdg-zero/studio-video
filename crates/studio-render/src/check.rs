@@ -14,7 +14,7 @@ pub fn check_video(video: &Path, times: &[f64]) -> Result<PathBuf> {
         return Err(Error::msg("usage: studio check <video.mp4> <t1> <t2> …"));
     }
     if times.iter().any(|t| !t.is_finite() || *t < 0.0) {
-        return Err(Error::msg("times are seconds, e.g. `studio-rs check out/video.mp4 2 8.5 20`"));
+        return Err(Error::msg("times are seconds, e.g. `studio check out/video.mp4 2 8.5 20`"));
     }
     let info = encoder::probe(video).map_err(Error::msg)?;
     let dir = tempdir()?;

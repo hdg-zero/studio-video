@@ -28,7 +28,7 @@ const MEAN_MAX: f64 = 1.0;
 const OVER_MAX: f64 = 1.0;
 
 fn rust_binary() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/release/studio-rs"))
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/release/studio"))
 }
 
 fn read_json(file: &Path) -> Result<Value, String> {

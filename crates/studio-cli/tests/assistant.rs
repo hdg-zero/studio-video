@@ -1,4 +1,4 @@
-//! The assistant end to end (`test/chat.test.ts`): `studio-rs ui` against a fake OpenRouter and a
+//! The assistant end to end (`test/chat.test.ts`): `studio ui` against a fake OpenRouter and a
 //! fake Brave Search on 127.0.0.1, never the real, paid APIs. The fake answers each chat request
 //! with the next scripted stream; the test reads the events the browser would get.
 
@@ -130,7 +130,7 @@ impl Drop for Server {
 
 fn start(root: &Path, env: &[(&str, &str)]) -> Server {
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let mut c = Command::new(env!("CARGO_BIN_EXE_studio-rs"));
+    let mut c = Command::new(env!("CARGO_BIN_EXE_studio"));
     c.args(["ui", "--port", &port.to_string()])
         .current_dir(root)
         .env("STUDIO_PROJECTS", root.join("projects"))

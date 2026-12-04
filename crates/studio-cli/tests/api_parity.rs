@@ -18,10 +18,6 @@ use std::time::Duration;
 
 const PROJECTS: [&str; 2] = ["studio-demo", "tout-est-code"];
 
-/// Requests whose body differs on purpose (docs/parity-backlog.md): only the status is compared.
-/// Without a key, the chat answers 503 with a message naming the Rust command (`studio-rs ui`).
-const STATUS_ONLY: &[&str] = &["/api/ai/chat"];
-
 fn sh(cmd: &str, args: &[&str]) {
     let st = Command::new(cmd).args(args).status().expect(cmd);
     assert!(st.success(), "{cmd} {args:?}");
@@ -211,14 +207,6 @@ async fn hello(client: &reqwest::Client, server: &Server, root: &Path) -> Value 
     let data: String = text.split("\n\n").next().unwrap().lines().map(|l| l.trim_start_matches("data: ")).collect();
     let mut v: Value = serde_json::from_str(&data).unwrap();
     mask(&mut v, &root.join("projects").to_string_lossy(), &server.base);
-    // the assistant's error, logged by both servers in their own words (STATUS_ONLY)
-    let assistant = |l: &Value| {
-        let msg = l["msg"].as_str().unwrap_or("");
-        msg.starts_with("ui : pas de clé OpenRouter") || msg.starts_with("ui : assistant pas encore porté")
-    };
-    if let Some(logs) = v["logs"].as_array_mut() {
-        logs.retain(|l| !assistant(l));
-    }
     v
 }
 
@@ -320,7 +308,7 @@ async fn same_api_as_the_typescript_server() {
         return;
     };
     let ts: Vec<String> = vec!["node".into(), oracle.join("bin/studio.mjs").to_string_lossy().into_owned()];
-    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio-rs").to_owned()];
+    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio").to_owned()];
     let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).no_proxy().build().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let (root_ts, root_rs) = (tmp.path().join("ts"), tmp.path().join("rs"));
@@ -333,7 +321,7 @@ async fn same_api_as_the_typescript_server() {
     for r in &all {
         let a = ask(&client, &server_ts, &root_ts, r).await;
         let b = ask(&client, &server_rs, &root_rs, r).await;
-        let same = if STATUS_ONLY.contains(&r.path.as_str()) { a.status == b.status } else { a == b };
+        let same = a == b;
         if !same {
             failures.push(format!(
                 "{} {}\n--- ts\n{}\n{:?}\n{}\n--- rs\n{}\n{:?}\n{}",

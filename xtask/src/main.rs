@@ -78,7 +78,7 @@ fn parity() -> bool {
 
 fn schema() -> bool {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
-    eprintln!("▸ studio-rs schema");
+    eprintln!("▸ studio schema");
     Command::new(env!("CARGO"))
         .args(["run", "--quiet", "--locked", "-p", "studio-cli", "--", "schema"])
         .env("STUDIO_HOME", root)

@@ -48,7 +48,7 @@ fn template_stills_match_the_typescript_studio() {
     }
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/template");
     let dir = tempfile::tempdir().expect("tempdir");
-    let bin = env!("CARGO_BIN_EXE_studio-rs");
+    let bin = env!("CARGO_BIN_EXE_studio");
     let st = Command::new(bin).args(["new", "demo", "--dir"]).arg(dir.path()).output().expect("studio new");
     assert!(st.status.success(), "studio new: {}", String::from_utf8_lossy(&st.stderr));
     let project = dir.path().join("demo");

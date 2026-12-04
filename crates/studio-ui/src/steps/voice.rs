@@ -95,7 +95,7 @@ pub fn VoiceStep(ctx: Ctx) -> impl IntoView {
                         <div>
                             <b>"Pas de clé OpenRouter."</b>
                             " Pour générer les voix (et utiliser l’assistant), arrêtez l’interface puis relancez-la ainsi : "
-                            <code>"OPENROUTER_API_KEY=sk-or-… studio-rs ui"</code>
+                            <code>"OPENROUTER_API_KEY=sk-or-… studio ui"</code>
                             ". En attendant, « Continuer sans voix » estime les durées depuis le texte."
                         </div>
                     </div>

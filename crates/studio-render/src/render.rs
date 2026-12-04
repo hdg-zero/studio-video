@@ -267,7 +267,7 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
         format_duration(seconds)
     ));
     if audio.is_none() {
-        log::warn("pas de mixage audio : lancez `studio-rs music` pour ajouter voix et musique");
+        log::warn("pas de mixage audio : lancez `studio music` pour ajouter voix et musique");
     }
     Ok(RenderSummary { output: output_text, frames: total_frames, rendered_frames: missing_frames, seconds, renderer })
 }
@@ -349,7 +349,7 @@ fn render_chunks(
         if software { color::yellow(&format!("{renderer} (CPU)")) } else { color::green(renderer) }
     ));
     if software {
-        log::warn("rendu logiciel : lent. `studio-rs doctor` explique comment activer le GPU.");
+        log::warn("rendu logiciel : lent. `studio doctor` explique comment activer le GPU.");
     }
     let total: u64 = chunks.iter().map(|c| c.chunk.len() as u64).sum();
     let shared = Arc::new(Shared {

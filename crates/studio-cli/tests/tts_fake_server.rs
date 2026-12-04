@@ -73,7 +73,7 @@ fn project(dir: &std::path::Path, segments: &Value) {
 }
 
 fn studio(args: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_studio-rs"));
+    let mut c = Command::new(env!("CARGO_BIN_EXE_studio"));
     c.args(args).env("NO_COLOR", "1").env("NO_PROXY", "127.0.0.1").env("no_proxy", "127.0.0.1");
     for k in ["OPENROUTER_API_KEY", "OR_KEY", "key_or", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"] {
         c.env_remove(k);

@@ -99,9 +99,6 @@ const RUST_CHANGES: &[(&str, &str)] = &[
     ("vérifie l’installation (ffmpeg, Chromium, GPU, Python)", "vérifie l’installation (ffmpeg, GPU, Rust)"),
     ("navigateurs en parallèle", "workers en parallèle"),
     ("cpu (SwiftShader)", "cpu (rendu logiciel)"),
-    // the commands suggested in messages name the binary being run (`studio` again at P10)
-    ("`studio ", "`studio-rs "),
-    ("(studio tts ", "(studio-rs tts "),
 ];
 
 fn without_additions(text: &str) -> String {
@@ -202,7 +199,7 @@ fn same_behaviour_as_the_typescript_studio() {
         return;
     };
     let ts: Vec<String> = vec!["node".into(), oracle.join("bin/studio.mjs").to_string_lossy().into_owned()];
-    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio-rs").to_owned()];
+    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio").to_owned()];
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("w");
     let mut failures = Vec::new();
@@ -256,7 +253,7 @@ fn whole_corpus() {
         return;
     };
     let ts: Vec<String> = vec!["node".into(), oracle.join("bin/studio.mjs").to_string_lossy().into_owned()];
-    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio-rs").to_owned()];
+    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio").to_owned()];
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("w");
     workspace(&oracle, &root);
@@ -369,7 +366,7 @@ fn audio_steps() {
         return;
     };
     let ts: Vec<String> = vec!["node".into(), oracle.join("bin/studio.mjs").to_string_lossy().into_owned()];
-    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio-rs").to_owned()];
+    let rs: Vec<String> = vec![env!("CARGO_BIN_EXE_studio").to_owned()];
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("w");
     let project = root.join("projects/studio-demo");

@@ -1,6 +1,6 @@
 # Écrire des scènes
 
-Les scènes sont du Rust, compilé en bibliothèque native par `studio-rs build` (et automatiquement avant un aperçu, `stills` ou `render`). Le SDK, `studio_scene`, reprend l'API de three.js et du moteur de la version TypeScript sous des noms Rust.
+Les scènes sont du Rust, compilé en bibliothèque native par `studio build` (et automatiquement avant un aperçu, `stills` ou `render`). Le SDK, `studio_scene`, reprend l'API de three.js et du moteur de la version TypeScript sous des noms Rust.
 
 ## Anatomie
 
@@ -132,4 +132,4 @@ Le texte que le spectateur lit (titres, sous-titres) est dessiné par la couche 
 
 ## Exemples
 
-`projects/studio-demo/scenes/` (cerveau en nuage de points, réseau, ondes musicales, panoptique) et `projects/tout-est-code/scenes/` (panneaux de code qui se tapent, nuage tiré d'un texte, champ de uns et de zéros, shader WGSL) montrent les briques en situation ; `templates/capsule/scenes/` est le point de départ de `studio-rs new`.
+`projects/studio-demo/scenes/` (cerveau en nuage de points, réseau, ondes musicales, panoptique) et `projects/tout-est-code/scenes/` (panneaux de code qui se tapent, nuage tiré d'un texte, champ de uns et de zéros, shader WGSL) montrent les briques en situation ; `templates/capsule/scenes/` est le point de départ de `studio new`.

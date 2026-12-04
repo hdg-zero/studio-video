@@ -18,7 +18,7 @@ crates/
                       bibliothèque (libloading)
   studio-canvas2d/    canevas 2D côté studio : tiny-skia, mise en forme rustybuzz, polices embarquées
   studio-gfx/         moteur wgpu : matériaux, brouillard, transparence, bloom, sortie ACES de three.js
-  studio-cli/         binaire `studio-rs` : analyse des arguments, commandes, --json, signaux
+  studio-cli/         binaire `studio` : analyse des arguments, commandes, --json, signaux
   studio-protocol/    contrat de l'API de l'interface (types partagés avec le front-end)
   studio-pipeline/    étapes partagées par la CLI et la file de travaux (`run_action`)
   studio-ai/          assistant : conversation OpenRouter, vérification des propositions (cargo check),
@@ -26,7 +26,7 @@ crates/
   studio-server/      serveur de l'interface et de l'aperçu (axum)
   studio-ui/          front-end Leptos (wasm32) ; styles, polices et scénarios de parité (`e2e/`)
 xtask/                cargo xtask check | parity | scene-parity | schema | ui | ui-parity …
-templates/            modèle de projet (`studio-rs new`), scènes Rust
+templates/            modèle de projet (`studio new`), scènes Rust
 projects/studio-demo/ projet d'exemple publié, porté en Rust (scènes TypeScript d'origine dans scenes-ts/)
 assets/fonts/         faces TTF embarquées par studio-canvas2d (OFL), faces.json
 schemas/              capsule.schema.json (écrit par `cargo xtask schema`)
@@ -41,7 +41,7 @@ cargo xtask check     # fmt --check, clippy --all-targets -D warnings, tests ; c
 cargo xtask parity    # avec STUDIO_ORACLE_HOME : suites qui appellent le studio TypeScript
 cargo xtask schema    # régénère schemas/capsule.schema.json
 cargo xtask scene-parity projects/studio-demo [scène…]   # couche 3D des deux studios, image par image
-cargo xtask ui [--dev]  # construit l'interface web dans ui/dist (servie par `studio-rs ui`)
+cargo xtask ui [--dev]  # construit l'interface web dans ui/dist (servie par `studio ui`)
 cargo xtask ui-parity   # avec STUDIO_ORACLE_HOME : les deux interfaces dans les mêmes scénarios
 ```
 
@@ -75,7 +75,7 @@ Lints : `unsafe_code = "forbid"` (sauf `studio-scene-abi` et `studio-scenes`, en
 | `studio-cli/tests/api_parity.rs`      | `studio ui` des deux studios sur des copies des mêmes projets : 48 requêtes (projets, capsule, médias, fichiers et plages d'octets, tâches, erreurs, hôte et origine) et le premier message du flux d'événements : statut, type, en-têtes, corps ; fichiers écrits par la tâche | oui |
 | `studio-ai` (tests unitaires)         | lecture du flux OpenRouter et des erreurs HTTP, normalisation des opérations, retouches SEARCH/REPLACE, inscription d'une scène dans `lib.rs`, historique et marques de cache, recherche web | non |
 | `studio-ai/tests/check.rs`            | propositions sur une copie du modèle : opérations gardées ou écartées, sens évident corrigé, plans et médias, id de scène, compilation réelle (`cargo check`), retouche, application puis annulation | non |
-| `studio-cli/tests/assistant.rs`       | `studio-rs ui` contre un faux OpenRouter et un faux Brave : correction automatique, recherche web, prompt et cache, réponse coupée, nouvel essai et erreur fatale, corrections épuisées, connexion perdue, reprise, application et annulation | non |
+| `studio-cli/tests/assistant.rs`       | `studio ui` contre un faux OpenRouter et un faux Brave : correction automatique, recherche web, prompt et cache, réponse coupée, nouvel essai et erreur fatale, corrections épuisées, connexion perdue, reprise, application et annulation | non |
 | `studio-server` (tests unitaires)     | chemins lisibles, noms d'import, plages d'octets, contrôle de l'hôte et de l'origine, file de travaux (ordre, échecs, annulation), surveillance (rafale = un événement) | non |
 | `studio-server/tests/preview.rs`      | `preview` sur le modèle : page, image JPEG 720p par WebSocket, rechargement après une modification de la capsule, erreur puis dernier aperçu gardé, socket refusé à une autre origine | non |
 | `studio-ui` (tests unitaires, natifs) | chemins JSON et ordre des clés du brouillon, formats (durées, octets), adresses, réglages, plans sans code ; conversation (format de `localStorage`, lecture du flux, corps des requêtes), Markdown | non |
