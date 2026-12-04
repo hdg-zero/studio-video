@@ -2,7 +2,8 @@
 # Installs everything Chronophone needs, from the repository root. Safe to run again.
 #   bash scripts/setup.sh            (then `chronophone` from anywhere, via ~/.local/bin)
 # Arch Linux packages it relies on: rustup ffmpeg mesa vulkan-icd-loader (and your GPU's Vulkan
-# driver: vulkan-radeon, vulkan-intel or nvidia-utils). It never asks for an API key: the voice and
+# driver: vulkan-radeon, vulkan-intel or nvidia-utils; vulkan-swrast for `--gpu cpu` and the full
+# test suite). It never asks for an API key: the voice and
 # the assistant read OPENROUTER_API_KEY from the environment when they run.
 set -euo pipefail
 cd "$(dirname "$0")/.."

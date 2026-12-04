@@ -8,7 +8,7 @@ Chronophone fabrique des capsules vidéo narrées : une capsule est écrite dans
 
 - Linux, [rustup](https://rustup.rs) (la chaîne est épinglée par `rust-toolchain.toml`) ;
 - ffmpeg et ffprobe : encodage des vidéos, rééchantillonnage des voix, normalisation du mixage (EBU R128) ;
-- un GPU Vulkan ou OpenGL (sinon rendu logiciel, plus lent) ;
+- un GPU Vulkan ou OpenGL (sinon rendu logiciel, plus lent) ; pour `--gpu cpu` et la suite de tests complète, le rasteriseur logiciel lavapipe (Arch : `vulkan-swrast`) ;
 - `OPENROUTER_API_KEY` dans l'environnement, seulement pour générer des voix (jamais dans un fichier).
 
 ## Installation

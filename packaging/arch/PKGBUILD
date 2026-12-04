@@ -9,7 +9,8 @@ pkgdesc="Chronophone : capsules vidéo narrées : narration, voix, musique, scè
 arch=('x86_64')
 license=('Apache-2.0')
 depends=('ffmpeg' 'rustup' 'vulkan-icd-loader' 'gcc-libs')
-optdepends=('vulkan-radeon: rendu GPU AMD' 'vulkan-intel: rendu GPU Intel' 'nvidia-utils: rendu GPU NVIDIA')
+optdepends=('vulkan-radeon: rendu GPU AMD' 'vulkan-intel: rendu GPU Intel' 'nvidia-utils: rendu GPU NVIDIA'
+            'vulkan-swrast: rendu logiciel (--gpu cpu, sans GPU)')
 makedepends=('git')
 options=('!lto' '!debug')
 _src="$(cd "$startdir/../.." && pwd)"

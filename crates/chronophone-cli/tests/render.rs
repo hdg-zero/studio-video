@@ -1,5 +1,5 @@
 //! `studio render` and `studio check` on a project made from the template: one segment rendered
-//! as a draft on the software adapter, its frame count and metadata, the cache that makes the
+//! as a draft on the best adapter, its frame count and metadata, the cache that makes the
 //! second render instant, the contact sheet of `check`.
 //!
 //! The comparison with the TypeScript studio's videos is `cargo xtask render-parity`.
@@ -48,7 +48,7 @@ fn renders_a_segment_then_reuses_its_chunks() {
     std::fs::create_dir_all(project.join(".studio")).unwrap();
     std::fs::copy(fixtures.join("timeline.json"), project.join(".studio/timeline.json")).unwrap();
 
-    let args = ["render", "--draft", "--gpu", "cpu", "--only", "idee", "--chunk-frames", "60", "-j", "2"];
+    let args = ["render", "--draft", "--only", "idee", "--chunk-frames", "60", "-j", "2"];
     let first = studio(&args, &project);
     // idee: 7.3 s → 14.833 s, frames 219 to 445 at 30 fps, in 4 chunks
     assert_eq!(first["frames"], 226);

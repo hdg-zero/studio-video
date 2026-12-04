@@ -40,10 +40,23 @@ fn compare(a: &Path, b: &Path) -> (f64, f64) {
     (sum as f64 / (pixels * 3) as f64, over as f64 / pixels as f64 * 100.0)
 }
 
+/// Whether `chronophone doctor` finds a software rasteriser (lavapipe or llvmpipe).
+fn software_adapter() -> bool {
+    let out = Command::new(env!("CARGO_BIN_EXE_chronophone")).args(["doctor", "--json"]).output().expect("doctor");
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).expect("JSON report");
+    report["checks"]
+        .as_array()
+        .is_some_and(|c| c.iter().any(|c| c["label"] == "adaptateur logiciel" && c["ok"] == true))
+}
+
 #[test]
 fn template_stills_match_the_typescript_studio() {
     if Command::new("ffmpeg").arg("-version").output().is_err() {
         eprintln!("skipped: ffmpeg is not installed (needed for the contact sheet)");
+        return;
+    }
+    if !software_adapter() {
+        eprintln!("skipped: no software adapter (lavapipe; Arch: vulkan-swrast), the oracle images need one");
         return;
     }
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/template");

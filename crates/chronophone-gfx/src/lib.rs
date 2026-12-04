@@ -110,7 +110,7 @@ impl Gpu {
         let adapter = candidates.into_iter().next().ok_or(GfxError::NoAdapter(match choice {
             GpuChoice::Auto => "",
             GpuChoice::Gpu => "matériel",
-            GpuChoice::Cpu => "logiciel",
+            GpuChoice::Cpu => "logiciel (rasteriseur Vulkan lavapipe ; Arch : sudo pacman -S vulkan-swrast)",
         }))?;
         let info = adapter.get_info();
         let msaa_4x = adapter

@@ -33,6 +33,11 @@ fn check() -> bool {
         && cargo(&["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"])
         && wasm_clippy()
         && cargo(&["test", "--workspace", "--locked"]);
+    if ok && !software_adapter() {
+        eprintln!(
+            "! aucun adaptateur logiciel (lavapipe) : comparaison des images du modèle sautée (Arch : sudo pacman -S vulkan-swrast)"
+        );
+    }
     if ok {
         if Command::new(env!("CARGO")).args(["deny", "--version"]).output().is_ok_and(|o| o.status.success()) {
             ok = cargo(&["deny", "check"]);
@@ -43,6 +48,19 @@ fn check() -> bool {
         }
     }
     ok
+}
+
+/// Whether the binary the tests built finds a software rasteriser (`doctor --json`); the tests
+/// that compare images with the oracle's need one and are skipped otherwise.
+fn software_adapter() -> bool {
+    let bin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/debug/chronophone");
+    let Ok(out) = Command::new(bin).args(["doctor", "--json"]).output() else {
+        return true;
+    };
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_default();
+    report["checks"]
+        .as_array()
+        .is_some_and(|c| c.iter().any(|c| c["label"] == "adaptateur logiciel" && c["ok"] == true))
 }
 
 /// Clippy on the web UI as the browser runs it (its `wasm32` code paths), when the target is
