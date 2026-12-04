@@ -6,6 +6,7 @@
 //! writes them).
 
 mod actions;
+pub mod assistant;
 
 pub use actions::{ACTIONS, ActionKind, ActionOptions, ActionResult, CODECS, GPU_MODES, JOB_REQUEST, RenderSummary};
 
@@ -107,16 +108,7 @@ pub enum ServerEvent {
     },
 }
 
-/// A picture or clip of `media/`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MediaFile {
-    /// File name.
-    pub name: String,
-    /// `image` or `video`.
-    pub kind: String,
-    /// Bytes.
-    pub size: u64,
-}
+pub use studio_core::media::MediaFile;
 
 /// `GET /api/projects/:name`.
 #[derive(Debug, Clone, Serialize, Deserialize)]

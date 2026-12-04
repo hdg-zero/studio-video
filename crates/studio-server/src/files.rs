@@ -9,12 +9,8 @@ use axum::response::Response;
 use futures_util::StreamExt as _;
 use std::path::{Path, PathBuf};
 use studio_core::voice::PCM_RATE;
-use studio_protocol::MediaFile;
 use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _, AsyncWriteExt as _};
 use unicode_normalization::UnicodeNormalization as _;
-
-const IMAGE_EXT: &[&str] = &[".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"];
-const VIDEO_EXT: &[&str] = &[".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi"];
 
 /// Largest imported picture or clip.
 const MAX_MEDIA: u64 = 512 << 20;
@@ -53,32 +49,7 @@ fn extname(p: &str) -> &str {
     }
 }
 
-/// `image`, `video`, or `None` for another file.
-pub fn media_kind(name: &str) -> Option<&'static str> {
-    let ext = extname(name).to_lowercase();
-    if IMAGE_EXT.contains(&ext.as_str()) {
-        Some("image")
-    } else if VIDEO_EXT.contains(&ext.as_str()) {
-        Some("video")
-    } else {
-        None
-    }
-}
-
-/// Files of `media/` usable in a shot, by name (JavaScript's sort order).
-pub fn list_media(dir: &Path) -> Vec<MediaFile> {
-    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
-    let mut names: Vec<String> = entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect();
-    names.sort_by(|a, b| studio_core::js::cmp_utf16(a, b));
-    names
-        .into_iter()
-        .filter_map(|name| {
-            let kind = media_kind(&name)?;
-            let meta = std::fs::metadata(dir.join(&name)).ok().filter(std::fs::Metadata::is_file)?;
-            Some(MediaFile { name, kind: kind.to_owned(), size: meta.len() })
-        })
-        .collect()
-}
+pub use studio_core::media::{list_media, media_kind};
 
 /// A clean file name from an uploaded one: accents dropped, lower case, `[a-z0-9_-]` and the
 /// extension in lower case.

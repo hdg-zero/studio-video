@@ -101,6 +101,8 @@ pub struct Pattern {
 pub enum StrCheck {
     /// Minimum length in UTF-16 code units, with an optional custom message.
     MinLen(usize, Option<&'static str>),
+    /// `.max(n)`: at most `n` UTF-16 code units.
+    MaxLen(usize),
     /// A pattern with its message.
     Pattern(Pattern, &'static str),
     /// A refinement not shown in JSON Schema: `(test, message)`; the message may use `{}` for the value.
@@ -193,6 +195,14 @@ pub enum Schema {
         /// Options.
         options: Vec<Schema>,
     },
+    /// `z.unknown()`: anything, kept as is (a missing key stays missing).
+    Any,
+    /// `z.record(z.string(), z.unknown())`: any object, kept as is.
+    Record,
+    /// `.nullable()`.
+    Nullable(Box<Schema>),
+    /// `z.union([...])` of unrelated options: the first that accepts the value.
+    OneOf(Vec<Schema>),
 }
 
 /// zod's name for the type of a JSON value, in French.
@@ -254,6 +264,15 @@ impl Schema {
                                     str::to_owned,
                                 );
                                 ctx.issue(&[], m, false);
+                            }
+                        }
+                        StrCheck::MaxLen(n) => {
+                            if js_len(s) > n {
+                                ctx.issue(
+                                    &[],
+                                    format!("Trop grand : chaîne de caractères doit avoir <={n} caractères"),
+                                    false,
+                                );
                             }
                         }
                         StrCheck::Pattern(p, msg) => {
@@ -406,6 +425,29 @@ impl Schema {
                 };
                 parse_fields(fields, map, ctx)
             }
+            Self::Any => v.cloned(),
+            Self::Record => {
+                if let Some(Value::Object(_)) = v {
+                    v.cloned()
+                } else {
+                    invalid_type(ctx, "record", v);
+                    None
+                }
+            }
+            Self::Nullable(inner) => match v {
+                Some(Value::Null) => Some(Value::Null),
+                _ => inner.parse(v, ctx),
+            },
+            Self::OneOf(options) => {
+                for o in options {
+                    let mut trial = Ctx { path: ctx.path.clone(), issues: Vec::new() };
+                    if let Some(out) = o.parse(v, &mut trial).filter(|_| trial.issues.is_empty()) {
+                        return Some(out);
+                    }
+                }
+                ctx.issue(&[], "Entrée invalide", true);
+                None
+            }
         }
     }
 }
@@ -417,6 +459,8 @@ fn parse_fields(fields: &[Field], map: &Map<String, Value>, ctx: &mut Ctx) -> Op
         let given = map.get(f.name);
         let parsed = match (&f.presence, given) {
             (Presence::Optional, None) => continue,
+            // `z.unknown()` accepts a missing value: the key stays missing
+            (Presence::Required, None) if matches!(f.schema, Schema::Any) => continue,
             (Presence::Default(d), None) => Some(d.clone()),
             (Presence::Prefault(p), None) => ctx.within(PathSeg::Key(f.name), |c| f.schema.parse(Some(p), c)),
             _ => ctx.within(PathSeg::Key(f.name), |c| f.schema.parse(given, c)),
@@ -449,6 +493,9 @@ impl Schema {
                         }
                         StrCheck::Pattern(p, _) => {
                             m.insert("pattern".into(), s(p.source));
+                        }
+                        StrCheck::MaxLen(n) => {
+                            m.insert("maxLength".into(), Value::from(*n));
                         }
                         StrCheck::Refine(..) => {}
                     }
@@ -524,6 +571,24 @@ impl Schema {
             Self::Union { options, .. } => {
                 m.insert(
                     "oneOf".into(),
+                    Value::Array(options.iter().map(|o| Value::Object(o.json_schema())).collect()),
+                );
+            }
+            Self::Any => {}
+            Self::Record => {
+                m.insert("type".into(), s("object"));
+                m.insert("propertyNames".into(), serde_json::json!({"type": "string"}));
+                m.insert("additionalProperties".into(), serde_json::json!({}));
+            }
+            Self::Nullable(inner) => {
+                m.insert(
+                    "anyOf".into(),
+                    Value::Array(vec![Value::Object(inner.json_schema()), serde_json::json!({"type": "null"})]),
+                );
+            }
+            Self::OneOf(options) => {
+                m.insert(
+                    "anyOf".into(),
                     Value::Array(options.iter().map(|o| Value::Object(o.json_schema())).collect()),
                 );
             }

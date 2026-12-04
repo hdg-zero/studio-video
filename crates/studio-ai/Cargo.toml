@@ -1,0 +1,29 @@
+[package]
+name = "studio-ai"
+description = "Assistant du studio : conversation OpenRouter, propositions vérifiées pour la capsule et les scènes, application et annulation."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+studio-core.workspace = true
+studio-protocol.workspace = true
+studio-scenes.workspace = true
+indexmap.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+unicode-normalization.workspace = true
+uuid.workspace = true
+form_urlencoded.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

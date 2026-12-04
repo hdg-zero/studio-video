@@ -7,7 +7,7 @@
 mod build;
 mod loader;
 
-pub use build::{Built, Diagnostic, build, cache_dir, sdk_dir, strip_ansi};
+pub use build::{Built, CheckError, Diagnostic, build, cache_dir, check, sdk_dir, strip_ansi};
 pub use loader::{HostHandler, Instance, Library};
 
 /// Errors of building or running a scene library.
