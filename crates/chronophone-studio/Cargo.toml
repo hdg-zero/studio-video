@@ -1,0 +1,29 @@
+[package]
+name = "chronophone-studio"
+description = "Services des interfaces (application de bureau et interface web) : projets, file des tâches, surveillance des fichiers, aperçu en direct."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+chronophone-core.workspace = true
+chronophone-protocol.workspace = true
+chronophone-pipeline.workspace = true
+chronophone-render.workspace = true
+chronophone-overlay.workspace = true
+chronophone-scenes.workspace = true
+chronophone-gfx.workspace = true
+notify.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+unicode-normalization.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -10,10 +10,6 @@ use chronophone_core::voice::PCM_RATE;
 use futures_util::StreamExt as _;
 use std::path::{Path, PathBuf};
 use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _, AsyncWriteExt as _};
-use unicode_normalization::UnicodeNormalization as _;
-
-/// Largest imported picture or clip.
-const MAX_MEDIA: u64 = 512 << 20;
 
 /// Project files the UI may read (deliverables and previews, never the sources).
 pub fn readable(rel: &str) -> bool {
@@ -34,60 +30,14 @@ pub fn voice_clip(rel: &str) -> Option<&str> {
     chronophone_core::capsule::is_segment_id(id).then_some(id)
 }
 
-/// Node's `path.basename` on a POSIX path.
-fn basename(p: &str) -> &str {
-    let p = p.trim_end_matches('/');
-    p.rsplit('/').next().unwrap_or(p)
-}
-
-/// Node's `path.extname`: from the last dot of the base name, unless it starts the name.
-fn extname(p: &str) -> &str {
-    let base = basename(p);
-    match base.rfind('.') {
-        Some(i) if i > 0 => &base[i..],
-        _ => "",
-    }
-}
-
 pub use chronophone_core::media::{list_media, media_kind};
-
-/// A clean file name from an uploaded one: accents dropped, lower case, `[a-z0-9_-]` and the
-/// extension in lower case.
-fn clean_name(wanted: &str) -> (String, String) {
-    let ext = extname(wanted).to_lowercase();
-    let base = basename(wanted);
-    let stem = base.strip_suffix(extname(wanted)).filter(|s| !s.is_empty()).unwrap_or(base);
-    let folded: String =
-        stem.nfkd().filter(|c| !('\u{300}'..='\u{36f}').contains(c)).collect::<String>().to_lowercase();
-    let mut out = String::new();
-    let mut dash = false;
-    for c in folded.chars() {
-        if c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-' {
-            out.push(c);
-            dash = false;
-        } else if !dash {
-            out.push('-');
-            dash = true;
-        }
-    }
-    let out = out.trim_matches('-');
-    (if out.is_empty() { "media".to_owned() } else { out.to_owned() }, ext)
-}
+use chronophone_studio::projects::{MAX_MEDIA, check_kind, free_name};
 
 /// Stores an uploaded file in `dir` under a clean, unused name; returns that name.
 pub async fn save_media(dir: &Path, wanted: &str, body: Body) -> HttpResult<String> {
-    let (base, ext) = clean_name(wanted);
-    if media_kind(wanted).is_none() {
-        let shown = if ext.is_empty() { "sans extension" } else { ext.as_str() };
-        return Err(HttpError::new(415, format!("format non pris en charge ({shown})")));
-    }
+    check_kind(wanted).map_err(|e| HttpError::new(e.status, e.message))?;
     tokio::fs::create_dir_all(dir).await.map_err(|e| HttpError::new(500, e.to_string()))?;
-    let mut name = format!("{base}{ext}");
-    let mut n = 2;
-    while dir.join(&name).exists() {
-        name = format!("{base}-{n}{ext}");
-        n += 1;
-    }
+    let name = free_name(dir, wanted);
     let tmp = dir.join(format!(".{name}.part"));
     let written = async {
         let mut file = tokio::fs::File::create(&tmp).await.map_err(|e| HttpError::new(500, e.to_string()))?;
@@ -263,9 +213,6 @@ mod tests {
 
     #[test]
     fn upload_names() {
-        assert_eq!(clean_name("Été à Paris!.JPG"), ("ete-a-paris".into(), ".jpg".into()));
-        assert_eq!(clean_name("dir/--.png"), ("media".into(), ".png".into()));
-        assert_eq!(clean_name(".bashrc"), ("bashrc".into(), String::new()));
         assert_eq!(media_kind("clip.MOV"), Some("video"));
         assert_eq!(media_kind("notes.txt"), None);
     }

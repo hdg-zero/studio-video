@@ -16,9 +16,9 @@ pub mod assistant;
 pub mod events;
 pub mod files;
 pub mod http;
-pub mod jobs;
 pub mod preview;
-pub mod watch;
+
+pub use chronophone_studio::{jobs, watch};
 
 use axum::Router;
 use axum::body::Body;
@@ -28,7 +28,7 @@ use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use chronophone_core::log;
 use chronophone_core::project::load_project;
-use chronophone_protocol::{JOB_REQUEST, JobRequest, NEW_PROJECT, NewProject, ProjectDetail, ServerEvent, to_value};
+use chronophone_protocol::{JOB_REQUEST, JobRequest, NEW_PROJECT, NewProject, ServerEvent, to_value};
 use events::EventHub;
 use http::{HttpError, HttpResult, json, json_status};
 use jobs::{Emit, JobQueue, Resolve};
@@ -305,20 +305,7 @@ async fn blocking<T: Send + 'static>(
 }
 
 fn detail(dir: &Path) -> chronophone_core::Result<Value> {
-    let project = load_project(&chronophone_core::js::path::text(dir))?;
-    let computed = chronophone_core::steps::compute_timeline(&project)?;
-    let status = chronophone_core::status::project_status(&project)?;
-    let capsule = chronophone_core::project::read_json(&project.paths.capsule)?;
-    let detail = ProjectDetail {
-        status,
-        capsule,
-        media: files::list_media(&project.paths.media),
-        resolved: project.capsule,
-        timeline: computed.timeline,
-        estimated: computed.estimated,
-        moods: chronophone_core::capsule::MOODS.iter().map(|m| (*m).to_owned()).collect(),
-    };
-    Ok(to_value(&detail))
+    chronophone_studio::projects::detail(dir).map(|d| to_value(&d))
 }
 
 async fn api(app: &Arc<App>, req: Parts, body: Body, parts: &[String]) -> HttpResult {
@@ -368,26 +355,15 @@ async fn api(app: &Arc<App>, req: Parts, body: Body, parts: &[String]) -> HttpRe
         "PUT projects/:name/capsule" => {
             let dir = dir_of(&app.root, &name)?;
             let raw = http::read_json(&req.headers, body).await?;
-            chronophone_core::capsule::normalize(&raw).map_err(|issues| {
-                HttpError::invalid(
-                    issues
-                        .iter()
-                        .map(|i| chronophone_protocol::ApiIssue {
-                            path: if i.path.is_empty() { String::new() } else { i.path_text() },
-                            message: i.message.clone(),
-                        })
-                        .collect(),
-                )
-            })?;
-            let text = format!("{}\n", chronophone_core::json::stringify_pretty(&raw, 2));
-            let file = dir.join("capsule.json");
-            blocking(move || {
-                chronophone_core::util::write_file_atomic(&file, text)
-                    .map_err(|e| chronophone_core::Error::msg(e.to_string()))?;
-                detail(&dir)
-            })
-            .await
-            .map(|d| json(&d))
+            chronophone_studio::projects::validate(&raw).map_err(HttpError::invalid)?;
+            let saved = tokio::task::spawn_blocking(move || chronophone_studio::projects::save_capsule(&dir, &raw))
+                .await
+                .map_err(|e| HttpError::new(500, e.to_string()))?;
+            match saved {
+                Ok(d) => Ok(json(&to_value(&d))),
+                Err(chronophone_studio::projects::SaveError::Invalid(issues)) => Err(HttpError::invalid(issues)),
+                Err(chronophone_studio::projects::SaveError::Failed(e)) => Err(HttpError::from(e)),
+            }
         }
         "POST projects/:name/media" => {
             let dir = dir_of(&app.root, &name)?;
@@ -432,14 +408,7 @@ async fn api(app: &Arc<App>, req: Parts, body: Body, parts: &[String]) -> HttpRe
             let dir = dir_of(&app.root, &name)?;
             let id = parts.get(3).cloned().unwrap_or_default();
             let scene = id.clone();
-            let code = blocking(move || {
-                if !chronophone_core::capsule::is_segment_id(&scene) {
-                    return Err(chronophone_core::Error::msg(format!("invalid segment id \"{scene}\"")));
-                }
-                let file = dir.join("scenes").join(format!("{scene}.rs"));
-                Ok(std::fs::read_to_string(file).ok())
-            })
-            .await?;
+            let code = blocking(move || chronophone_studio::projects::scene_code(&dir, &scene)).await?;
             Ok(json(&json!({ "id": id, "code": code })))
         }
         "GET ai/:name" if name == "status" => Ok(assistant::status().await),
