@@ -174,7 +174,7 @@ fn checks_the_scene_id_and_compiles_the_scenes() {
 
     let syntax = check(&p, &fence("scene:idee", &code.replace("ctx.add(group, form);", "ctx.add(group, form;")));
     assert!(syntax.errors.iter().any(|e| e.starts_with("compilation : scenes/idee.rs:")), "{:?}", syntax.errors);
-    assert!(syntax.plan.scenes.is_empty());
+    assert!(syntax.plan.scenes.is_empty(), "{:?}", syntax.plan.scenes);
 
     let missing = check(&p, &fence("scene:idee", &code.replace("smooth(0.0, 1.0, f.u)", "wobble(0.0, 1.0, f.u)")));
     assert!(missing.errors.join("\n").contains("wobble"), "{:?}", missing.errors);

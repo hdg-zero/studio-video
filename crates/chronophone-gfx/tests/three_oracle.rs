@@ -223,7 +223,7 @@ fn decode_png(path: &std::path::Path) -> Vec<u8> {
     buf.truncate(info.buffer_size());
     match info.color_type {
         png::ColorType::Rgba => buf,
-        png::ColorType::Rgb => buf.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
+        png::ColorType::Rgb => buf.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
         other => panic!("unexpected PNG colour type {other:?}"),
     }
 }
@@ -239,7 +239,7 @@ fn write_png(path: &std::path::Path, w: u32, h: u32, data: &[u8]) {
 fn compare(a: &[u8], b: &[u8]) -> (f64, f64) {
     let (mut sum, mut big) = (0.0, 0usize);
     let n = a.len() / 4;
-    for (p, q) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+    for (p, q) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0.iter()) {
         let d: Vec<f64> = (0..3).map(|i| (f64::from(p[i]) - f64::from(q[i])).abs()).collect();
         sum += d.iter().sum::<f64>() / 3.0;
         big += usize::from(d.iter().any(|&x| x > 24.0));

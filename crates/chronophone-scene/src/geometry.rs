@@ -236,7 +236,7 @@ impl BufferGeometry {
         };
         let p = &self.position;
         if let Some(index) = &self.index {
-            for t in index.chunks_exact(3) {
+            for t in index.as_chunks::<3>().0 {
                 let (a, b, c) = (t[0] as usize, t[1] as usize, t[2] as usize);
                 let cb = (p.get3(c) - p.get3(b)).cross(p.get3(a) - p.get3(b));
                 for v in [a, b, c] {
@@ -620,7 +620,7 @@ pub fn polyhedron_geometry(vertices: &[f64], indices: &[usize], radius: f64, det
     let lerp = |a: Vector3, b: Vector3, k: f64| a + (b - a) * k;
     let mut vb: Vec<f64> = Vec::new();
     let cols = detail as usize + 1;
-    for t in indices.chunks_exact(3) {
+    for t in indices.as_chunks::<3>().0 {
         let (a, b, c) = (vertex_at(t[0]), vertex_at(t[1]), vertex_at(t[2]));
         let mut v: Vec<Vec<Vector3>> = Vec::with_capacity(cols + 1);
         for i in 0..=cols {
@@ -647,21 +647,21 @@ pub fn polyhedron_geometry(vertices: &[f64], indices: &[usize], radius: f64, det
             }
         }
     }
-    for p in vb.chunks_exact_mut(3) {
+    for p in vb.as_chunks_mut::<3>().0 {
         let n = normalized(Vector3::new(p[0], p[1], p[2])) * radius;
         p.copy_from_slice(&[n.x, n.y, n.z]);
     }
     let azimuth = |v: Vector3| atan2(v.z, -v.x);
     let inclination = |v: Vector3| atan2(-v.y, sqrt((v.x * v.x) + (v.z * v.z)));
     let mut uv: Vec<f64> = Vec::with_capacity(vb.len() / 3 * 2);
-    for p in vb.chunks_exact(3) {
+    for p in vb.as_chunks::<3>().0 {
         let v = Vector3::new(p[0], p[1], p[2]);
         let u = azimuth(v) / 2.0 / PI + 0.5;
         let w = inclination(v) / PI + 0.5;
         uv.extend([u, 1.0 - w]);
     }
     // correctUVs
-    for (tri, j) in vb.chunks_exact(9).zip((0..).step_by(6)) {
+    for (tri, j) in vb.as_chunks::<9>().0.iter().zip((0..).step_by(6)) {
         let a = Vector3::new(tri[0], tri[1], tri[2]);
         let b = Vector3::new(tri[3], tri[4], tri[5]);
         let c = Vector3::new(tri[6], tri[7], tri[8]);
@@ -929,7 +929,7 @@ fn triangulate_shape(contour: &mut Vec<Vector2>, holes: &mut [Vec<Vector2>]) -> 
         hole_index += h.len();
         vertices.extend(h.iter().flat_map(|p| [p.x, p.y]));
     }
-    crate::earcut::triangulate(&vertices, &hole_indices).chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect()
+    crate::earcut::triangulate(&vertices, &hole_indices).as_chunks::<3>().0.iter().map(|t| [t[0], t[1], t[2]]).collect()
 }
 
 /// `new ShapeGeometry(shape, curveSegments)` for a single shape (no group).

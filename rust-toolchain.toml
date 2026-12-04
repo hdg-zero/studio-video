@@ -1,5 +1,7 @@
 [toolchain]
-channel = "stable"
+# an exact version: a newer stable brings new clippy lints, and `cargo xtask check` denies
+# warnings; move it on purpose (docs/development.md)
+channel = "1.100.0"
 components = ["rustfmt", "clippy"]
 # the web UI (crates/chronophone-ui) is built for the browser
 targets = ["wasm32-unknown-unknown"]

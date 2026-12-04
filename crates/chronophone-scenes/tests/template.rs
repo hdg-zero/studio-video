@@ -69,7 +69,7 @@ fn builds_loads_and_renders_the_template() {
         if let Some(r) = renderer.as_mut() {
             let target = chronophone_gfx::Target { width: 640, height: 360, pixel_ratio: 0.5, msaa: 4, exposure: 1.1 };
             let image = r.render(&frame, &target).unwrap();
-            let lit = image.data.chunks_exact(4).filter(|p| p[0] > 40 || p[1] > 40 || p[2] > 40).count();
+            let lit = image.data.as_chunks::<4>().0.iter().filter(|p| p[0] > 40 || p[1] > 40 || p[2] > 40).count();
             assert!(lit > 100, "t={t}: the frame is almost black ({lit} lit pixels)");
             if let Some(d) = &dump {
                 let file = std::fs::File::create(Path::new(d).join(format!("template-{t}.png"))).unwrap();

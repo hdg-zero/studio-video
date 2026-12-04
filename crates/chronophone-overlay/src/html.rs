@@ -139,7 +139,7 @@ mod tests {
         assert_eq!(p.len(), 2);
         assert_eq!(p[1].text, "rédige & valide");
         assert!(p[1].small && !p[0].small);
-        assert!(warnings.is_empty());
+        assert!(warnings.is_empty(), "{warnings:?}");
         let p = parse("<b>Titre</b>Un<br>deux <u>x</u>", &mut |w| warnings.push(w.to_owned()));
         assert_eq!(p.iter().map(|p| p.text.as_str()).collect::<Vec<_>>(), ["Titre", "Un", "\n", "deux <u>x</u>"]);
         assert_eq!(warnings.len(), 2);

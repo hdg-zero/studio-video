@@ -14,6 +14,7 @@ Préparation de la version 2.0.0 (phase P10 du [plan](docs/migration-rust.md)). 
 
 ### Migration Rust
 
+- Chaîne Rust épinglée à une version exacte (1.100.0) au lieu de `stable` : une nouvelle version de clippy ne casse plus `cargo xtask check` (lints de 1.100 corrigés : `as_chunks` au lieu de `chunks_exact` à taille constante, assertions qui affichent la valeur).
 - Crates `chronophone-*` (anciennement `studio-*`) ; symboles des bibliothèques de scènes `chronophone_abi_version`, `chronophone_new`, `chronophone_frame`, `chronophone_free` (`chronophone_core::env` pour la lecture des variables avec repli).
 - Suites de parité : `api_parity` compare aussi le corps du chat sans clé (57 sur 57 identiques) ; seul écart de texte, le nom de la commande, ramené à `studio` avant comparaison (CLI, API) ou traduit dans l'autre sens (`ui-parity`, 25 points de contrôle).
 - **Reste, avec l'accord du mainteneur** : étiquette `v2.0.0` après les essais du mainteneur, archivage du dépôt TypeScript, installation sur la machine de référence (P0), capsule de bout en bout produite avec le binaire seul (scène écrite par l'assistant comprise), rendu complet des deux projets comparé une dernière fois.

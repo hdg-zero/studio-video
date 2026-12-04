@@ -30,7 +30,7 @@ fn numpy_draws(seed: u64) -> Option<Vec<u64>> {
     if !out.status.success() {
         return None;
     }
-    Some(out.stdout.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect())
+    Some(out.stdout.as_chunks::<8>().0.iter().map(|c| u64::from_le_bytes(*c)).collect())
 }
 
 #[test]

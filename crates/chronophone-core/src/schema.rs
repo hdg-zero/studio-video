@@ -684,7 +684,7 @@ mod tests {
             ["a: Entrée invalide : booléen attendu, nombre reçu", "(root): Clés non reconnues : \"x\", \"y\""]
         );
         assert_eq!(messages(&s, &json!({"z": 1})), ["(root): Clé non reconnue : \"z\""]);
-        assert!(messages(&s, &json!({"a": true})).is_empty());
+        assert_eq!(messages(&s, &json!({"a": true})), [] as [String; 0]);
     }
 
     #[test]

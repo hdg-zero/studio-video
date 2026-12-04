@@ -25,7 +25,6 @@ chronophone-protocol = { path = "crates/chronophone-protocol" }
 chronophone-pipeline = { path = "crates/chronophone-pipeline" }
 chronophone-ai = { path = "crates/chronophone-ai" }
 chronophone-server = { path = "crates/chronophone-server" }
-chronophone-ui = { path = "crates/chronophone-ui" }
 hound = "3.5"
 libm = "0.2"
 indexmap = { version = "2.14", features = ["serde"] }

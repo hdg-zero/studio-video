@@ -106,7 +106,7 @@ fn normal_matrix(m: &Matrix4) -> [f32; 9] {
 fn wireframe_index(g: &BufferGeometry) -> Vec<u32> {
     let mut out = Vec::new();
     if let Some(index) = &g.index {
-        for t in index.chunks_exact(3) {
+        for t in index.as_chunks::<3>().0 {
             out.extend([t[0], t[1], t[1], t[2], t[2], t[0]]);
         }
     } else {

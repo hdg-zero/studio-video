@@ -68,9 +68,11 @@ fn draws_with_uv_and_uniforms() {
     let mut renderer = chronophone_gfx::Renderer::new(gpu);
     let (mut w, mat) = world(GRADIENT);
     renderer.set_shaders(&sources(&w));
-    assert!(renderer.take_warnings().is_empty());
+    let warnings = renderer.take_warnings();
+    assert!(warnings.is_empty(), "{warnings:?}");
     let image = renderer.render(&SceneRenderer::new().frame(&mut w), &TARGET).unwrap();
-    assert!(renderer.take_warnings().is_empty());
+    let warnings = renderer.take_warnings();
+    assert!(warnings.is_empty(), "{warnings:?}");
     let (left, right) = (pixel(&image, 4, 18), pixel(&image, 59, 18));
     assert!(right[0] > left[0] + 40, "red follows uv.x: {left:?} → {right:?}");
     assert_eq!(left[1], 0);

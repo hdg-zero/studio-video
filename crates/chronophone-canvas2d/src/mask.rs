@@ -65,6 +65,9 @@ impl Accumulator {
             let x1i = x1_ceil as usize;
             let at = |i: usize| i.min(stride - 1);
             if x1i <= x0i + 1 {
+                // in f32 as the original accumulator: `f32::midpoint` computes in f64 and can round
+                // the other way, which moves a coverage value by one step
+                #[allow(clippy::manual_midpoint)]
                 let xmf = 0.5 * (x + x_next) - x0_floor;
                 row[at(x0i)] += d - d * xmf;
                 row[at(x0i + 1)] += d * xmf;

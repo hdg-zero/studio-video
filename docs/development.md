@@ -45,6 +45,8 @@ cargo xtask ui [--dev]  # construit l'interface web dans ui/dist (servie par `ch
 cargo xtask ui-parity   # avec STUDIO_ORACLE_HOME : les deux interfaces dans les mêmes scénarios
 ```
 
+**Version de Rust.** `rust-toolchain.toml` épingle une version exacte (1.100.0) : `cargo xtask check` refuse tout avertissement, et chaque version stable ajoute des lints clippy. On la change volontairement, dans un commit à part : nouvelle version dans `rust-toolchain.toml`, `cargo xtask check` et `cargo xtask ui-parity` verts, lints corrigés (ou écartés avec une raison écrite, comme `manual_midpoint` là où l'arrondi doit rester celui de l'original).
+
 L'interface demande la cible `wasm32-unknown-unknown` (déclarée dans `rust-toolchain.toml`, installée par rustup) et la CLI `wasm-bindgen` de la version du verrou : `cargo install wasm-bindgen-cli --version 0.2.130 --locked`. `wasm-opt` (binaryen), s'il est installé, réduit encore le module. Pendant le développement : `cargo xtask ui --dev` (sans optimisation, paniques localisées dans la console), puis recharger la page.
 
 `scene-parity` rend chaque scène portée à 10, 50 et 90 % de son segment avec les deux studios (adaptateur logiciel, incrustations masquées côté TypeScript), puis écrit `target/scene-parity/<projet>/report.md`, les images et les cartes d'écarts (× 4). Seuils : écart moyen ≤ 1 et au plus 1 % de pixels au-delà de 24 sur 255.

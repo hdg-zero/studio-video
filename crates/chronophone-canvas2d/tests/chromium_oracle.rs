@@ -86,7 +86,7 @@ fn decode_png(path: &std::path::Path) -> Vec<u8> {
 fn compare(a: &[u8], b: &[u8]) -> (f64, f64, f64) {
     let (mut sum, mut big, mut mask) = (0.0, 0usize, 0usize);
     let n = a.len() / 4;
-    for (p, q) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+    for (p, q) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0.iter()) {
         let pre = |c: &[u8], i: usize| if i == 3 { f64::from(c[3]) } else { f64::from(c[i]) * f64::from(c[3]) / 255.0 };
         let d: Vec<f64> = (0..4).map(|i| (pre(p, i) - pre(q, i)).abs()).collect();
         sum += d.iter().sum::<f64>() / 4.0;

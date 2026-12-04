@@ -142,8 +142,8 @@ mod tests {
     #[test]
     fn arange_matches_numpy() {
         assert_eq!(arange(0.0, 1.0, 0.25), [0.0, 0.25, 0.5, 0.75]);
-        assert!(arange(1.0, 1.0, 0.1).is_empty());
-        assert!(arange(2.0, 1.0, 0.1).is_empty());
+        assert_eq!(arange(1.0, 1.0, 0.1), [] as [f64; 0]);
+        assert_eq!(arange(2.0, 1.0, 0.1), [] as [f64; 0]);
         // np.arange(0.1, 0.4, 0.1) has 4 values: (0.4 - 0.1) / 0.1 == 3.0000000000000004
         assert_eq!(arange(0.1, 0.4, 0.1).len(), 4);
         // np.arange(1, 1.3, 0.1)[-1] == 1.3000000000000003
@@ -155,7 +155,7 @@ mod tests {
         assert_eq!(linspace(0.0, 1.0, 5), [0.0, 0.25, 0.5, 0.75, 1.0]);
         assert_eq!(linspace(1.0, 0.0, 3), [1.0, 0.5, 0.0]);
         assert_eq!(linspace(1.0, 0.0, 1), [1.0]);
-        assert!(linspace(0.0, 1.0, 0).is_empty());
+        assert_eq!(linspace(0.0, 1.0, 0), [] as [f64; 0]);
     }
 
     #[test]
