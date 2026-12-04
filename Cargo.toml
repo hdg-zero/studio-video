@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "xtask"]
 
 [workspace.package]
-version = "2.0.0-alpha.8"
+version = "2.0.0-alpha.9"
 edition = "2024"
 rust-version = "1.90"
 license = "Apache-2.0"
@@ -23,6 +23,7 @@ studio-overlay = { path = "crates/studio-overlay" }
 studio-render = { path = "crates/studio-render" }
 studio-protocol = { path = "crates/studio-protocol" }
 studio-pipeline = { path = "crates/studio-pipeline" }
+studio-ai = { path = "crates/studio-ai" }
 studio-server = { path = "crates/studio-server" }
 studio-ui = { path = "crates/studio-ui" }
 hound = "3.5"

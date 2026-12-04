@@ -25,3 +25,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0019 | [Texte des canevas : masques de glyphes corrigés comme dans Chromium](0019-texte-des-canevas-en-masques.md) | Acceptée |
 | 0020 | [Serveur de l'interface et aperçu en images](0020-serveur-de-l-interface.md) | Acceptée |
 | 0021 | [Interface web en Leptos : portage et contrôle de parité](0021-interface-leptos.md) | Acceptée |
+| 0022 | [Assistant en Rust : vérification des scènes par cargo, contrat partagé](0022-assistant-en-rust.md) | Acceptée |

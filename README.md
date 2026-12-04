@@ -2,7 +2,7 @@
 
 Réécriture native, en Rust de bout en bout, du studio de capsules vidéo narrées (version TypeScript 1.8.1). Une capsule est écrite dans `capsule.json` ; le studio produit la voix off, la timeline, la musique et la vidéo.
 
-**État : `2.0.0-alpha.8`, phase P8 du [plan de migration](docs/migration-rust.md).** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos). Reste l'assistant de l'interface (P9) ; les deux outils s'utilisent sur les mêmes projets.
+**État : `2.0.0-alpha.9`, phase P9 du [plan de migration](docs/migration-rust.md).** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos), assistant qui écrit et vérifie des scènes Rust. Reste la bascule (P10) ; les deux outils s'utilisent sur les mêmes projets.
 
 ## Prérequis
 
@@ -45,7 +45,7 @@ Jusqu'à la bascule (phase P10), le binaire s'appelle `studio-rs` pour cohabiter
 
 Toutes acceptent `--json` (stdout ne contient alors qu'un document JSON, le résultat ou `{"error": …}`) et `--verbose`. Codes de sortie : `0`, `1` en erreur, `130` interrompu. Le contrat est celui de la version TypeScript, décrit dans [AGENTS.md](AGENTS.md).
 
-`ui` sert l'interface construite par `cargo xtask ui` (`<STUDIO_HOME>/ui/dist`, ou le dossier désigné par `STUDIO_UI_DIST`). L'assistant de l'interface répond qu'il n'est pas encore porté (phase P9).
+`ui` sert l'interface construite par `cargo xtask ui` (`<STUDIO_HOME>/ui/dist`, ou le dossier désigné par `STUDIO_UI_DIST`). Son assistant passe par OpenRouter : lancer `ui` depuis un terminal où `OPENROUTER_API_KEY` est définie (`BRAVE_API_KEY` ou `TAVILY_API_KEY` pour la recherche web) ; il vérifie ses propositions (capsule, `cargo check` des scènes) avant de les proposer. Écrire une scène : [docs/scenes.md](docs/scenes.md).
 
 ## Développement
 

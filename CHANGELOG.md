@@ -2,6 +2,23 @@
 
 Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
 
+## 2.0.0-alpha.9 — 2026-12-04
+
+Assistant en Rust (phase P9 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
+
+- **Assistant de l'interface** : le panneau converse avec le modèle choisi (OpenRouter), le projet en contexte, comme dans la version TypeScript : suggestions par étape, réponse en direct, arrêt, reprise d'une réponse interrompue, recherche web (OpenRouter, Brave Search ou Tavily), conversation gardée dans le navigateur (au même format : une conversation commencée dans la version TypeScript se poursuit). Lancer `studio-rs ui` depuis un terminal où `OPENROUTER_API_KEY` est définie.
+- **Scènes Rust écrites et vérifiées par l'assistant** : il écrit ou retouche `scenes/<id>.rs` avec le SDK Rust ; chaque proposition est compilée (`cargo check`) avant d'être montrée, et les erreurs du compilateur (ligne, extrait, aide) lui sont renvoyées pour correction, deux fois au plus. Une nouvelle scène est inscrite dans `scenes/lib.rs` à sa place. Les modifications de la capsule sont validées par le schéma, comme avant.
+- **Valider, annuler** : la carte de validation applique la proposition (puis, au choix, met à jour la vidéo : voix, musique, brouillon 720p) ; « Annuler ces modifications » remet les fichiers tels qu'ils étaient.
+- **Guide des scènes** : [docs/scenes.md](docs/scenes.md) décrit l'écriture d'une scène en Rust (anatomie, contexte, règles, briques du SDK) ; l'assistant le lit aussi.
+- **Correction** : deux projets de même nom dans deux dossiers partageaient la bibliothèque compilée de leurs scènes ; chacun a désormais la sienne (une recompilation par projet au premier rendu).
+- Une opération de l'assistant qui retire un plan (`"visual": null`) est désormais appliquée ; la version TypeScript échouait.
+
+### Migration Rust
+
+- **Crate** `studio-ai` (2 600 lignes pour les 2 070 de `packages/cli/src/ai`) : normalisation des opérations, vérification, application et annulation, client OpenRouter en flux, recherche web, prompt, conversation. Contrat des réponses (blocs, opérations, plan, événements) dans `studio_protocol::assistant`, partagé avec l'interface. `studio_scenes::check` : `cargo check` d'une copie des scènes avec les fichiers proposés. Panneau Leptos (conversation, Markdown, carte de validation). ADR 0022.
+- **Parité vérifiée, sans appel payant** : cas des tests `ai`, `blocks`, `check` et `chat` de la version TypeScript portés (`studio-ai`, `tests/check.rs`, `studio-cli/tests/assistant.rs` contre un faux OpenRouter et un faux Brave) ; `api_parity` étendue aux routes de l'assistant (57 sur 57) ; `ui-parity` étendue à un scénario de l'assistant contre un faux OpenRouter : 25 points de contrôle (6 pour l’assistant), 20 requêtes de modification identiques, `capsule.json` identique à l’octet, captures à 0,93 % de pixels différents au plus (0,03 % pour l’assistant).
+- **Pas encore fait** : un essai réel court contre OpenRouter (avec l'accord du mainteneur) ; P0 (machine de référence) ; bascule (P10).
+
 ## 2.0.0-alpha.8 — 2026-12-03
 
 Interface web en Rust (phase P8 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.

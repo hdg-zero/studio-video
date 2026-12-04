@@ -14,7 +14,7 @@ Le front-end de la version TypeScript (Preact, environ 6 200 lignes) était serv
 - **État global** : quelques signaux (`RwSignal`, `Copy`) dans des `OnceLock`, créés sous un propriétaire racine qui vit autant que la page (`store::global`) ; créés sous le premier composant qui les lit, ils seraient libérés avec lui. Le flux SSE alimente le magasin (`store`) ; l'adresse (`#/projet/étape`) est un signal (`router`).
 - **Styles et polices** : les feuilles de la version TypeScript, inchangées, concaténées dans l'ordre de `styles.css` ; polices woff2 servies depuis `assets/` (OFL, licences jointes).
 - **Construction** : `cargo xtask ui [--dev]` écrit `ui/dist` (non versionné), servi par `studio-rs ui` (`STUDIO_UI_DIST` reste possible).
-- **Assistant** : P9. Le panneau montre l'état « indisponible » que renvoie le serveur.
+- **Assistant** : P9 (ADR 0022). En P8, le panneau montrait l'état « indisponible » que renvoyait le serveur.
 - **Écarts de texte volontaires** (le studio Rust n'a ni navigateur, ni WebGL, ni scènes TypeScript) : `studio ui` → `studio-rs ui` ; diagnostic « GPU, ffmpeg, compilateur Rust » ; « workers » au lieu de « navigateurs » ; « Rendu » au lieu de « Rendu WebGL » ; « CPU (rasteriseur logiciel) » ; « · rendu : » au lieu de « · WebGL : » ; `scenes/<id>.rs` dans les infobulles et les consignes. Liste tenue dans le registre de parité et dans `WORDING` du script de parité.
 
 ## Contrôle de parité
