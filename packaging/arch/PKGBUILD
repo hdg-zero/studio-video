@@ -1,0 +1,56 @@
+# Studio vidéo, built from a local checkout: `makepkg -si` from this folder.
+# The binary needs its installation folder (template, web interface, docs, and the scene SDK
+# that projects' scenes compile against), installed under /usr/share/studio; scenes are then
+# compiled by the user's own cargo into ~/.cache/studio-video.
+pkgname=studio-video
+pkgver=2.0.0
+pkgrel=1
+pkgdesc="Studio de capsules vidéo narrées : narration, voix, musique, scènes 3D en Rust, rendu MP4"
+arch=('x86_64')
+license=('Apache-2.0')
+depends=('ffmpeg' 'rustup' 'vulkan-icd-loader' 'gcc-libs')
+optdepends=('vulkan-radeon: rendu GPU AMD' 'vulkan-intel: rendu GPU Intel' 'nvidia-utils: rendu GPU NVIDIA')
+makedepends=('git')
+options=('!lto' '!debug')
+_src="$(cd "$startdir/../.." && pwd)"
+
+pkgver() {
+  cd "$_src"
+  sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1 | tr '-' '_'
+}
+
+prepare() {
+  rm -rf "$srcdir/studio"
+  git -C "$_src" archive --format=tar --prefix=studio/ HEAD | tar -x -C "$srcdir"
+}
+
+build() {
+  cd "$srcdir/studio"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  rustup target add wasm32-unknown-unknown
+  # the wasm-bindgen CLI must be the exact version of the lock file
+  local bindgen
+  bindgen=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/studio-ui/Cargo.toml)
+  cargo install --root "$srcdir/tools" wasm-bindgen-cli --version "$bindgen" --locked
+  export PATH="$srcdir/tools/bin:$PATH"
+  cargo build --release --locked -p studio-cli
+  CARGO_TARGET_DIR="$srcdir/target" cargo xtask ui
+}
+
+package() {
+  cd "$srcdir/studio"
+  local home="$pkgdir/usr/share/studio"
+  install -d "$home"
+  cp -a templates schemas docs assets projects ui crates Cargo.toml Cargo.lock rust-toolchain.toml \
+    README.md CHANGELOG.md AGENTS.md LICENSE NOTICE "$home/"
+  install -Dm755 "$srcdir/target/release/studio" "$home/bin/studio"
+  install -d "$pkgdir/usr/bin"
+  # the binary finds its installation from its own path; projects default to ~/Projets/videos
+  cat > "$pkgdir/usr/bin/studio" <<'SH'
+#!/bin/sh
+export STUDIO_PROJECTS="${STUDIO_PROJECTS:-$HOME/Projets/videos}"
+exec /usr/share/studio/bin/studio "$@"
+SH
+  chmod 755 "$pkgdir/usr/bin/studio"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
