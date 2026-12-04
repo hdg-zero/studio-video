@@ -2,14 +2,15 @@
 
 Chronophone fabrique des capsules vidéo narrées : une capsule est écrite dans `capsule.json`, avec des scènes en Rust, et Chronophone produit la voix off, la timeline, la musique et la vidéo. Le nom vient du chronophone Gaumont (1902), qui synchronisait l'image projetée et la voix enregistrée. C'est la réécriture native, en Rust de bout en bout, du « studio vidéo » TypeScript (version 1.8.1).
 
-**État : bascule (phase P10 du [plan de migration](docs/migration-rust.md)), après `2.0.0-alpha.9`.** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos), assistant qui écrit et vérifie des scènes Rust. La commande s'appelle `chronophone` ; les deux versions s'utilisent sur les mêmes projets.
+**État : bascule (phase P10 du [plan de migration](docs/migration-rust.md)), après `2.0.0-alpha.9`.** Toutes les commandes et l'interface web sont portées, sans navigateur, Node.js ni Python, et une application de bureau native (`chronophone app`) remplace la page web : mêmes fichiers, au même octet, que la version TypeScript pour les étapes sans image, même musique échantillon pour échantillon, scènes écrites en Rust et rendues sur le GPU, incrustations et vidéo natives, aperçu rendu par le serveur, interface en Rust (Leptos), assistant qui écrit et vérifie des scènes Rust. La commande s'appelle `chronophone` ; les deux versions s'utilisent sur les mêmes projets.
 
 ## Prérequis
 
 - Linux, [rustup](https://rustup.rs) (la chaîne est épinglée par `rust-toolchain.toml`) ;
 - ffmpeg et ffprobe : encodage des vidéos, rééchantillonnage des voix, normalisation du mixage (EBU R128) ;
 - un GPU Vulkan ou OpenGL (sinon rendu logiciel, plus lent) ; pour `--gpu cpu` et la suite de tests complète, le rasteriseur logiciel lavapipe (Arch : `vulkan-swrast`) ;
-- `OPENROUTER_API_KEY` dans l'environnement, seulement pour générer des voix (jamais dans un fichier).
+- pour l'application de bureau : ALSA (Arch : `alsa-lib`), `libxkbcommon`, Wayland ou X11 ; `xdg-desktop-portal` pour le sélecteur de fichiers ;
+- `OPENROUTER_API_KEY` dans l'environnement, seulement pour générer des voix et pour l'assistant (jamais dans un fichier).
 
 ## Installation
 
@@ -41,10 +42,13 @@ Le binaire trouve son installation (modèle, interface, SDK des scènes) à part
 | `make <projet> [options de render]`                          | voix (avec une clé), timeline, musique, rendu              |
 | `check <vidéo> t…`, `doctor`                                 | images de la vidéo finale ; vérification de l'installation |
 | `preview <projet> [--port 8124]`                             | aperçu dans le navigateur, rechargé à chaque modification  |
+| `app [projet]`                                               | application de bureau (fenêtre native, sans navigateur)    |
 | `ui [--port 8123] [--host 127.0.0.1]`                        | interface web                                              |
 | `clean <projet>`, `schema`, `help [commande]`                | cache, schéma JSON de `capsule.json`, aide                 |
 
 Toutes acceptent `--json` (stdout ne contient alors qu'un document JSON, le résultat ou `{"error": …}`) et `--verbose`. Codes de sortie : `0`, `1` en erreur, `130` interrompu. Le contrat est celui de la version TypeScript, décrit dans [AGENTS.md](AGENTS.md).
+
+`app` ouvre la fenêtre de Chronophone (ADR 0024) : projets, les cinq étapes, aperçu dessiné par le moteur, planche contact, rendus, tâches et journal, assistant. Tout s'exécute dans le processus, sans serveur ni navigateur ; une vidéo rendue s'ouvre dans le lecteur du système. Son : ALSA ; import de médias : portail XDG. Lancer `app` depuis un terminal où `OPENROUTER_API_KEY` est définie pour les voix et l'assistant ; les conversations sont gardées dans `~/.local/share/chronophone/conversations/`, le modèle et la recherche web choisis dans `~/.config/chronophone/app.json`.
 
 `ui` sert l'interface construite par `cargo xtask ui` (`<CHRONOPHONE_HOME>/ui/dist`, ou le dossier désigné par `CHRONOPHONE_UI_DIST`). Son assistant passe par OpenRouter : lancer `ui` depuis un terminal où `OPENROUTER_API_KEY` est définie (`BRAVE_API_KEY` ou `TAVILY_API_KEY` pour la recherche web) ; il vérifie ses propositions (capsule, `cargo check` des scènes) avant de les proposer. Écrire une scène : [docs/scenes.md](docs/scenes.md).
 

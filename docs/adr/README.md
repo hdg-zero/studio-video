@@ -27,3 +27,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0021 | [Interface web en Leptos : portage et contrôle de parité](0021-interface-leptos.md)                         | Acceptée |
 | 0022 | [Assistant en Rust : vérification des scènes par cargo, contrat partagé](0022-assistant-en-rust.md)         | Acceptée |
 | 0023 | [Le nom : Chronophone](0023-nom-chronophone.md)                                                             | Acceptée |
+| 0024 | [Application de bureau native (egui)](0024-application-de-bureau.md)                                         | Acceptée |

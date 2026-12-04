@@ -23,7 +23,10 @@ crates/
   chronophone-pipeline/   étapes partagées par la CLI et la file de travaux (`run_action`)
   chronophone-ai/         assistant : conversation OpenRouter, vérification des propositions (cargo check),
                           application et annulation, recherche web
-  chronophone-server/     serveur de l'interface et de l'aperçu (axum)
+  chronophone-studio/     services des interfaces, hors HTTP : projets, capsule, import de médias, file de
+                          travaux, surveillance des fichiers, aperçu
+  chronophone-app/        application de bureau (egui, wgpu) : `chronophone app` (ADR 0024)
+  chronophone-server/     serveur de l'interface web et de l'aperçu (axum)
   chronophone-ui/         front-end Leptos (wasm32) ; styles, polices et scénarios de parité (`e2e/`)
 xtask/                    cargo xtask check | parity | scene-parity | schema | ui | ui-parity …
 templates/                modèle de projet (`chronophone new`), scènes Rust
@@ -80,6 +83,7 @@ Lints : `unsafe_code = "forbid"` (sauf `chronophone-scene-abi` et `chronophone-s
 | `chronophone-cli/tests/assistant.rs`            | `chronophone ui` contre un faux OpenRouter et un faux Brave : correction automatique, recherche web, prompt et cache, réponse coupée, nouvel essai et erreur fatale, corrections épuisées, connexion perdue, reprise, application et annulation                                                | non           |
 | `chronophone-server` (tests unitaires)          | chemins lisibles, noms d'import, plages d'octets, contrôle de l'hôte et de l'origine, file de travaux (ordre, échecs, annulation), surveillance (rafale = un événement)                                                                                                                        | non           |
 | `chronophone-server/tests/preview.rs`           | `preview` sur le modèle : page, image JPEG 720p par WebSocket, rechargement après une modification de la capsule, erreur puis dernier aperçu gardé, socket refusé à une autre origine                                                                                                          | non           |
+| `chronophone-app` (tests de la fenêtre)         | fenêtre pilotée par `egui_kittest`, rendu wgpu réel : accueil et nouveau projet, étapes, narration enregistrée d'elle-même, chaque écran, aperçu dessiné par le moteur, assistant sans clé, proposition appliquée puis annulée ; `CHRONOPHONE_APP_SHOTS=<dossier>` écrit les captures | non           |
 | `chronophone-ui` (tests unitaires, natifs)      | chemins JSON et ordre des clés du brouillon, formats (durées, octets), adresses, réglages, plans sans code ; conversation (format de `localStorage`, lecture du flux, corps des requêtes), Markdown                                                                                            | non           |
 | `cargo xtask ui-parity`                         | les deux interfaces, servies par le serveur Rust sur des copies des projets, dans 7 scénarios (25 points de contrôle, dont l'assistant contre un faux OpenRouter) : requêtes qui modifient, `capsule.json` à l'octet, texte affiché, captures d'écran ; erreur ou panique dans la page = échec | oui           |
 | `cargo xtask render-parity`                     | vidéos des deux studios (`template` ou un projet porté) : métadonnées ffprobe, images échantillonnées ; `--cache` : scénarios de cache ; `--resume` : reprise après SIGINT                                                                                                                     | oui           |

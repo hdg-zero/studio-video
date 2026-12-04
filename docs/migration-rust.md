@@ -524,6 +524,7 @@ Chaque phase se termine par une préversion `2.0.0-alpha.N`, une entrée de CHAN
 - Le dépôt `studio-rs` devient le studio : binaire renommé `studio`, dépôt TS archivé (lecture seule, dernière étiquette `v1.x` conservée comme oracle historique). Le nom définitif du dépôt est à choisir à ce moment. _Réalisé autrement : l'outil s'appelle Chronophone, commande `chronophone`, dossier `/Projets/videos/chronophone` (ADR 0023)._
 - Documentation complète (section 12), PKGBUILD, script d'installation (ffmpeg, Mesa, rustup, cible wasm du front-end, compilation du SDK), `AGENTS.md`.
 - Rendu complet des deux projets portés en 2.0.0, comparé une dernière fois à l'oracle.
+- _Ajouté : application de bureau native `chronophone app` (egui), sans navigateur ni serveur, à la demande du mainteneur (ADR 0024) ; l'interface web reste en place jusqu'à sa décision._
 
 **Sortie** : `v2.0.0` étiquetée ; le mainteneur a produit une capsule de bout en bout (scène écrite avec l'assistant comprise) avec le binaire seul.
 
