@@ -154,7 +154,9 @@ pub fn build(project: &Path, on_line: &mut dyn FnMut(&str)) -> Result<Built, Err
         }
         Ok(())
     };
-    write_if_changed(crate_dir.join("Cargo.toml"), &manifest(&name, &lib, &sdk))?;
+    // the package is named after the folder too: cargo names a cdylib's outputs without a hash,
+    // so two projects called alike would otherwise share one library and its freshness data
+    write_if_changed(crate_dir.join("Cargo.toml"), &manifest(&format!("{name}-{project_key}"), &lib, &sdk))?;
     if !crate_dir.join("Cargo.lock").exists() {
         write_if_changed(crate_dir.join("Cargo.lock"), LOCK_FILE)?;
     }
@@ -252,6 +254,153 @@ pub fn build(project: &Path, on_line: &mut dyn FnMut(&str)) -> Result<Built, Err
     }
     prune(&out_dir, &library);
     Ok(Built { library, warnings, hash })
+}
+
+/// An error of [`check`], in the project's sources.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckError {
+    /// File relative to the project (`scenes/idee.rs`), when the error points into the sources.
+    pub file: Option<String>,
+    /// Line (1-based).
+    pub line: Option<usize>,
+    /// Column (1-based).
+    pub column: Option<usize>,
+    /// The compiler's message (first line), with its code (`E0425`) when it has one.
+    pub message: String,
+    /// The source line pointed at.
+    pub excerpt: Option<String>,
+    /// A help line of the compiler, if any (`help: a field with a similar name exists`).
+    pub help: Option<String>,
+}
+
+/// Type-checks the project's scenes with some files replaced or added (`files`: path relative to
+/// `scenes/` → content), without touching the project. `cargo check` on a copy of `scenes/` in
+/// the cache, sharing the target folder of the builds. Only errors are returned, those of the
+/// replaced files first.
+pub fn check(project: &Path, files: &std::collections::BTreeMap<String, String>) -> Result<Vec<CheckError>, Error> {
+    let project = project.canonicalize().map_err(|e| Error::Io(format!("{}: {e}", project.display())))?;
+    let scenes = project.join("scenes");
+    for (rel, code) in files {
+        if code.contains("unsafe_code") {
+            return Err(Error::Rules(format!(
+                "scenes/{rel} : les scènes ne peuvent pas autoriser le code `unsafe` (unsafe_code)"
+            )));
+        }
+    }
+    let name = slug(&project.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+    let project_key = hex(&Sha256::digest(project.to_string_lossy().as_bytes())[..6]);
+    let crate_dir = cache_dir().join("scenes").join(format!("check-{name}-{project_key}"));
+    let src = crate_dir.join("src");
+    let io = |p: &Path, e: std::io::Error| Error::Io(format!("{}: {e}", p.display()));
+    // a fresh copy each time: a file removed from the project must not linger
+    if src.exists() {
+        std::fs::remove_dir_all(&src).map_err(|e| io(&src, e))?;
+    }
+    copy_tree(&scenes, &src).map_err(|e| io(&scenes, e))?;
+    for (rel, code) in files {
+        let file = src.join(rel);
+        if let Some(dir) = file.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
+        }
+        std::fs::write(&file, code).map_err(|e| io(&file, e))?;
+    }
+    if !src.join("lib.rs").is_file() {
+        return Err(Error::NoScenes(scenes.join("lib.rs").display().to_string()));
+    }
+    let sdk = sdk_dir().canonicalize().map_err(|e| Error::Io(format!("SDK {}: {e}", sdk_dir().display())))?;
+    let manifest_file = crate_dir.join("Cargo.toml");
+    // a package of its own, apart from the build's (see `build`)
+    let text = manifest(&format!("check-{name}-{project_key}"), &src.join("lib.rs"), &sdk);
+    if std::fs::read_to_string(&manifest_file).ok().as_deref() != Some(text.as_str()) {
+        std::fs::write(&manifest_file, text).map_err(|e| io(&manifest_file, e))?;
+    }
+    if !crate_dir.join("Cargo.lock").exists() {
+        std::fs::write(crate_dir.join("Cargo.lock"), LOCK_FILE).map_err(|e| io(&crate_dir, e))?;
+    }
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let out = Command::new(cargo)
+        .args(["check", "--release", "--message-format=json", "--manifest-path"])
+        .arg(&manifest_file)
+        .arg("--target-dir")
+        .arg(cache_dir().join("target"))
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| Error::Cargo(format!("cargo introuvable ({e}) : installez Rust (https://rustup.rs)")))?;
+    let mut errors = Vec::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let Ok(msg) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        if msg["reason"] != "compiler-message" || msg["message"]["level"] != "error" {
+            continue;
+        }
+        let m = &msg["message"];
+        let text = m["message"].as_str().unwrap_or_default();
+        // the summary (« aborting due to 2 previous errors ») says nothing new
+        if text.starts_with("aborting due to") || text.starts_with("could not compile") {
+            continue;
+        }
+        let code = m["code"]["code"].as_str().map(|c| format!("[{c}] ")).unwrap_or_default();
+        let span = m["spans"].as_array().and_then(|s| s.iter().find(|s| s["is_primary"] == true).or(s.first()));
+        let file = span.and_then(|s| s["file_name"].as_str()).map(|f| {
+            // relative to the package (`src/idee.rs`), or absolute for the SDK
+            let p = crate_dir.join(f);
+            p.strip_prefix(&src)
+                .map(|r| format!("scenes/{}", r.display()))
+                .or_else(|_| p.strip_prefix(&crate_dir).map(|r| r.display().to_string()))
+                .unwrap_or_else(|_| f.to_owned())
+        });
+        let excerpt = span
+            .and_then(|s| s["text"].as_array())
+            .and_then(|t| t.first())
+            .and_then(|t| t["text"].as_str())
+            .map(|t| t.trim().to_owned())
+            .filter(|t| !t.is_empty());
+        let help = m["children"].as_array().and_then(|c| {
+            c.iter().find(|c| c["level"] == "help").and_then(|c| {
+                let msg = c["message"].as_str()?;
+                let suggestion = c["spans"]
+                    .as_array()
+                    .and_then(|s| s.first())
+                    .and_then(|s| s["suggested_replacement"].as_str())
+                    .map(|r| format!(" : `{r}`"))
+                    .unwrap_or_default();
+                Some(format!("{msg}{suggestion}"))
+            })
+        });
+        errors.push(CheckError {
+            file,
+            line: span.and_then(|s| s["line_start"].as_u64()).map(|l| l as usize),
+            column: span.and_then(|s| s["column_start"].as_u64()).map(|l| l as usize),
+            message: format!("{code}{text}"),
+            excerpt,
+            help,
+        });
+    }
+    if errors.is_empty() && !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let detail: Vec<&str> = stderr
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("Compiling") && !l.trim_start().starts_with("Checking"))
+            .collect();
+        return Err(Error::Cargo(detail.join("\n")));
+    }
+    // the replaced files first: their errors are the ones the proposal must fix
+    let ours = |e: &CheckError| e.file.as_ref().is_some_and(|f| files.keys().any(|k| f == &format!("scenes/{k}")));
+    errors.sort_by_key(|e| !ours(e));
+    Ok(errors)
+}
+
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)? {
+        let e = e?;
+        let p = e.path();
+        if e.file_type()?.is_dir() {
+            copy_tree(&p, &to.join(e.file_name()))?;
+        } else if p.extension().is_some_and(|x| x == "rs") {
+            std::fs::copy(&p, to.join(e.file_name()))?;
+        }
+    }
+    Ok(())
 }
 
 /// Keeps the 3 most recent libraries (a running preview may still use an older one).
