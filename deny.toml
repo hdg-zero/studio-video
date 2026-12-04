@@ -5,10 +5,23 @@ all-features = false
 [advisories]
 version = 2
 yanked = "deny"
+ignore = [
+    # rustybuzz unmaintained (2026): shaping of canvas texts; moving to harfrust needs the image
+    # parity suites to run again, planned after 2.0.0 (docs/parity-backlog.md)
+    { id = "RUSTSEC-2026-0206", reason = "remplacement par harfrust prévu après 2.0.0, sous contrôle de parité" },
+]
 
 [licenses]
 version = 2
-allow = ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CDLA-Permissive-2.0", "MPL-2.0"]
+allow = [
+    "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CDLA-Permissive-2.0", "MPL-2.0",
+    # public domain dedications (notify, base16), Boost (xxhash-rust), the JPEG group's (jpeg-encoder)
+    "CC0-1.0", "BSL-1.0", "IJG",
+    # fonts: the studio's own are OFL; egui's default faces too
+    "OFL-1.1",
+]
+# egui's default faces include Ubuntu Light, under its own font licence
+exceptions = [{ name = "epaint_default_fonts", allow = ["Ubuntu-font-1.0"] }]
 confidence-threshold = 0.9
 
 [bans]

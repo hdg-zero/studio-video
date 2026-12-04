@@ -9,6 +9,8 @@ rust-version = "1.90"
 license = "Apache-2.0"
 repository = "https://example.invalid/chronophone"
 authors = ["Les auteurs de Chronophone"]
+# not on crates.io: the scenes and the installation take the crates by path
+publish = false
 
 [workspace.dependencies]
 chronophone-audio = { path = "crates/chronophone-audio" }
