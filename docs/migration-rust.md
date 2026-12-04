@@ -36,7 +36,7 @@ Ce document est un plan, pas une implémentation : aucun code du studio n'est mo
 - **Seuls deux projets sont portés** (décision D8) : la présentation du studio (`studio-demo`, 9 fichiers) et `tout-est-code` (13 fichiers, dont le seul `ShaderMaterial` du corpus), avec le modèle `templates/capsule`. Chaque scène est validée image par image contre l'oracle TS. Les autres projets ne sont pas portés ; leurs fichiers hors scènes servent encore au corpus de parité des étapes sans rendu.
 - **L'interface web passe aussi en Rust** : front-end Leptos compilé en WebAssembly, types du contrat partagés avec le serveur dans un même crate.
 - **L'assistant écrit des scènes Rust**, vérifiées par `cargo` (diagnostics JSON renvoyés au modèle) ; le format des propositions ne change pas.
-- **La migration se fait dans un nouveau dépôt, dans un dossier à part** (`/Projets/videos/studio-rs`), pendant que la version TypeScript continue d'évoluer : la cible de parité est la dernière version TS publiée, et chaque phase rattrape ce qui a changé depuis.
+- **La migration se fait dans un nouveau dépôt, dans un dossier à part** (`/Projets/videos/studio-rs`, renommé `/Projets/videos/chronophone` à la bascule), pendant que la version TypeScript continue d'évoluer : la cible de parité est la dernière version TS publiée, et chaque phase rattrape ce qui a changé depuis.
 - **Les fichiers d'un projet restent compatibles** (`capsule.json`, `voice/` et son manifeste, `timeline.json`, `mix.json`) : les voix déjà payées restent en cache, et les deux outils travaillent sur le même projet pendant la migration. Le cache de rendu est invalidé une fois. Seul le dossier `scenes/` change de langage.
 - **Migration en 11 phases** (P0 à P10), chacune livrable et vérifiée par une suite de parité boîte noire qui tourne contre l'oracle puis contre le binaire Rust. La phase 0 (mesures de référence, prototypes go / no-go) précède tout engagement.
 
@@ -521,7 +521,7 @@ Chaque phase se termine par une préversion `2.0.0-alpha.N`, une entrée de CHAN
 ### P10 : bascule 2.0.0 (M)
 
 - Rattrapage final : parité contre la dernière version TS publiée (8.4).
-- Le dépôt `studio-rs` devient le studio : binaire renommé `studio`, dépôt TS archivé (lecture seule, dernière étiquette `v1.x` conservée comme oracle historique). Le nom définitif du dépôt est à choisir à ce moment.
+- Le dépôt `studio-rs` devient le studio : binaire renommé `studio`, dépôt TS archivé (lecture seule, dernière étiquette `v1.x` conservée comme oracle historique). Le nom définitif du dépôt est à choisir à ce moment. _Réalisé autrement : l'outil s'appelle Chronophone, commande `chronophone`, dossier `/Projets/videos/chronophone` (ADR 0023)._
 - Documentation complète (section 12), PKGBUILD, script d'installation (ffmpeg, Mesa, rustup, cible wasm du front-end, compilation du SDK), `AGENTS.md`.
 - Rendu complet des deux projets portés en 2.0.0, comparé une dernière fois à l'oracle.
 

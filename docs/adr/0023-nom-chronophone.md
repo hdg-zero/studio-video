@@ -52,4 +52,4 @@ Les suites de parité ramènent `chronophone` à `studio` dans la sortie Rust av
 ## Conséquences
 
 - Les ADR précédentes nomment désormais les crates `chronophone-*` (chemins à jour) ; leurs décisions ne changent pas. Les sections publiées de `CHANGELOG.md` gardent les noms de leur époque.
-- Le dossier du dépôt peut être renommé (`/Projets/videos/chronophone`) : le code ne dépend pas de son nom, seule la documentation le cite.
+- Le dossier du dépôt est renommé `/Projets/videos/chronophone` : le code ne dépend pas de son nom. Après le déplacement, cargo recompile tout une fois (ses empreintes contiennent les chemins absolus), et le lien `~/.local/bin/chronophone` est à refaire (`bash scripts/setup.sh`).
