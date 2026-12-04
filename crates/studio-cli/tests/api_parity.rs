@@ -19,7 +19,7 @@ use std::time::Duration;
 const PROJECTS: [&str; 2] = ["studio-demo", "tout-est-code"];
 
 /// Requests whose body differs on purpose (docs/parity-backlog.md): only the status is compared.
-/// The assistant is not ported yet (phase P9): its routes answer 503 with their own message.
+/// Without a key, the chat answers 503 with a message naming the Rust command (`studio-rs ui`).
 const STATUS_ONLY: &[&str] = &["/api/ai/chat"];
 
 fn sh(cmd: &str, args: &[&str]) {
@@ -242,6 +242,22 @@ fn scenario() -> Vec<Req> {
         get("/api/jobs"),
         get("/api/ai/status"),
         send("POST", "/api/ai/chat", json, b"{}"),
+        get("/api/ai/nope"),
+        send("POST", "/api/ai/apply", json, b"{}"),
+        send(
+            "POST",
+            "/api/ai/apply",
+            json,
+            br#"{"project":"studio-demo","plan":{"edits":[{"op":"remove","id":"absent"}],"scenes":[]}}"#,
+        ),
+        send("POST", "/api/ai/apply", json, br#"{"project":"nope","plan":{"edits":[],"scenes":[]}}"#),
+        send("POST", "/api/ai/undo", json, br#"{"project":"studio-demo","undo":"x"}"#),
+        send(
+            "POST",
+            "/api/ai/undo",
+            json,
+            br#"{"project":"studio-demo","undo":"7d444840-9dc0-41d6-9b0c-8a1f2c3d4e5f"}"#,
+        ),
         Req { method: "DELETE", path: "/api/jobs/nope".into(), headers: Vec::new(), body: Vec::new() },
         send("POST", "/api/projects/tout-est-code/jobs", "text/plain", b"{}"),
         send("POST", "/api/projects/tout-est-code/jobs", json, b"{nope"),

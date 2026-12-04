@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! /api/…              JSON API (projects, capsule editing, jobs, diagnosis) + /api/events (SSE)
-//! /api/ai/…           the assistant: reported unavailable until it is ported (phase P9)
+//! /api/ai/…           the assistant (OpenRouter): models, streamed chat with the project as context
 //! /files/<project>/…  deliverables and previews (videos with byte ranges, stills, mix, voice clips)
 //! /preview/<project>/ live preview page, rendered by the server, embedded by the front-end
 //! /…                  the front-end
@@ -12,6 +12,7 @@
 //! Listens on 127.0.0.1 by default and only answers requests addressed to the host it serves,
 //! so a web page elsewhere cannot drive it (DNS rebinding, cross-site POST or WebSocket).
 
+pub mod assistant;
 pub mod events;
 pub mod files;
 pub mod http;
@@ -40,9 +41,6 @@ use tokio_util::sync::CancellationToken;
 
 /// Previews kept running at once (each one holds a GPU stage and a file watcher).
 const KEEP_PREVIEWS: usize = 3;
-
-/// The message of the assistant's routes until phase P9.
-const NO_ASSISTANT: &str = "assistant pas encore porté en Rust (phase P9) : utiliser le studio TypeScript";
 
 /// Where the front-end is: `$STUDIO_UI_DIST`, else `<home>/ui/dist`.
 pub fn ui_dist() -> PathBuf {
@@ -433,13 +431,30 @@ async fn api(app: &Arc<App>, req: Parts, body: Body, parts: &[String]) -> HttpRe
             .await?;
             Ok(json(&json!({ "id": id, "code": code })))
         }
-        "GET ai/:name" if name == "status" => Ok(json(&to_value(&studio_protocol::AiStatus {
-            available: false,
-            default_model: None,
-            search: Vec::new(),
-        }))),
-        "GET ai/:name" if name == "models" => Err(HttpError::new(503, NO_ASSISTANT)),
-        "POST ai/:name" if matches!(name.as_str(), "chat" | "apply" | "undo") => Err(HttpError::new(503, NO_ASSISTANT)),
+        "GET ai/:name" if name == "status" => Ok(assistant::status().await),
+        "GET ai/:name" if name == "models" => assistant::models().await,
+        "POST ai/:name" if name == "apply" => {
+            let raw = http::read_json(&req.headers, body).await?;
+            let body = assistant::apply_request(&raw)?;
+            let applied = assistant::apply(dir_of(&app.root, &body.project)?, &body).await?;
+            let options = studio_protocol::ActionOptions { draft: Some(true), ..Default::default() };
+            let job = body.update.then(|| app.jobs.submit(&body.project, studio_protocol::ActionKind::Make, options));
+            let result = studio_protocol::assistant::ApplyResult { undo: applied.undo, files: applied.files, job };
+            Ok(json(&to_value(&result)))
+        }
+        "POST ai/:name" if name == "undo" => {
+            let raw = http::read_json(&req.headers, body).await?;
+            let body = assistant::undo_request(&raw)?;
+            assistant::undo(dir_of(&app.root, &body.project)?, body.undo).await
+        }
+        "POST ai/:name" if name == "chat" => {
+            if !studio_ai::openrouter::available() {
+                return Err(HttpError::new(503, assistant::NO_KEY));
+            }
+            let raw = http::read_json(&req.headers, body).await?;
+            let project = raw.get("project").and_then(Value::as_str).unwrap_or_default();
+            assistant::chat(dir_of(&app.root, project)?, &raw).await
+        }
         _ => Err(no_route()),
     }
 }

@@ -16,6 +16,7 @@ studio-overlay.workspace = true
 studio-scenes.workspace = true
 studio-gfx.workspace = true
 studio-tts.workspace = true
+studio-ai.workspace = true
 axum.workspace = true
 form_urlencoded.workspace = true
 futures-util.workspace = true
