@@ -17,10 +17,23 @@ use crate::Error;
 /// The studio's lock file: the scene crates use the same dependency versions as the studio.
 const LOCK_FILE: &str = include_str!("../../../Cargo.lock");
 
-/// Where the SDK (`studio-scene`) is: `STUDIO_SCENE_SDK`, or next to this crate's sources.
+/// Where the SDK (`studio-scene`) is: `STUDIO_SCENE_SDK`, else in the installation
+/// (`crates/studio-scene` under `$STUDIO_HOME` or a parent of the executable, as for
+/// `studio_core::home`: a packaged studio), else next to this crate's sources.
 pub fn sdk_dir() -> PathBuf {
-    std::env::var_os("STUDIO_SCENE_SDK")
-        .map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../studio-scene"), PathBuf::from)
+    if let Some(dir) = std::env::var_os("STUDIO_SCENE_SDK") {
+        return PathBuf::from(dir);
+    }
+    let home = std::env::var_os("STUDIO_HOME").map(PathBuf::from);
+    let exe = std::env::current_exe().ok();
+    let candidates = home.into_iter().chain(exe.iter().flat_map(|e| e.ancestors().skip(1).map(Path::to_path_buf)));
+    for root in candidates {
+        let sdk = root.join("crates").join("studio-scene");
+        if sdk.join("Cargo.toml").is_file() {
+            return sdk;
+        }
+    }
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../studio-scene")
 }
 
 /// The studio's cache folder (`$XDG_CACHE_HOME/studio-video`, `~/.cache/studio-video`).
