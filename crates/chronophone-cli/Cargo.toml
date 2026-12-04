@@ -12,6 +12,7 @@ name = "chronophone"
 path = "src/main.rs"
 
 [dependencies]
+chronophone-app.workspace = true
 chronophone-audio.workspace = true
 chronophone-core.workspace = true
 chronophone-tts.workspace = true

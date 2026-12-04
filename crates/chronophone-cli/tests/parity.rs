@@ -107,7 +107,10 @@ fn mask(s: &str) -> String {
 }
 
 /// Lines only the Rust studio prints, listed in docs/parity-backlog.md ("Ajouts").
-const RUST_ADDITIONS: &[&str] = &["  build       compile les scènes Rust du projet (scenes/lib.rs)"];
+const RUST_ADDITIONS: &[&str] = &[
+    "  build       compile les scènes Rust du projet (scenes/lib.rs)",
+    "  app         application de bureau : écrire, lancer les étapes, prévisualiser, regarder les rendus",
+];
 
 /// Texts the Rust studio words differently (no browser, no Python), as (TypeScript, Rust); listed
 /// in docs/parity-backlog.md ("Ajouts").

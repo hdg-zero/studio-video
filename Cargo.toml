@@ -26,6 +26,14 @@ chronophone-pipeline = { path = "crates/chronophone-pipeline" }
 chronophone-ai = { path = "crates/chronophone-ai" }
 chronophone-server = { path = "crates/chronophone-server" }
 chronophone-studio = { path = "crates/chronophone-studio" }
+chronophone-app = { path = "crates/chronophone-app" }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "wayland", "x11", "wgpu"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot", "eframe"] }
+kurbo = "0.13"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+tiny-skia = "0.12"
+rodio = { version = "0.23", default-features = false, features = ["playback"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
 hound = "3.5"
 libm = "0.2"
 indexmap = { version = "2.14", features = ["serde"] }

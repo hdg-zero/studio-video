@@ -10,7 +10,7 @@ authors.workspace = true
 
 [dependencies]
 chronophone-scene-abi.workspace = true
-tiny-skia = "0.12"
+tiny-skia.workspace = true
 rustybuzz = "0.20"
 
 [build-dependencies]

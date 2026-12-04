@@ -1,0 +1,36 @@
+[package]
+name = "chronophone-app"
+description = "L'application de bureau de Chronophone (egui) : projets, étapes, aperçu, rendus, assistant."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+chronophone-ai.workspace = true
+chronophone-audio.workspace = true
+chronophone-core.workspace = true
+chronophone-gfx.workspace = true
+chronophone-protocol.workspace = true
+chronophone-render.workspace = true
+chronophone-studio.workspace = true
+chronophone-tts.workspace = true
+eframe.workspace = true
+image.workspace = true
+kurbo.workspace = true
+rfd.workspace = true
+rodio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny-skia.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+egui_kittest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

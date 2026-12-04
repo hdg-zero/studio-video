@@ -212,6 +212,14 @@ Sans OPENROUTER_API_KEY, réutilise les voix en cache ou estime les durées.",
         schema
     ),
     cmd!(
+        "app",
+        "application de bureau : écrire, lancer les étapes, prévisualiser, regarder les rendus",
+        "chronophone app [projet]
+  Ouvre la fenêtre de Chronophone sur le dossier des projets (CHRONOPHONE_PROJECTS, sinon <installation>/projects).",
+        [],
+        app
+    ),
+    cmd!(
         "ui",
         "interface web : écrire, lancer les étapes, prévisualiser, regarder les rendus",
         "chronophone ui [--port 8123] [--host 127.0.0.1]
@@ -616,6 +624,19 @@ async fn preview(a: Parsed, c: Ctx) -> Result<Value> {
     let server = chronophone_server::serve_preview(&project, port(&a, 8124)?).await?;
     log::ok(&format!("aperçu : {}  (Ctrl+C pour arrêter)", server.url));
     Ok(serve_until_cancelled(server, &c).await)
+}
+
+async fn app(a: Parsed, c: Ctx) -> Result<Value> {
+    let root = chronophone_core::home::projects_root();
+    let opts = chronophone_app::Options {
+        root: root.clone(),
+        project: a.positionals.first().cloned(),
+        stop: c.cancel.clone(),
+    };
+    let runtime = tokio::runtime::Handle::current();
+    // the window needs this thread (the main one); the runtime's workers carry the rest
+    tokio::task::block_in_place(|| chronophone_app::run(opts, runtime)).map_err(Error::Msg)?;
+    Ok(json!({ "root": chronophone_core::js::path::text(&root) }))
 }
 
 async fn ui(a: Parsed, c: Ctx) -> Result<Value> {

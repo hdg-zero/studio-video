@@ -8,9 +8,10 @@ pkgrel=1
 pkgdesc="Chronophone : capsules vidéo narrées : narration, voix, musique, scènes 3D en Rust, rendu MP4"
 arch=('x86_64')
 license=('Apache-2.0')
-depends=('ffmpeg' 'rustup' 'vulkan-icd-loader' 'gcc-libs')
+depends=('ffmpeg' 'rustup' 'vulkan-icd-loader' 'gcc-libs' 'alsa-lib' 'libxkbcommon')
 optdepends=('vulkan-radeon: rendu GPU AMD' 'vulkan-intel: rendu GPU Intel' 'nvidia-utils: rendu GPU NVIDIA'
-            'vulkan-swrast: rendu logiciel (--gpu cpu, sans GPU)')
+            'vulkan-swrast: rendu logiciel (--gpu cpu, sans GPU)'
+            'xdg-desktop-portal: sélecteur de fichiers de l’application (import de médias)')
 makedepends=('git')
 options=('!lto' '!debug')
 _src="$(cd "$startdir/../.." && pwd)"
