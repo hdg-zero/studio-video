@@ -18,6 +18,9 @@ struct Run {
     files: BTreeMap<String, Vec<u8>>,
 }
 
+/// A command that must succeed. Copies use `cp -R --preserve=timestamps` and not `cp -a`: the
+/// staleness checks need the timestamps, and owners, modes or ACLs cannot always be carried over
+/// from the oracle's file system (`cp -a` then fails).
 fn sh(cmd: &str, args: &[&str]) {
     let st = Command::new(cmd).args(args).status().expect(cmd);
     assert!(st.success(), "{cmd} {args:?}");
@@ -32,11 +35,24 @@ fn workspace(oracle: &Path, root: &Path) {
     std::fs::create_dir_all(root.join("projects")).unwrap();
     sh(
         "cp",
-        &["-a", &oracle.join("templates/capsule").to_string_lossy(), &root.join("home/templates/").to_string_lossy()],
+        &[
+            "-R",
+            "--preserve=timestamps",
+            &oracle.join("templates/capsule").to_string_lossy(),
+            &root.join("home/templates/").to_string_lossy(),
+        ],
     );
     for p in PROJECTS {
         let dest = root.join("projects").join(p);
-        sh("cp", &["-a", &oracle.join("projects").join(p).to_string_lossy(), &dest.to_string_lossy()]);
+        sh(
+            "cp",
+            &[
+                "-R",
+                "--preserve=timestamps",
+                &oracle.join("projects").join(p).to_string_lossy(),
+                &dest.to_string_lossy(),
+            ],
+        );
         let manifest = dest.join("voice/manifest.json");
         if let Ok(text) = std::fs::read_to_string(&manifest) {
             let m: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -272,7 +288,15 @@ fn whole_corpus() {
     for n in &names {
         let dest = root.join("projects").join(n);
         if !dest.exists() {
-            sh("cp", &["-a", &oracle.join("projects").join(n).to_string_lossy(), &dest.to_string_lossy()]);
+            sh(
+                "cp",
+                &[
+                    "-R",
+                    "--preserve=timestamps",
+                    &oracle.join("projects").join(n).to_string_lossy(),
+                    &dest.to_string_lossy(),
+                ],
+            );
         }
     }
     let shorts = root.join("shorts");

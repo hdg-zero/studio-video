@@ -18,6 +18,9 @@ use std::time::Duration;
 
 const PROJECTS: [&str; 2] = ["studio-demo", "tout-est-code"];
 
+/// A command that must succeed. Copies use `cp -R --preserve=timestamps` and not `cp -a`: the
+/// staleness checks need the timestamps, and owners, modes or ACLs cannot always be carried over
+/// from the oracle's file system (`cp -a` then fails).
 fn sh(cmd: &str, args: &[&str]) {
     let st = Command::new(cmd).args(args).status().expect(cmd);
     assert!(st.success(), "{cmd} {args:?}");
@@ -30,7 +33,15 @@ fn workspace(oracle: &Path, root: &Path) {
     std::fs::create_dir_all(root.join("projects")).unwrap();
     for p in PROJECTS {
         let dest = root.join("projects").join(p);
-        sh("cp", &["-a", &oracle.join("projects").join(p).to_string_lossy(), &dest.to_string_lossy()]);
+        sh(
+            "cp",
+            &[
+                "-R",
+                "--preserve=timestamps",
+                &oracle.join("projects").join(p).to_string_lossy(),
+                &dest.to_string_lossy(),
+            ],
+        );
         let _ = std::fs::remove_dir_all(dest.join(".studio"));
         let _ = std::fs::remove_dir_all(dest.join("out"));
         let manifest = dest.join("voice/manifest.json");
