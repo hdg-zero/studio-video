@@ -1,0 +1,24 @@
+[package]
+name = "chronophone-canvas2d"
+description = "Host side of the scenes' 2-D canvas: rasterises recorded drawing calls with embedded fonts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+chronophone-scene-abi.workspace = true
+tiny-skia = "0.12"
+rustybuzz = "0.20"
+
+[build-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+png = "0.18"
+serde_json.workspace = true

@@ -1,6 +1,6 @@
 //! Particles spiralling into a glowing core while the title card is shown.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 const N: usize = 5000;
 

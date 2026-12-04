@@ -58,7 +58,7 @@ fn wasm_clippy() -> bool {
         );
         return true;
     }
-    cargo(&["clippy", "--locked", "-p", "studio-ui", "--target", "wasm32-unknown-unknown", "--", "-D", "warnings"])
+    cargo(&["clippy", "--locked", "-p", "chronophone-ui", "--target", "wasm32-unknown-unknown", "--", "-D", "warnings"])
 }
 
 fn parity() -> bool {
@@ -66,22 +66,22 @@ fn parity() -> bool {
         eprintln!("✗ STUDIO_ORACLE_HOME doit désigner le studio TypeScript (construit, avec node_modules)");
         return false;
     }
-    cargo(&["test", "--locked", "-p", "studio-core", "--test", "differential", "--", "--nocapture"])
-        && cargo(&["test", "--locked", "-p", "studio-cli", "--test", "parity", "--", "--nocapture"])
-        && cargo(&["test", "--locked", "-p", "studio-cli", "--test", "api_parity", "--", "--nocapture"])
+    cargo(&["test", "--locked", "-p", "chronophone-core", "--test", "differential", "--", "--nocapture"])
+        && cargo(&["test", "--locked", "-p", "chronophone-cli", "--test", "parity", "--", "--nocapture"])
+        && cargo(&["test", "--locked", "-p", "chronophone-cli", "--test", "api_parity", "--", "--nocapture"])
         // the audio engine on the whole corpus: optimised build, one project at a time
         && cargo(&[
-            "test", "--release", "--locked", "-p", "studio-audio", "--test", "oracle_parity", "--", "--nocapture",
+            "test", "--release", "--locked", "-p", "chronophone-audio", "--test", "oracle_parity", "--", "--nocapture",
             "--test-threads", "1",
         ])
 }
 
 fn schema() -> bool {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
-    eprintln!("▸ studio schema");
+    eprintln!("▸ chronophone schema");
     Command::new(env!("CARGO"))
-        .args(["run", "--quiet", "--locked", "-p", "studio-cli", "--", "schema"])
-        .env("STUDIO_HOME", root)
+        .args(["run", "--quiet", "--locked", "-p", "chronophone-cli", "--", "schema"])
+        .env("CHRONOPHONE_HOME", root)
         .status()
         .is_ok_and(|s| s.success())
 }

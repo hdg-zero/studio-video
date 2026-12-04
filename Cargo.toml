@@ -7,25 +7,25 @@ version = "2.0.0-alpha.9"
 edition = "2024"
 rust-version = "1.90"
 license = "Apache-2.0"
-repository = "https://example.invalid/studio-rs"
-authors = ["Les auteurs du Studio vidéo"]
+repository = "https://example.invalid/chronophone"
+authors = ["Les auteurs de Chronophone"]
 
 [workspace.dependencies]
-studio-audio = { path = "crates/studio-audio" }
-studio-core = { path = "crates/studio-core" }
-studio-scene = { path = "crates/studio-scene" }
-studio-scene-abi = { path = "crates/studio-scene-abi" }
-studio-scenes = { path = "crates/studio-scenes" }
-studio-gfx = { path = "crates/studio-gfx" }
-studio-canvas2d = { path = "crates/studio-canvas2d" }
-studio-tts = { path = "crates/studio-tts" }
-studio-overlay = { path = "crates/studio-overlay" }
-studio-render = { path = "crates/studio-render" }
-studio-protocol = { path = "crates/studio-protocol" }
-studio-pipeline = { path = "crates/studio-pipeline" }
-studio-ai = { path = "crates/studio-ai" }
-studio-server = { path = "crates/studio-server" }
-studio-ui = { path = "crates/studio-ui" }
+chronophone-audio = { path = "crates/chronophone-audio" }
+chronophone-core = { path = "crates/chronophone-core" }
+chronophone-scene = { path = "crates/chronophone-scene" }
+chronophone-scene-abi = { path = "crates/chronophone-scene-abi" }
+chronophone-scenes = { path = "crates/chronophone-scenes" }
+chronophone-gfx = { path = "crates/chronophone-gfx" }
+chronophone-canvas2d = { path = "crates/chronophone-canvas2d" }
+chronophone-tts = { path = "crates/chronophone-tts" }
+chronophone-overlay = { path = "crates/chronophone-overlay" }
+chronophone-render = { path = "crates/chronophone-render" }
+chronophone-protocol = { path = "crates/chronophone-protocol" }
+chronophone-pipeline = { path = "crates/chronophone-pipeline" }
+chronophone-ai = { path = "crates/chronophone-ai" }
+chronophone-server = { path = "crates/chronophone-server" }
+chronophone-ui = { path = "crates/chronophone-ui" }
 hound = "3.5"
 libm = "0.2"
 indexmap = { version = "2.14", features = ["serde"] }
@@ -79,5 +79,5 @@ lto = "thin"
 codegen-units = 4
 
 # the web UI's WebAssembly: small rather than fast (it only draws forms)
-[profile.release.package.studio-ui]
+[profile.release.package.chronophone-ui]
 opt-level = "s"

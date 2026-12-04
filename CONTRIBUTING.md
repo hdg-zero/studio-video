@@ -1,10 +1,10 @@
-# Contribuer au Studio vidéo (Rust)
+# Contribuer à Chronophone
 
 Rapports de bogues, idées, documentation et code sont les bienvenus.
 
 ## Signaler un bogue ou proposer une idée
 
-Ouvrez une _issue_ en précisant ce que vous avez lancé (commande complète), ce que vous attendiez, et `studio --version`. Pour un écart avec la version TypeScript, donnez la même commande lancée avec les deux outils.
+Ouvrez une _issue_ en précisant ce que vous avez lancé (commande complète), ce que vous attendiez, et `chronophone --version`. Pour un écart avec la version TypeScript, donnez la même commande lancée avec les deux outils.
 
 **Ne collez jamais de clé d'API** (OpenRouter, Brave, Tavily) dans une _issue_, un journal ou une capture. Une faille de sécurité se signale en privé : voir [SECURITY.md](SECURITY.md).
 
@@ -29,7 +29,7 @@ Aucune clé n'est nécessaire : les tests n'appellent aucune API, ils utilisent 
 
 ## Points d'attention
 
-- **Compatibilité des fichiers** : `timeline.json`, `voice/manifest.json`, `mix.json` et les capsules sont lus par les deux outils et entrent dans des empreintes de cache. Écrivez-les avec `studio_core::json`, qui reproduit `JSON.stringify`.
+- **Compatibilité des fichiers** : `timeline.json`, `voice/manifest.json`, `mix.json` et les capsules sont lus par les deux outils et entrent dans des empreintes de cache. Écrivez-les avec `chronophone_core::json`, qui reproduit `JSON.stringify`.
 - **Fichiers générés** : ne versionnez ni voix (`voice/`), ni cache (`.studio/`), ni rendus (`out/`, `*.mp4`).
 
 ## Licence des contributions

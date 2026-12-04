@@ -1,7 +1,7 @@
 //! A plane whose every pixel is computed by a small formula (a real fragment shader), next to
 //! that formula; a scanline sweeps down to reveal it.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::code_panel;
 

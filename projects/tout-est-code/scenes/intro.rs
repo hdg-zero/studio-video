@@ -1,6 +1,6 @@
 //! The camera flies through a cloud of flickering ones and zeros: everything on screen is numbers.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{MINT, binary_field};
 

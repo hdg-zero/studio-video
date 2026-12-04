@@ -8,7 +8,7 @@
 
 ## Décision
 
-Écriture par `studio_core::json`, qui reproduit `JSON.stringify` : format des nombres de JavaScript (`ryu-js`), clés entières en premier, échappements, indentation. Lecture par `serde_json` avec `preserve_order` et `float_roundtrip`.
+Écriture par `chronophone_core::json`, qui reproduit `JSON.stringify` : format des nombres de JavaScript (`ryu-js`), clés entières en premier, échappements, indentation. Lecture par `serde_json` avec `preserve_order` et `float_roundtrip`.
 
 ## Options écartées
 

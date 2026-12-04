@@ -1,4 +1,4 @@
-# Studio vidéo — fichiers à ne jamais publier.
+# Chronophone — fichiers à ne jamais publier.
 # Règle générale : on versionne les sources (code, scènes, capsule.json, docs) ;
 # tout ce qui se régénère (builds, caches, voix, musique, rendus) ou qui est
 # personnel (clés, projets des utilisateurs) reste hors du dépôt.

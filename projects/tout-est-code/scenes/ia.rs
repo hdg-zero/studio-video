@@ -1,7 +1,7 @@
 //! A language model (a cloud of points) streams text into an editor; the program it writes
 //! builds an object that appears beside it.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{BLUE, MINT, code_panel};
 

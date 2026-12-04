@@ -1,4 +1,4 @@
-# Studio vidéo (Rust)
+# Chronophone (Rust)
 
 Les consignes pour les agents sont dans AGENTS.md :
 

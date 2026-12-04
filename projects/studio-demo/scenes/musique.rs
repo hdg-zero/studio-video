@@ -1,6 +1,6 @@
 //! A waveform across the screen: it breathes with the beat and shrinks while the voice speaks.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 const BARS: usize = 72;
 

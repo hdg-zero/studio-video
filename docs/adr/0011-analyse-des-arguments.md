@@ -8,7 +8,7 @@ La version TypeScript analyse ses arguments avec `node:util.parseArgs` (strict).
 
 ## Décision
 
-Un analyseur propre (`studio-cli/src/args.rs`, ~200 lignes) qui reproduit l'algorithme et les messages de `parseArgs`, testé contre ses sorties.
+Un analyseur propre (`chronophone-cli/src/args.rs`, ~200 lignes) qui reproduit l'algorithme et les messages de `parseArgs`, testé contre ses sorties.
 
 ## Options écartées
 

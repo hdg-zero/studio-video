@@ -1,7 +1,7 @@
 //! Live coding: the code of a loop is typed on a big screen while bars around it pulse to the
 //! beat.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{BLUE, MINT, PINK, code_panel};
 

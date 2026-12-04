@@ -1,7 +1,7 @@
 //! The camera faces the very code of this scene; its glyphs come loose as points and gather into
 //! a turning sphere of light: what you are watching is that code, computed.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{MINT, code_cloud, code_panel};
 

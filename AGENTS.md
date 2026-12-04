@@ -1,11 +1,11 @@
 # Guide pour les agents (Claude et autres)
 
-Ce dépôt est le studio de capsules vidéo narrées, réécrit en Rust (version 2). Lire d'abord [docs/migration-rust.md](docs/migration-rust.md) (le plan, ses décisions D1 à D8 et ses phases) et [docs/parity-backlog.md](docs/parity-backlog.md) (écarts et rattrapage de la version TypeScript).
+Ce dépôt est Chronophone, le studio de capsules vidéo narrées réécrit en Rust (version 2). Lire d'abord [docs/migration-rust.md](docs/migration-rust.md) (le plan, ses décisions D1 à D8 et ses phases) et [docs/parity-backlog.md](docs/parity-backlog.md) (écarts et rattrapage de la version TypeScript).
 
 ## Démarrer
 
 ```bash
-cargo build                    # binaire target/debug/studio
+cargo build                    # binaire target/debug/chronophone
 cargo xtask check              # avant de livrer : format, clippy -D warnings, tests
 STUDIO_ORACLE_HOME=… cargo xtask parity   # parité contre le studio TypeScript construit
 ```
@@ -20,8 +20,8 @@ STUDIO_ORACLE_HOME=… cargo xtask parity   # parité contre le studio TypeScrip
 ## Règles du dépôt
 
 - **Parité d'abord.** Une commande portée produit les mêmes sorties et les mêmes fichiers, à l'octet, que la version TypeScript de référence. Tout écart volontaire est écrit dans `docs/parity-backlog.md` avec sa raison. Un changement de la version TypeScript devient une entrée de ce registre.
-- **Jamais d'API payante sans accord explicite du mainteneur** (OpenRouter, voix, assistant). Les tests utilisent des faux serveurs (`STUDIO_OPENROUTER_URL`, `STUDIO_FISH_URL`, `OPENROUTER_BASE_URL`, `BRAVE_SEARCH_URL`, `TAVILY_SEARCH_URL`) ; les clés ne se lisent que dans l'environnement et ne s'écrivent nulle part.
-- **Fichiers compatibles** : tout JSON lu par la version TypeScript s'écrit avec `studio_core::json` (nombres et ordre des clés de JavaScript), jamais avec `serde_json::to_string`.
+- **Jamais d'API payante sans accord explicite du mainteneur** (OpenRouter, voix, assistant). Les tests utilisent des faux serveurs (`CHRONOPHONE_OPENROUTER_URL`, `CHRONOPHONE_FISH_URL`, `OPENROUTER_BASE_URL`, `BRAVE_SEARCH_URL`, `TAVILY_SEARCH_URL`) ; les clés ne se lisent que dans l'environnement et ne s'écrivent nulle part.
+- **Fichiers compatibles** : tout JSON lu par la version TypeScript s'écrit avec `chronophone_core::json` (nombres et ordre des clés de JavaScript), jamais avec `serde_json::to_string`.
 - Le dossier du studio TypeScript n'est jamais modifié par la migration.
 - `unsafe` est interdit ; clippy pédantique sans avertissement ; éléments publics documentés.
 - Commentaires en anglais dans le code, documentation en français, CHANGELOG et documentation mis à jour dans le même commit que le code.

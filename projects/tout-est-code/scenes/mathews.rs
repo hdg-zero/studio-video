@@ -1,6 +1,6 @@
 //! A program types itself; when it is complete, the wave it computes flows out below it.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{WARM, code_panel};
 

@@ -4,16 +4,19 @@ Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'a
 
 ## Non publié — bascule (phase P10)
 
-Préparation de la version 2.0.0 (phase P10 du [plan](docs/migration-rust.md)), sur la branche `phase/p10`. Oracle : studio TypeScript 1.8.1.
+Préparation de la version 2.0.0 (phase P10 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
-- **Le binaire s'appelle de nouveau `studio`** : les commandes suggérées par les messages, l'aide et l'interface (« lancez `studio music` », `OPENROUTER_API_KEY=… studio ui`) sont celles de la version TypeScript, au mot près. Un studio TypeScript encore installé sous ce nom doit sortir du `PATH`.
-- **Installation en une commande** : `bash scripts/setup.sh` (chaîne Rust et cible wasm, `wasm-bindgen`, studio en release, interface web, SDK des scènes compilé en cache, lien `~/.local/bin/studio`, diagnostic). Paquet Arch : `packaging/arch/PKGBUILD` (installation dans `/usr/share/studio`, projets par défaut dans `~/Projets/videos`).
-- Un studio installé ailleurs que dans son dépôt compile les scènes contre son propre SDK (`crates/studio-scene` sous son installation, ou `STUDIO_SCENE_SDK`).
+- **L'outil s'appelle Chronophone** (ADR 0023), d'après le chronophone Gaumont (1902) qui synchronisait l'image et la voix. La commande est `chronophone` : `chronophone make demo`, `chronophone ui`… Les messages, l'aide et l'interface suggèrent ces commandes. Le studio TypeScript (`studio`) peut rester installé à côté.
+- **Variables d'environnement** `CHRONOPHONE_HOME`, `CHRONOPHONE_PROJECTS`, `CHRONOPHONE_AI_MODEL`, `CHRONOPHONE_UI_DIST`, `CHRONOPHONE_DEBUG`… Les anciennes `STUDIO_*` restent lues quand les nouvelles sont absentes : rien à changer dans une configuration existante.
+- **Projets inchangés** : même `capsule.json`, même dossier de travail `.studio/`, conversations de l'assistant gardées. Les scènes importent le SDK sous son nouveau nom (`use chronophone_scene::prelude::*;`, `chronophone_scene::capsule!`) : les projets fournis et le modèle sont à jour ; un projet aux scènes Rust écrites avant le renommage remplace `studio_scene` par `chronophone_scene` dans `scenes/`. Chaque projet est recompilé une fois, dans `~/.cache/chronophone` (`~/.cache/studio-video` peut être supprimé).
+- **Installation en une commande** : `bash scripts/setup.sh` (chaîne Rust et cible wasm, `wasm-bindgen`, compilation en release, interface web, SDK des scènes compilé en cache, lien `~/.local/bin/chronophone`, diagnostic ; un ancien lien `~/.local/bin/studio` vers ce dépôt est retiré). Paquet Arch : `packaging/arch/PKGBUILD` (paquet `chronophone`, installation dans `/usr/share/chronophone`, projets par défaut dans `~/Projets/videos`).
+- Une installation ailleurs que dans son dépôt compile les scènes contre son propre SDK (`crates/chronophone-scene` sous son installation, ou `CHRONOPHONE_SCENE_SDK`).
 
 ### Migration Rust
 
-- Exceptions de texte retirées des suites de parité : `api_parity` compare désormais aussi le corps du chat sans clé (57 sur 57 identiques) ; la parité de la CLI n'a plus de correspondance `studio-rs`.
-- **Reste, avec l'accord du mainteneur** : fusion dans `main` et étiquette `v2.0.0`, archivage du dépôt TypeScript, installation sur la machine de référence (P0), capsule de bout en bout produite avec le binaire seul (scène écrite par l'assistant comprise), rendu complet des deux projets comparé une dernière fois.
+- Crates `chronophone-*` (anciennement `studio-*`) ; symboles des bibliothèques de scènes `chronophone_abi_version`, `chronophone_new`, `chronophone_frame`, `chronophone_free` (`chronophone_core::env` pour la lecture des variables avec repli).
+- Suites de parité : `api_parity` compare aussi le corps du chat sans clé (57 sur 57 identiques) ; seul écart de texte, le nom de la commande, ramené à `studio` avant comparaison (CLI, API) ou traduit dans l'autre sens (`ui-parity`, 25 points de contrôle).
+- **Reste, avec l'accord du mainteneur** : étiquette `v2.0.0` après les essais du mainteneur, archivage du dépôt TypeScript, installation sur la machine de référence (P0), capsule de bout en bout produite avec le binaire seul (scène écrite par l'assistant comprise), rendu complet des deux projets comparé une dernière fois.
 
 ## 2.0.0-alpha.9 — 2026-12-04
 

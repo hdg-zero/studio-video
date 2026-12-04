@@ -1,6 +1,6 @@
 //! The eight ready-made shots orbit the number: their names come out with the voice.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 const NAMES: [&str; 8] = ["Image", "Vidéo", "Titre", "Citation", "Chiffre", "Liste", "Graphique", "Frise"];
 

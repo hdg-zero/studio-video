@@ -8,8 +8,8 @@ Le front-end de la version TypeScript (Preact, environ 6 200 lignes) était serv
 
 ## Décision
 
-- **Leptos 0.8 en rendu côté client**, crate binaire `studio-ui` compilé pour `wasm32-unknown-unknown`, puis `wasm-bindgen` (cible `web`). La version de la CLI `wasm-bindgen` doit être celle du verrou : la dépendance est épinglée (`=0.2.130`) et `cargo xtask ui` le vérifie. `opt-level = "s"`, section des noms retirée : 1,9 Mo de wasm, 650 Ko compressé.
-- **Types partagés** : `studio-protocol` et `studio-core` (compilé pour wasm : le seul appel propre à Unix, `symlink`, est conditionnel) ; les nombres et arrondis affichés passent par `studio_core::js`, comme côté serveur.
+- **Leptos 0.8 en rendu côté client**, crate binaire `chronophone-ui` compilé pour `wasm32-unknown-unknown`, puis `wasm-bindgen` (cible `web`). La version de la CLI `wasm-bindgen` doit être celle du verrou : la dépendance est épinglée (`=0.2.130`) et `cargo xtask ui` le vérifie. `opt-level = "s"`, section des noms retirée : 1,9 Mo de wasm, 650 Ko compressé.
+- **Types partagés** : `chronophone-protocol` et `chronophone-core` (compilé pour wasm : le seul appel propre à Unix, `symlink`, est conditionnel) ; les nombres et arrondis affichés passent par `chronophone_core::js`, comme côté serveur.
 - **Brouillon de capsule en `serde_json::Value`** (ordre des clés de `indexmap`) : une clé existante garde sa place, une clé nouvelle va à la fin, une clé retirée disparaît sans décaler les autres, comme l'opérateur de décomposition de JavaScript. C'est ce qui rend `capsule.json` identique à l'octet. Le brouillon n'est pas typé : il doit pouvoir être invalide (l'erreur s'affiche en rouge, comme avant).
 - **État global** : quelques signaux (`RwSignal`, `Copy`) dans des `OnceLock`, créés sous un propriétaire racine qui vit autant que la page (`store::global`) ; créés sous le premier composant qui les lit, ils seraient libérés avec lui. Le flux SSE alimente le magasin (`store`) ; l'adresse (`#/projet/étape`) est un signal (`router`).
 - **Styles et polices** : les feuilles de la version TypeScript, inchangées, concaténées dans l'ordre de `styles.css` ; polices woff2 servies depuis `assets/` (OFL, licences jointes).
@@ -19,7 +19,7 @@ Le front-end de la version TypeScript (Preact, environ 6 200 lignes) était serv
 
 ## Contrôle de parité
 
-`cargo xtask ui-parity` (`crates/studio-ui/e2e/parity.mjs`, Playwright de l'oracle) lance deux fois le même serveur Rust, l'un avec le front-end TypeScript, l'autre avec le front-end Rust, chacun sur sa copie des projets, et rejoue six scénarios (accueil et nouveau projet, édition de la narration, plans sans code, capsule invalide, réglages, étapes jusqu'au rendu partiel et au journal). À chacun des 19 points de contrôle il compare :
+`cargo xtask ui-parity` (`crates/chronophone-ui/e2e/parity.mjs`, Playwright de l'oracle) lance deux fois le même serveur Rust, l'un avec le front-end TypeScript, l'autre avec le front-end Rust, chacun sur sa copie des projets, et rejoue six scénarios (accueil et nouveau projet, édition de la narration, plans sans code, capsule invalide, réglages, étapes jusqu'au rendu partiel et au journal). À chacun des 19 points de contrôle il compare :
 
 - les requêtes qui modifient (méthode, chemin, corps JSON) ;
 - `capsule.json`, à l'octet ;

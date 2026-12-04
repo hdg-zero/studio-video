@@ -2,7 +2,7 @@
 //! The other segments (title, quotes, figures, chart, list, dates) are ready-made shots in
 //! capsule.json.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 mod ia;
 mod image;
@@ -53,4 +53,4 @@ fn capsule() -> CapsuleDef {
     })
 }
 
-studio_scene::capsule!(capsule());
+chronophone_scene::capsule!(capsule());

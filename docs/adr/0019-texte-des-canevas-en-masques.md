@@ -10,7 +10,7 @@ Le canevas 2D remplissait les glyphes comme des tracés ordinaires (anticrénela
 
 1. **Texte non tourné, rempli, d'au plus 256 px** : masque à aire exacte (algorithme de FreeType et de font-rs, contour aplati à 0,02 px près, règle non nulle), corrigé par la table de Skia pour la luminance de la peinture (une couleur : sa luminance ; un dégradé : gris moyen, comme `SkPaintPriv::ComputeLuminanceColor`), puis composé par tiny-skia avec la peinture, l'opacité et le mode de composition du contexte.
 2. **Les autres cas restent des tracés** : texte tourné ou mis à l'échelle, contour (`strokeText`), corps de plus de 256 px (Skia les dessine lui-même en tracés, sans correction).
-3. Les incrustations (`studio-overlay`) gardent leur rendu : elles imitent la composition de Blink, mesurée sous les seuils en P4 ; y appliquer les masques est une piste si la revue visuelle le demande.
+3. Les incrustations (`chronophone-overlay`) gardent leur rendu : elles imitent la composition de Blink, mesurée sous les seuils en P4 ; y appliquer les masques est une piste si la revue visuelle le demande.
 
 ## Conséquences
 

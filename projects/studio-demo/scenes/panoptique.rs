@@ -1,7 +1,7 @@
 //! The panopticon of the capsule `panoptique` (port of its `scenes/shared.ts`, the parts this
 //! capsule uses): the ring of cells, the inspection tower and the sweeping gaze cone.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 pub const AMBER: u32 = 0xffb35c;
 

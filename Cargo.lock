@@ -348,6 +348,246 @@ dependencies = [
 ]
 
 [[package]]
+name = "chronophone-ai"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "axum",
+ "chronophone-core",
+ "chronophone-protocol",
+ "chronophone-scenes",
+ "form_urlencoded",
+ "indexmap",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "unicode-normalization",
+ "uuid",
+]
+
+[[package]]
+name = "chronophone-audio"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-core",
+ "hound",
+ "rayon",
+ "realfft",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "chronophone-canvas2d"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-scene-abi",
+ "png",
+ "rustybuzz",
+ "serde_json",
+ "tiny-skia",
+]
+
+[[package]]
+name = "chronophone-cli"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-audio",
+ "chronophone-core",
+ "chronophone-pipeline",
+ "chronophone-protocol",
+ "chronophone-render",
+ "chronophone-server",
+ "chronophone-tts",
+ "hound",
+ "png",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "chronophone-core"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "indexmap",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "chronophone-gfx"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "bytemuck",
+ "chronophone-canvas2d",
+ "chronophone-scene",
+ "chronophone-scene-abi",
+ "png",
+ "pollster",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wgpu",
+]
+
+[[package]]
+name = "chronophone-overlay"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-canvas2d",
+ "chronophone-core",
+ "image",
+ "png",
+ "regex",
+ "ryu-js",
+ "serde_json",
+ "tiny-skia",
+]
+
+[[package]]
+name = "chronophone-pipeline"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-audio",
+ "chronophone-core",
+ "chronophone-protocol",
+ "chronophone-render",
+ "chronophone-tts",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "chronophone-protocol"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chronophone-render"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-canvas2d",
+ "chronophone-core",
+ "chronophone-gfx",
+ "chronophone-overlay",
+ "chronophone-protocol",
+ "chronophone-scene-abi",
+ "chronophone-scenes",
+ "png",
+ "proc-macro2",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "tempfile",
+ "tokio-util",
+]
+
+[[package]]
+name = "chronophone-scene"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-scene-abi",
+ "libm",
+ "serde_json",
+]
+
+[[package]]
+name = "chronophone-scene-abi"
+version = "2.0.0-alpha.9"
+
+[[package]]
+name = "chronophone-scenes"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-canvas2d",
+ "chronophone-gfx",
+ "chronophone-scene-abi",
+ "libloading 0.9.1",
+ "png",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "chronophone-server"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "axum",
+ "chronophone-ai",
+ "chronophone-core",
+ "chronophone-gfx",
+ "chronophone-overlay",
+ "chronophone-pipeline",
+ "chronophone-protocol",
+ "chronophone-render",
+ "chronophone-scenes",
+ "chronophone-tts",
+ "form_urlencoded",
+ "futures-util",
+ "jpeg-encoder",
+ "notify",
+ "percent-encoding",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "unicode-normalization",
+ "uuid",
+]
+
+[[package]]
+name = "chronophone-tts"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-core",
+ "chronophone-protocol",
+ "indexmap",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "chronophone-ui"
+version = "2.0.0-alpha.9"
+dependencies = [
+ "chronophone-core",
+ "chronophone-protocol",
+ "js-sys",
+ "leptos",
+ "serde",
+ "serde_json",
+ "unicode-normalization",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3052,246 +3292,6 @@ name = "strict-num"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6637bab7722d379c8b41ba849228d680cc12d0a45ba1fa2b48f2a30577a06731"
-
-[[package]]
-name = "studio-ai"
-version = "2.0.0-alpha.9"
-dependencies = [
- "axum",
- "form_urlencoded",
- "indexmap",
- "reqwest",
- "serde",
- "serde_json",
- "studio-core",
- "studio-protocol",
- "studio-scenes",
- "tempfile",
- "tokio",
- "tokio-util",
- "unicode-normalization",
- "uuid",
-]
-
-[[package]]
-name = "studio-audio"
-version = "2.0.0-alpha.9"
-dependencies = [
- "hound",
- "rayon",
- "realfft",
- "serde_json",
- "studio-core",
- "tempfile",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "studio-canvas2d"
-version = "2.0.0-alpha.9"
-dependencies = [
- "png",
- "rustybuzz",
- "serde_json",
- "studio-scene-abi",
- "tiny-skia",
-]
-
-[[package]]
-name = "studio-cli"
-version = "2.0.0-alpha.9"
-dependencies = [
- "hound",
- "png",
- "reqwest",
- "serde",
- "serde_json",
- "studio-audio",
- "studio-core",
- "studio-pipeline",
- "studio-protocol",
- "studio-render",
- "studio-server",
- "studio-tts",
- "tempfile",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "studio-core"
-version = "2.0.0-alpha.9"
-dependencies = [
- "indexmap",
- "ryu-js",
- "serde",
- "serde_json",
- "sha2 0.11.2",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-normalization",
-]
-
-[[package]]
-name = "studio-gfx"
-version = "2.0.0-alpha.9"
-dependencies = [
- "bytemuck",
- "png",
- "pollster",
- "serde_json",
- "studio-canvas2d",
- "studio-scene",
- "studio-scene-abi",
- "thiserror 2.0.21",
- "wgpu",
-]
-
-[[package]]
-name = "studio-overlay"
-version = "2.0.0-alpha.9"
-dependencies = [
- "image",
- "png",
- "regex",
- "ryu-js",
- "serde_json",
- "studio-canvas2d",
- "studio-core",
- "tiny-skia",
-]
-
-[[package]]
-name = "studio-pipeline"
-version = "2.0.0-alpha.9"
-dependencies = [
- "studio-audio",
- "studio-core",
- "studio-protocol",
- "studio-render",
- "studio-tts",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "studio-protocol"
-version = "2.0.0-alpha.9"
-dependencies = [
- "serde",
- "serde_json",
- "studio-core",
-]
-
-[[package]]
-name = "studio-render"
-version = "2.0.0-alpha.9"
-dependencies = [
- "png",
- "proc-macro2",
- "ryu-js",
- "serde",
- "serde_json",
- "sha2 0.11.2",
- "studio-canvas2d",
- "studio-core",
- "studio-gfx",
- "studio-overlay",
- "studio-protocol",
- "studio-scene-abi",
- "studio-scenes",
- "tempfile",
- "tokio-util",
-]
-
-[[package]]
-name = "studio-scene"
-version = "2.0.0-alpha.9"
-dependencies = [
- "libm",
- "serde_json",
- "studio-scene-abi",
-]
-
-[[package]]
-name = "studio-scene-abi"
-version = "2.0.0-alpha.9"
-
-[[package]]
-name = "studio-scenes"
-version = "2.0.0-alpha.9"
-dependencies = [
- "libloading 0.9.1",
- "png",
- "serde",
- "serde_json",
- "sha2 0.11.2",
- "studio-canvas2d",
- "studio-gfx",
- "studio-scene-abi",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "studio-server"
-version = "2.0.0-alpha.9"
-dependencies = [
- "axum",
- "form_urlencoded",
- "futures-util",
- "jpeg-encoder",
- "notify",
- "percent-encoding",
- "serde_json",
- "studio-ai",
- "studio-core",
- "studio-gfx",
- "studio-overlay",
- "studio-pipeline",
- "studio-protocol",
- "studio-render",
- "studio-scenes",
- "studio-tts",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "unicode-normalization",
- "uuid",
-]
-
-[[package]]
-name = "studio-tts"
-version = "2.0.0-alpha.9"
-dependencies = [
- "indexmap",
- "reqwest",
- "serde",
- "serde_json",
- "studio-core",
- "studio-protocol",
- "tempfile",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "studio-ui"
-version = "2.0.0-alpha.9"
-dependencies = [
- "js-sys",
- "leptos",
- "serde",
- "serde_json",
- "studio-core",
- "studio-protocol",
- "unicode-normalization",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
 
 [[package]]
 name = "subtle"

@@ -1,6 +1,6 @@
 //! A globe of points on the right, with searches arcing from one point to another.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 const ARCS: usize = 12;
 const STEPS: usize = 40;

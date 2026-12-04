@@ -1,7 +1,7 @@
 //! Démonstration du studio: world setup and the scenes.
 //! The other segments are ready-made shots in capsule.json.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 mod cerveau;
 mod intro;
@@ -42,4 +42,4 @@ fn capsule() -> CapsuleDef {
     })
 }
 
-studio_scene::capsule!(capsule());
+chronophone_scene::capsule!(capsule());

@@ -1,6 +1,6 @@
 //! The play button again, slowly coming apart under the closing line and the credits.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::build_morph;
 

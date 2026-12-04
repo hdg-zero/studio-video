@@ -8,7 +8,7 @@ Les scènes Rust doivent être compilées et rechargées pendant l'édition, san
 
 ## Décision
 
-Les scènes d'un projet sont compilées en `cdylib`, chargées par `libloading` à travers une ABI C versionnée (`studio-scene-abi`) qui échange une liste de rendu. Le déterminisme est imposé à la compilation : `unsafe` interdit, `clippy.toml` généré avec `disallowed-methods`, aucune dépendance hors du SDK. `catch_unwind` et un chien de garde traitent les paniques et les boucles.
+Les scènes d'un projet sont compilées en `cdylib`, chargées par `libloading` à travers une ABI C versionnée (`chronophone-scene-abi`) qui échange une liste de rendu. Le déterminisme est imposé à la compilation : `unsafe` interdit, `clippy.toml` généré avec `disallowed-methods`, aucune dépendance hors du SDK. `catch_unwind` et un chien de garde traitent les paniques et les boucles.
 
 ## Options écartées
 

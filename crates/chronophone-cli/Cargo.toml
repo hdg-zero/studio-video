@@ -1,0 +1,34 @@
+[package]
+name = "chronophone-cli"
+description = "La commande `chronophone` : capsules vidéo narrées."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "chronophone"
+path = "src/main.rs"
+
+[dependencies]
+chronophone-audio.workspace = true
+chronophone-core.workspace = true
+chronophone-tts.workspace = true
+chronophone-render.workspace = true
+chronophone-pipeline.workspace = true
+chronophone-protocol.workspace = true
+chronophone-server.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+reqwest.workspace = true
+png.workspace = true
+hound.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

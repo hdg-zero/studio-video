@@ -8,7 +8,7 @@ Le rendu doit rester visuellement identique à three.js 0.160 dans Chromium, san
 
 ## Décision
 
-Moteur `studio-gfx` sur `wgpu` (Vulkan RADV, repli GL, lavapipe en logiciel) ; ports des shaders de three.js pour les matériaux utilisés, mêmes ACES, brouillard, ordre des transparents et bloom.
+Moteur `chronophone-gfx` sur `wgpu` (Vulkan RADV, repli GL, lavapipe en logiciel) ; ports des shaders de three.js pour les matériaux utilisés, mêmes ACES, brouillard, ordre des transparents et bloom.
 
 ## Options écartées
 

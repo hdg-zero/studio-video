@@ -1,7 +1,7 @@
 //! An image as a grid of numbers: up close, each pixel is a column whose height is its
 //! brightness; the camera rises, the columns flatten, and a sunset appears.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::MONO;
 

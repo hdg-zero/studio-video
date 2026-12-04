@@ -1,6 +1,6 @@
 //! A slow pull-back on a glowing sphere; replayed under the credits.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 pub fn scene() -> SceneDef {
     define_scene("outro", |ctx| {

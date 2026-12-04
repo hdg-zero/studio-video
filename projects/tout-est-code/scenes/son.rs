@@ -1,7 +1,7 @@
 //! A sound wave, then the same wave measured at regular intervals: bars appear left to right,
 //! and once the curve fades only the list of numbers (the samples) remains.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{BLUE, MINT, WARM};
 

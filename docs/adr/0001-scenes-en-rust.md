@@ -8,7 +8,7 @@ Le studio TypeScript écrit ses scènes en TypeScript avec three.js et les rend 
 
 ## Décision
 
-Les scènes sont réécrites en Rust, avec un SDK `studio-scene` qui reprend l'API de three.js utilisée par les projets (graphe de scène, géométries, matériaux, dessin 2D).
+Les scènes sont réécrites en Rust, avec un SDK `chronophone-scene` qui reprend l'API de three.js utilisée par les projets (graphe de scène, géométries, matériaux, dessin 2D).
 
 ## Options écartées
 

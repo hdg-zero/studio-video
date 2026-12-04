@@ -1,4 +1,4 @@
-//! `cargo xtask ui [--dev]`: builds the web UI (`crates/studio-ui`) into `ui/dist`, the folder
+//! `cargo xtask ui [--dev]`: builds the web UI (`crates/chronophone-ui`) into `ui/dist`, the folder
 //! `studio ui` serves: `index.html`, `app.js` and `app_bg.wasm` (wasm-bindgen), `app.css`
 //! (the stylesheets in cascade order, fonts first) and the fonts in `assets/`.
 //!
@@ -81,7 +81,7 @@ pub fn ui(args: &[String]) -> bool {
         return false;
     }
     let mut build = Command::new(env!("CARGO"));
-    build.args(["build", "--locked", "-p", "studio-ui", "--target", "wasm32-unknown-unknown"]);
+    build.args(["build", "--locked", "-p", "chronophone-ui", "--target", "wasm32-unknown-unknown"]);
     if release {
         build.arg("--release");
     }
@@ -90,8 +90,10 @@ pub fn ui(args: &[String]) -> bool {
         return false;
     }
     let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), PathBuf::from);
-    let wasm =
-        target.join("wasm32-unknown-unknown").join(if release { "release" } else { "debug" }).join("studio-ui.wasm");
+    let wasm = target
+        .join("wasm32-unknown-unknown")
+        .join(if release { "release" } else { "debug" })
+        .join("chronophone-ui.wasm");
     let out = root.join("ui").join("dist");
     // the folder is the build's own: start clean so no stale file is served
     if out.exists() && std::fs::remove_dir_all(&out).is_err() {
@@ -113,9 +115,9 @@ pub fn ui(args: &[String]) -> bool {
             .arg(&module)
             .arg(&module));
     }
-    let ui = root.join("crates").join("studio-ui");
+    let ui = root.join("crates").join("chronophone-ui");
     let mut css =
-        String::from("/* Studio vidéo : feuilles de crates/studio-ui/style, dans l'ordre de la cascade. */\n");
+        String::from("/* Chronophone : feuilles de crates/chronophone-ui/style, dans l'ordre de la cascade. */\n");
     for name in STYLES {
         match std::fs::read_to_string(ui.join("style").join(format!("{name}.css"))) {
             Ok(text) => css.push_str(&text),
@@ -147,7 +149,7 @@ pub fn ui(args: &[String]) -> bool {
 }
 
 /// `cargo xtask ui-parity`: builds the CLI and the UI (release), then drives both web UIs through
-/// the same scenarios (`crates/studio-ui/e2e/parity.mjs`). Needs `STUDIO_ORACLE_HOME` (the
+/// the same scenarios (`crates/chronophone-ui/e2e/parity.mjs`). Needs `STUDIO_ORACLE_HOME` (the
 /// TypeScript studio, built, with its `node_modules` and Playwright's Chromium) and node.
 pub fn ui_parity(args: &[String]) -> bool {
     if std::env::var_os("STUDIO_ORACLE_HOME").is_none() {
@@ -155,7 +157,12 @@ pub fn ui_parity(args: &[String]) -> bool {
         return false;
     }
     let root = root();
-    run(Command::new(env!("CARGO")).current_dir(&root).args(["build", "--release", "--locked", "-p", "studio-cli"]))
-        && ui(&[])
-        && run(Command::new("node").current_dir(&root).arg("crates/studio-ui/e2e/parity.mjs").args(args))
+    run(Command::new(env!("CARGO")).current_dir(&root).args([
+        "build",
+        "--release",
+        "--locked",
+        "-p",
+        "chronophone-cli",
+    ])) && ui(&[])
+        && run(Command::new("node").current_dir(&root).arg("crates/chronophone-ui/e2e/parity.mjs").args(args))
 }

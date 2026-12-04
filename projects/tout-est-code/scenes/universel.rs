@@ -1,7 +1,7 @@
 //! One universal machine: a core of code sends streams of particles to a sound, an image, a text
 //! and another program, which light up one after the other.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{BLUE, MINT, PINK, WARM};
 

@@ -1,6 +1,6 @@
 //! The neurons of the memory capsule, reused as they are.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::cerveau::{NetworkOptions, build_network, build_neuron, neuron_pulses};
 

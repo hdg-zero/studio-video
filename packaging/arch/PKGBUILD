@@ -1,11 +1,11 @@
-# Studio vidéo, built from a local checkout: `makepkg -si` from this folder.
+# Chronophone, built from a local checkout: `makepkg -si` from this folder.
 # The binary needs its installation folder (template, web interface, docs, and the scene SDK
-# that projects' scenes compile against), installed under /usr/share/studio; scenes are then
-# compiled by the user's own cargo into ~/.cache/studio-video.
-pkgname=studio-video
+# that projects' scenes compile against), installed under /usr/share/chronophone; scenes are then
+# compiled by the user's own cargo into ~/.cache/chronophone.
+pkgname=chronophone
 pkgver=2.0.0
 pkgrel=1
-pkgdesc="Studio de capsules vidéo narrées : narration, voix, musique, scènes 3D en Rust, rendu MP4"
+pkgdesc="Chronophone : capsules vidéo narrées : narration, voix, musique, scènes 3D en Rust, rendu MP4"
 arch=('x86_64')
 license=('Apache-2.0')
 depends=('ffmpeg' 'rustup' 'vulkan-icd-loader' 'gcc-libs')
@@ -20,37 +20,37 @@ pkgver() {
 }
 
 prepare() {
-  rm -rf "$srcdir/studio"
-  git -C "$_src" archive --format=tar --prefix=studio/ HEAD | tar -x -C "$srcdir"
+  rm -rf "$srcdir/chronophone"
+  git -C "$_src" archive --format=tar --prefix=chronophone/ HEAD | tar -x -C "$srcdir"
 }
 
 build() {
-  cd "$srcdir/studio"
+  cd "$srcdir/chronophone"
   export CARGO_TARGET_DIR="$srcdir/target"
   rustup target add wasm32-unknown-unknown
   # the wasm-bindgen CLI must be the exact version of the lock file
   local bindgen
-  bindgen=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/studio-ui/Cargo.toml)
+  bindgen=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/chronophone-ui/Cargo.toml)
   cargo install --root "$srcdir/tools" wasm-bindgen-cli --version "$bindgen" --locked
   export PATH="$srcdir/tools/bin:$PATH"
-  cargo build --release --locked -p studio-cli
+  cargo build --release --locked -p chronophone-cli
   CARGO_TARGET_DIR="$srcdir/target" cargo xtask ui
 }
 
 package() {
-  cd "$srcdir/studio"
-  local home="$pkgdir/usr/share/studio"
+  cd "$srcdir/chronophone"
+  local home="$pkgdir/usr/share/chronophone"
   install -d "$home"
   cp -a templates schemas docs assets projects ui crates Cargo.toml Cargo.lock rust-toolchain.toml \
     README.md CHANGELOG.md AGENTS.md LICENSE NOTICE "$home/"
-  install -Dm755 "$srcdir/target/release/studio" "$home/bin/studio"
+  install -Dm755 "$srcdir/target/release/chronophone" "$home/bin/chronophone"
   install -d "$pkgdir/usr/bin"
   # the binary finds its installation from its own path; projects default to ~/Projets/videos
-  cat > "$pkgdir/usr/bin/studio" <<'SH'
+  cat > "$pkgdir/usr/bin/chronophone" <<'SH'
 #!/bin/sh
-export STUDIO_PROJECTS="${STUDIO_PROJECTS:-$HOME/Projets/videos}"
-exec /usr/share/studio/bin/studio "$@"
+export CHRONOPHONE_PROJECTS="${CHRONOPHONE_PROJECTS:-${STUDIO_PROJECTS:-$HOME/Projets/videos}}"
+exec /usr/share/chronophone/bin/chronophone "$@"
 SH
-  chmod 755 "$pkgdir/usr/bin/studio"
+  chmod 755 "$pkgdir/usr/bin/chronophone"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

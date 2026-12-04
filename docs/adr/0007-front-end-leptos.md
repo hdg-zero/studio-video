@@ -8,7 +8,7 @@ L'interface web est en TypeScript. L'objectif est un outil en Rust de bout en bo
 
 ## Décision
 
-Front-end Leptos (rendu côté client, wasm32), types de l'API partagés avec le serveur (`studio-protocol`), servi par le binaire.
+Front-end Leptos (rendu côté client, wasm32), types de l'API partagés avec le serveur (`chronophone-protocol`), servi par le binaire.
 
 ## Options écartées
 

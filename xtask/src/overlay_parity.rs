@@ -153,7 +153,7 @@ impl Project {
             .stdout(std::process::Stdio::null()))?;
         eprintln!("▸ {} : studio Rust, {} images", self.name, times.len());
         run(Command::new(env!("CARGO"))
-            .args(["run", "--quiet", "--release", "--locked", "-p", "studio-cli", "--", "stills"])
+            .args(["run", "--quiet", "--release", "--locked", "-p", "chronophone-cli", "--", "stills"])
             .arg(self.rs_root())
             .args(times)
             .args(["--layer", "ui"])

@@ -1,6 +1,6 @@
 //! The panopticon of the first capsule, reused as it is: it rises floor by floor, then the tower's gaze sweeps.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::panoptique::{Options, Pose, build_panopticon};
 

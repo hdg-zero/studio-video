@@ -1,0 +1,20 @@
+[package]
+name = "chronophone-pipeline"
+description = "Les étapes de production comme fonctions (projet, options, annulation) : la CLI et la file de travaux de l'interface exécutent le même code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+chronophone-audio.workspace = true
+chronophone-core.workspace = true
+chronophone-protocol.workspace = true
+chronophone-render.workspace = true
+chronophone-tts.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[lints]
+workspace = true

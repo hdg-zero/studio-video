@@ -2,7 +2,7 @@
 //! capsule uses): a network of neurons with pulses travelling along its axons (`build_network`)
 //! and a close-up neuron made of tubes (`build_neuron`).
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 pub const GOLD: u32 = 0xffc46b;
 pub const DEEP: u32 = 0x1c4a66;

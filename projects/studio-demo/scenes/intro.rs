@@ -1,6 +1,6 @@
 //! Scattered dust gathers into a play button, behind the title.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::build_morph;
 

@@ -1,6 +1,6 @@
 //! Point cloud shared by the opening and the closing: scattered dust that gathers into a play button.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 const N: usize = 16000;
 

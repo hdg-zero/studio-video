@@ -201,7 +201,7 @@ impl Job {
         let root = self.prepare(&self.work.join("rs"), &self.project.join("scenes"), false)?;
         eprintln!("▸ studio Rust : stills {}", self.times().join(" "));
         run(Command::new(env!("CARGO"))
-            .args(["run", "--quiet", "--release", "--locked", "-p", "studio-cli", "--", "stills"])
+            .args(["run", "--quiet", "--release", "--locked", "-p", "chronophone-cli", "--", "stills"])
             .arg(&root)
             .args(self.times())
             .args(["--gpu", "cpu", "--layer", self.layer]))

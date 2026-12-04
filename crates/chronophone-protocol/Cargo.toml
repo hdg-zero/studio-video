@@ -1,0 +1,16 @@
+[package]
+name = "chronophone-protocol"
+description = "Contrat entre le serveur `studio ui` et l'interface web : étapes, travaux, événements, erreurs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+chronophone-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

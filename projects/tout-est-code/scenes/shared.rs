@@ -2,7 +2,7 @@
 //! drawn as a point cloud ([`code_cloud`]) and a field of flickering ones and zeros
 //! ([`binary_field`]).
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 pub const MINT: u32 = 0x7cf0c8;
 pub const BLUE: u32 = 0x6fa8ff;

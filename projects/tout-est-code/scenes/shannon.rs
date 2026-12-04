@@ -1,7 +1,7 @@
 //! The word CODE written in bits: four rows of eight cubes (its ASCII codes), lit for 1, dark
 //! for 0.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::{MINT, MONO};
 

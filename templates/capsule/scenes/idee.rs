@@ -1,7 +1,7 @@
 //! A slowly turning wireframe form; the subject stays in the right half, away from the headline
 //! (in a vertical video: centred, in the free space between the headline and the subtitles).
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 pub fn scene() -> SceneDef {
     define_scene("idee", |ctx| {

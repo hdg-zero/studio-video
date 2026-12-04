@@ -1,7 +1,7 @@
 //! World setup and ordered scenes of the capsule.
 //! One scene per segment of capsule.json, in `scenes/<segment id>.rs` (the render cache tracks each file).
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 mod idee;
 mod intro;
@@ -26,4 +26,4 @@ fn capsule() -> CapsuleDef {
         })
 }
 
-studio_scene::capsule!(capsule());
+chronophone_scene::capsule!(capsule());

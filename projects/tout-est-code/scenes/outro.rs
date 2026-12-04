@@ -1,6 +1,6 @@
 //! Under the credits: the field of digits slows down and the camera drifts back into the dark.
 
-use studio_scene::prelude::*;
+use chronophone_scene::prelude::*;
 
 use crate::shared::binary_field;
 

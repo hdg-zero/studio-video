@@ -4,7 +4,7 @@
 
 ## Contexte
 
-La phase P3 remplace Chromium, three.js et le canevas 2D du navigateur par `studio-gfx` (wgpu), `studio-canvas2d` et le SDK `studio-scene`. Le plan fixe le but (couche 3D sous les seuils, ADR 0003) mais pas plusieurs choix de détail, tranchés ici parce qu'ils expliquent des écarts mesurés.
+La phase P3 remplace Chromium, three.js et le canevas 2D du navigateur par `chronophone-gfx` (wgpu), `chronophone-canvas2d` et le SDK `chronophone-scene`. Le plan fixe le but (couche 3D sous les seuils, ADR 0003) mais pas plusieurs choix de détail, tranchés ici parce qu'ils expliquent des écarts mesurés.
 
 ## Décisions
 

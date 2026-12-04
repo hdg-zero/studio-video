@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs everything the studio needs, from the repository root. Safe to run again.
-#   bash scripts/setup.sh            (then `studio` from anywhere, via ~/.local/bin)
+# Installs everything Chronophone needs, from the repository root. Safe to run again.
+#   bash scripts/setup.sh            (then `chronophone` from anywhere, via ~/.local/bin)
 # Arch Linux packages it relies on: rustup ffmpeg mesa vulkan-icd-loader (and your GPU's Vulkan
 # driver: vulkan-radeon, vulkan-intel or nvidia-utils). It never asks for an API key: the voice and
 # the assistant read OPENROUTER_API_KEY from the environment when they run.
@@ -17,34 +17,37 @@ rustup show active-toolchain >/dev/null
 rustup target add wasm32-unknown-unknown >/dev/null
 
 echo "▸ wasm-bindgen (construction de l'interface web)"
-want=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/studio-ui/Cargo.toml)
+want=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/chronophone-ui/Cargo.toml)
 if [ "$(wasm-bindgen --version 2>/dev/null | cut -d' ' -f2)" != "$want" ]; then
   cargo install wasm-bindgen-cli --version "$want" --locked
 fi
 
-echo "▸ compilation du studio (release)"
-cargo build --release --locked -p studio-cli
+echo "▸ compilation de chronophone (release)"
+cargo build --release --locked -p chronophone-cli
 
 echo "▸ interface web"
 cargo xtask ui
 
 echo "▸ SDK des scènes, compilé une fois dans le cache (les projets le réutilisent)"
 tmp=$(mktemp -d)
-STUDIO_PROJECTS="$tmp" ./target/release/studio new essai >/dev/null 2>&1 \
-  && ./target/release/studio build "$tmp/essai" >/dev/null 2>&1 || echo "  (compilation d'essai échouée : voir studio doctor)"
+CHRONOPHONE_PROJECTS="$tmp" ./target/release/chronophone new essai >/dev/null 2>&1 \
+  && ./target/release/chronophone build "$tmp/essai" >/dev/null 2>&1 || echo "  (compilation d'essai échouée : voir chronophone doctor)"
 rm -rf "$tmp"
 
-echo "▸ commande studio"
+echo "▸ commande chronophone"
 mkdir -p "$HOME/.local/bin"
-ln -sf "$(pwd)/target/release/studio" "$HOME/.local/bin/studio"
+ln -sf "$(pwd)/target/release/chronophone" "$HOME/.local/bin/chronophone"
+# the former name, when it is a link to this checkout (versions before the renaming)
+old="$HOME/.local/bin/studio"
+if [ -L "$old" ] && [ "$(readlink "$old")" = "$(pwd)/target/release/studio" ]; then rm "$old"; fi
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) echo "  ajoutez ~/.local/bin à votre PATH (export PATH=\"\$HOME/.local/bin:\$PATH\")" ;;
 esac
 
 echo "▸ diagnostic"
-./target/release/studio doctor || true
+./target/release/chronophone doctor || true
 cat <<'MSG'
 
-Prêt : `studio help`. Projets : ./projects, ou le dossier désigné par STUDIO_PROJECTS.
+Prêt : `chronophone help`. Projets : ./projects, ou le dossier désigné par CHRONOPHONE_PROJECTS.
 MSG

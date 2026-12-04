@@ -28,7 +28,7 @@ const MEAN_MAX: f64 = 1.0;
 const OVER_MAX: f64 = 1.0;
 
 fn rust_binary() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/release/studio"))
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/release/chronophone"))
 }
 
 fn read_json(file: &Path) -> Result<Value, String> {
@@ -436,7 +436,7 @@ pub fn render_parity(args: &[String]) -> bool {
     };
     let work = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../target/render-parity")).join(&name);
     if !Command::new(env!("CARGO"))
-        .args(["build", "--quiet", "--release", "--locked", "-p", "studio-cli"])
+        .args(["build", "--quiet", "--release", "--locked", "-p", "chronophone-cli"])
         .status()
         .is_ok_and(|s| s.success())
     {

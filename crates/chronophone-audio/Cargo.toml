@@ -1,0 +1,24 @@
+[package]
+name = "chronophone-audio"
+description = "Moteur audio du studio : hasard compatible numpy, synthèse, ambiances, mixage, contrôle de voix."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+chronophone-core.workspace = true
+rayon.workspace = true
+realfft.workspace = true
+hound.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
