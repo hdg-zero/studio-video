@@ -29,7 +29,8 @@ fn cargo(args: &[&str]) -> bool {
 }
 
 fn check() -> bool {
-    let mut ok = cargo(&["fmt", "--all", "--check"])
+    let mut ok = no_ignored_sources()
+        && cargo(&["fmt", "--all", "--check"])
         && cargo(&["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"])
         && wasm_clippy()
         && cargo(&["test", "--workspace", "--locked"]);
@@ -48,6 +49,28 @@ fn check() -> bool {
         }
     }
     ok
+}
+
+/// The sources and test data are all versioned: a file that `.gitignore` hides under `crates/`,
+/// `xtask/` or `templates/` passes here and fails on a fresh clone (a test video once did).
+fn no_ignored_sources() -> bool {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+    let Ok(out) = Command::new("git")
+        .args(["ls-files", "--others", "--ignored", "--exclude-standard", "--", "crates", "xtask", "templates"])
+        .current_dir(root)
+        .output()
+    else {
+        return true;
+    };
+    let hidden: Vec<String> = String::from_utf8_lossy(&out.stdout).lines().map(str::to_owned).collect();
+    if hidden.is_empty() {
+        return true;
+    }
+    eprintln!("✗ fichiers ignorés par git sous les sources (absents d'un clone) :");
+    for f in &hidden {
+        eprintln!("    {f}");
+    }
+    false
 }
 
 /// Whether the binary the tests built finds a software rasteriser (`doctor --json`); the tests

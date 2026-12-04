@@ -126,3 +126,7 @@ tmp/
 # Clips des plans de studio-demo : versions légères (x264 CRF 26, sans son) des originaux,
 # versionnées pour que le projet se rende tel quel.
 !projects/studio-demo/media/*.mp4
+
+# ── Exceptions : données des tests, à versionner même quand ce sont des médias ──
+# (`cargo xtask check` refuse un fichier ignoré sous crates/, xtask/ ou templates/)
+!crates/**/tests/fixtures/**
