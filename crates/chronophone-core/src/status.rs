@@ -179,6 +179,9 @@ fn newest_in(dir: &Path) -> f64 {
     files_below(dir).iter().filter_map(|f| mtime_of(f)).fold(0.0, f64::max)
 }
 
+/// Rendered videos listed in `out/`.
+const VIDEO_OUTPUTS: [&str; 2] = [".mp4", ".mkv"];
+
 fn dir_usage(dir: &Path) -> CacheUsage {
     let files: Vec<_> = files_below(dir)
         .into_iter()
@@ -318,7 +321,7 @@ pub fn project_status(project: &Project) -> Result<ProjectStatus> {
             .map_err(|e| Error::msg(e.to_string()))?
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.ends_with(".mp4"))
+            .filter(|n| VIDEO_OUTPUTS.iter().any(|x| n.ends_with(x)))
             .collect();
         names.sort_by(|a, b| cmp_utf16(a, b));
         for name in names {
@@ -354,7 +357,10 @@ pub fn project_status(project: &Project) -> Result<ProjectStatus> {
         music: MusicStatus { state: music_state, file: jspath::text(&paths.mix), mtime: mix_time, with_voice },
         stills: StepStatus { state: stills_state, file: jspath::text(&sheet), mtime: sheet_time },
         renders,
-        outputs: Outputs { final_: format!("{base}.mp4"), draft: format!("{base}_brouillon.mp4") },
+        outputs: {
+            let ext = c.format.container.extension();
+            Outputs { final_: format!("{base}.{ext}"), draft: format!("{base}_brouillon.{ext}") }
+        },
         cache: dir_usage(&paths.chunks),
         api_key: api_key_available(),
         next: None,

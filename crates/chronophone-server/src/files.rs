@@ -17,7 +17,7 @@ pub fn readable(rel: &str) -> bool {
     let file = |name: &str| !name.is_empty();
     match parts.as_slice() {
         ["media", name] => file(name),
-        ["out", name] => name.len() > 4 && (name.ends_with(".mp4") || name.ends_with(".png")),
+        ["out", name] => name.len() > 4 && [".mp4", ".mkv", ".srt", ".png"].iter().any(|x| name.ends_with(x)),
         [".studio", "stills", name] => name.len() > 4 && name.ends_with(".png"),
         [".studio", "contact_sheet.png"] | [".studio", "audio", "mix_norm.wav"] => true,
         _ => false,
@@ -110,6 +110,8 @@ fn mime(file: &Path) -> &'static str {
         "webm" => "video/webm",
         "svg" => "image/svg+xml",
         "mp4" => "video/mp4",
+        "mkv" => "video/x-matroska",
+        "srt" => "application/x-subrip",
         "wav" => "audio/wav",
         _ => "application/octet-stream",
     }
@@ -201,7 +203,15 @@ mod tests {
 
     #[test]
     fn readable_files() {
-        for ok in ["media/a.png", "out/Titre.mp4", "out/x.png", ".studio/stills/t1.png", ".studio/contact_sheet.png"] {
+        for ok in [
+            "media/a.png",
+            "out/Titre.mp4",
+            "out/Titre.mkv",
+            "out/Titre.srt",
+            "out/x.png",
+            ".studio/stills/t1.png",
+            ".studio/contact_sheet.png",
+        ] {
             assert!(readable(ok), "{ok}");
         }
         for no in ["capsule.json", "scenes/a.rs", "out/a.mov", "media/a/b.png", ".studio/audio/mix.wav", "out/.mp4"] {

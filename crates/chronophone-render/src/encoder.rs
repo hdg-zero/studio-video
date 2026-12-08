@@ -213,26 +213,92 @@ pub struct AudioSlice<'a> {
     pub duration: f64,
 }
 
-/// Joins chunks without re-encoding and muxes the soundtrack (AAC 192k) if there is one.
-pub fn concat_and_mux(list_file: &Path, audio: Option<&AudioSlice<'_>>, output: &Path) -> Result<(), String> {
+/// A subtitle track to mux: a SubRip file and the ISO 639-2 code of its language, if known.
+#[derive(Debug, Clone)]
+pub struct SubtitleTrack<'a> {
+    /// The `.srt` file.
+    pub file: &'a Path,
+    /// `fra`, `eng`…
+    pub language: Option<&'static str>,
+}
+
+/// The ISO 639-2 code of a BCP 47 tag's language (`fr-CA` → `fra`), for the common ones.
+pub fn iso639_2(tag: &str) -> Option<&'static str> {
+    let lang = tag.split(['-', '_']).next()?.to_ascii_lowercase();
+    Some(match lang.as_str() {
+        "fr" => "fra",
+        "en" => "eng",
+        "es" => "spa",
+        "de" => "deu",
+        "it" => "ita",
+        "pt" => "por",
+        "nl" => "nld",
+        "ca" => "cat",
+        "oc" => "oci",
+        "br" => "bre",
+        "eu" => "eus",
+        "ar" => "ara",
+        "zh" => "zho",
+        "ja" => "jpn",
+        "ru" => "rus",
+        _ => return None,
+    })
+}
+
+/// The arguments of [`concat_and_mux`]; the container follows `output`'s extension (`.mkv`:
+/// Matroska, else MP4).
+pub fn mux_args(
+    list_file: &Path,
+    audio: Option<&AudioSlice<'_>>,
+    subtitles: Option<&SubtitleTrack<'_>>,
+    output: &Path,
+) -> Vec<String> {
     let s = |x: &str| x.to_owned();
+    let mkv = output.extension().is_some_and(|e| e.eq_ignore_ascii_case("mkv"));
     let mut args: Vec<String> =
         ["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i"].map(String::from).to_vec();
     args.push(list_file.to_string_lossy().into_owned());
+    let mut maps = vec![s("-map"), s("0:v")];
     if let Some(a) = audio {
         if a.offset > 0.0 {
             args.extend([s("-ss"), format!("{:.3}", a.offset), s("-t"), format!("{:.3}", a.duration)]);
         }
         args.extend([s("-i"), a.file.to_string_lossy().into_owned()]);
-        args.extend(
-            ["-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest"]
-                .map(String::from),
-        );
-    } else {
-        args.extend([s("-c:v"), s("copy")]);
+        maps.extend([s("-map"), s("1:a")]);
     }
-    args.extend([s("-movflags"), s("+faststart"), output.to_string_lossy().into_owned()]);
-    run("ffmpeg", &args).map(|_| ())
+    if let Some(t) = subtitles {
+        args.extend([s("-i"), t.file.to_string_lossy().into_owned()]);
+        let index = if audio.is_some() { 2 } else { 1 };
+        maps.extend([s("-map"), format!("{index}:s")]);
+    }
+    args.extend(maps);
+    args.extend([s("-c:v"), s("copy")]);
+    if audio.is_some() {
+        args.extend(["-c:a", "aac", "-b:a", "192k", "-shortest"].map(String::from));
+    }
+    if let Some(t) = subtitles {
+        // Matroska keeps SubRip as is; MP4 players read mov_text
+        args.extend([s("-c:s"), s(if mkv { "srt" } else { "mov_text" })]);
+        if let Some(l) = t.language {
+            args.extend([s("-metadata:s:s:0"), format!("language={l}")]);
+        }
+    }
+    if !mkv {
+        args.extend([s("-movflags"), s("+faststart")]);
+    }
+    args.push(output.to_string_lossy().into_owned());
+    args
+}
+
+/// Joins chunks without re-encoding and muxes the soundtrack (AAC 192k) and the subtitle track,
+/// if there are.
+pub fn concat_and_mux(
+    list_file: &Path,
+    audio: Option<&AudioSlice<'_>>,
+    subtitles: Option<&SubtitleTrack<'_>>,
+    output: &Path,
+) -> Result<(), String> {
+    run("ffmpeg", &mux_args(list_file, audio, subtitles, output)).map(|_| ())
 }
 
 /// What `ffprobe` says of a video.
@@ -292,6 +358,68 @@ pub fn available_encoders() -> Result<Vec<Codec>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mux_arguments() {
+        let audio = AudioSlice { file: Path::new("mix.wav"), offset: 0.0, duration: 10.0 };
+        let track = SubtitleTrack { file: Path::new("t.srt"), language: iso639_2("fr-FR") };
+        // without subtitles: the same command as before
+        assert_eq!(
+            mux_args(Path::new("l.txt"), Some(&audio), None, Path::new("o.mp4")).join(" "),
+            "-hide_banner -loglevel error -y -f concat -safe 0 -i l.txt -i mix.wav -map 0:v -map 1:a -c:v copy \
+             -c:a aac -b:a 192k -shortest -movflags +faststart o.mp4"
+        );
+        assert_eq!(
+            mux_args(Path::new("l.txt"), Some(&audio), Some(&track), Path::new("o.mkv")).join(" "),
+            "-hide_banner -loglevel error -y -f concat -safe 0 -i l.txt -i mix.wav -i t.srt -map 0:v -map 1:a \
+             -map 2:s -c:v copy -c:a aac -b:a 192k -shortest -c:s srt -metadata:s:s:0 language=fra o.mkv"
+        );
+        assert!(mux_args(Path::new("l"), None, Some(&track), Path::new("o.mp4")).join(" ").contains("-map 1:s"));
+        assert_eq!(iso639_2("xx"), None);
+    }
+
+    #[test]
+    fn subtitle_tracks_in_mp4_and_mkv() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let chunk = dir.join("c.mp4");
+        let make =
+            ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=10:duration=1"]
+                .map(String::from)
+                .into_iter()
+                .chain(["-pix_fmt", "yuv420p", "-c:v", "libx264"].map(String::from))
+                .chain([chunk.to_string_lossy().into_owned()])
+                .collect::<Vec<_>>();
+        run("ffmpeg", &make).unwrap();
+        let list = dir.join("l.txt");
+        std::fs::write(&list, format!("file '{}'", chunk.display())).unwrap();
+        let srt = dir.join("t.srt");
+        std::fs::write(&srt, "1\n00:00:00,000 --> 00:00:00,800\nBonjour.\n\n").unwrap();
+        let track = SubtitleTrack { file: &srt, language: Some("fra") };
+        for (name, codec) in [("o.mp4", "mov_text"), ("o.mkv", "subrip")] {
+            let out = dir.join(name);
+            concat_and_mux(&list, None, Some(&track), &out).unwrap();
+            let probe = run(
+                "ffprobe",
+                &[
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "s",
+                    "-show_entries",
+                    "stream=codec_name:stream_tags=language",
+                    "-of",
+                    "csv=p=0",
+                ]
+                .map(String::from)
+                .into_iter()
+                .chain([out.to_string_lossy().into_owned()])
+                .collect::<Vec<_>>(),
+            )
+            .unwrap();
+            assert_eq!(probe.trim(), format!("{codec},fra"), "{name}");
+        }
+    }
 
     #[test]
     fn x264_arguments() {

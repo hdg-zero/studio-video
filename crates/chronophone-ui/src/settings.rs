@@ -161,6 +161,32 @@ fn sections() -> Vec<Section> {
                 def("format.fps", "Images/s", num(Some(1.0), Some(1.0), Some(120.0))),
                 def("format.pixelRatio", "Densité", num(Some(0.25), Some(0.5), None))
                     .hint("pixels de sortie par pixel CSS (1,5 : mise en page 1280×720 rendue en 1080p)"),
+                def(
+                    "format.container",
+                    "Fichier vidéo",
+                    Kind::Select(vec![(json!("mp4"), "MP4".into()), (json!("mkv"), "MKV (Matroska)".into())]),
+                ),
+            ],
+        },
+        Section {
+            title: "Sous-titres",
+            intro: Some(
+                "Incrustés dans l’image, et/ou à part : un fichier .srt à côté de la vidéo, ou une piste que le lecteur affiche à la demande.",
+            ),
+            fields: vec![
+                def(
+                    "subtitles.style",
+                    "Style incrusté",
+                    Kind::Select(vec![
+                        (json!("auto"), "automatique (mot par mot en vertical)".into()),
+                        (json!("line"), "une phrase à la fois".into()),
+                        (json!("words"), "mot par mot".into()),
+                    ]),
+                ),
+                def("subtitles.burn", "Incrustés dans l’image", Kind::Bool),
+                def("subtitles.srt", "Fichier .srt à côté de la vidéo", Kind::Bool),
+                def("subtitles.track", "Piste de sous-titres dans la vidéo", Kind::Bool)
+                    .hint("MP4 : mov_text ; MKV : SubRip"),
             ],
         },
     ]

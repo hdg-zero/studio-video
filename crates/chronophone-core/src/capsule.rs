@@ -79,6 +79,9 @@ fn shot(tag: &'static str, fields: impl IntoIterator<Item = Field>) -> Schema {
     Schema::Object(all)
 }
 
+/// The motifs of a `pattern` shot.
+pub const PATTERNS: &[&str] = &["grid", "dots", "lines", "waves", "rings"];
+
 fn visual_spec() -> Schema {
     let unit = || number(incl(0.0), incl(1.0));
     let mut image = vec![
@@ -122,6 +125,23 @@ fn visual_spec() -> Schema {
                     ),
                     def("unit", text(), ""),
                     def("title", text(), ""),
+                ],
+            ),
+            shot(
+                "gradient",
+                [
+                    opt("colors", array(hex_color(), Some(2), Some(4))),
+                    def("angle", number(None, None), 135),
+                    def("motion", Schema::Enum(&["drift", "pulse", "still"]), "drift"),
+                ],
+            ),
+            shot(
+                "pattern",
+                [
+                    def("pattern", Schema::Enum(PATTERNS), "grid"),
+                    opt("color", hex_color()),
+                    opt("background", hex_color()),
+                    def("speed", number(incl(0.0), incl(4.0)), 1),
                 ],
             ),
             shot(
@@ -169,6 +189,7 @@ fn capsule_spec() -> Schema {
                 def("height", pos_int(), 1080),
                 def("fps", integer(incl(1.0), incl(120.0)), 30),
                 def("pixelRatio", number(excl(0.0), None), 1.5),
+                def("container", Schema::Enum(&["mp4", "mkv"]), "mp4"),
             ]),
         ),
         block(
@@ -213,7 +234,15 @@ fn capsule_spec() -> Schema {
                 def("seed", integer(None, None), 7),
             ]),
         ),
-        block("subtitles", Schema::Object(vec![def("style", Schema::Enum(&["auto", "line", "words"]), "auto")])),
+        block(
+            "subtitles",
+            Schema::Object(vec![
+                def("style", Schema::Enum(&["auto", "line", "words"]), "auto"),
+                def("burn", Schema::Bool, true),
+                def("srt", Schema::Bool, false),
+                def("track", Schema::Bool, false),
+            ]),
+        ),
         req("segments", array(segment_spec(), Some(1), None)),
     ])
 }
@@ -332,6 +361,36 @@ pub struct FormatSpec {
     pub fps: u32,
     /// Output pixels per CSS pixel.
     pub pixel_ratio: f64,
+    /// File format of the video (left out of the normalised capsule when MP4, the format of
+    /// version 1, so that a capsule without it reads and writes as before).
+    #[serde(default, skip_serializing_if = "Container::is_mp4")]
+    pub container: Container,
+}
+
+/// File format of the rendered video.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Container {
+    /// MP4 (H.264, AAC; subtitle track in `mov_text`).
+    #[default]
+    Mp4,
+    /// Matroska (subtitle track in SubRip).
+    Mkv,
+}
+
+impl Container {
+    /// The file extension, without the dot.
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Mp4 => "mp4",
+            Self::Mkv => "mkv",
+        }
+    }
+
+    #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
+    const fn is_mp4(&self) -> bool {
+        matches!(self, Self::Mp4)
+    }
 }
 
 /// Look of the 3D scene.
@@ -421,6 +480,30 @@ pub enum SubtitleStyle {
 pub struct SubtitlesSpec {
     /// Style.
     pub style: SubtitleStyle,
+    /// Drawn into the picture. The three switches are left out of the normalised capsule at
+    /// their defaults (burnt in, nothing else: version 1's behaviour).
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub burn: bool,
+    /// Also written as a SubRip file next to the video.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub srt: bool,
+    /// Also carried as a subtitle track of the video file (shown or hidden by the player).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub track: bool,
+}
+
+const fn yes() -> bool {
+    true
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
+const fn is_true(b: &bool) -> bool {
+    *b
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
+const fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 /// One narrated segment (no `deny_unknown_fields`: the timeline flattens it).
@@ -524,6 +607,29 @@ pub enum VisualSpec {
         unit: String,
         /// Title.
         title: String,
+    },
+    /// Colours only: a gradient that drifts or breathes (no text).
+    Gradient {
+        /// 2 to 4 colours; the project's background and accent otherwise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        colors: Option<Vec<String>>,
+        /// Direction in degrees (CSS: 0 upwards, 90 to the right).
+        angle: f64,
+        /// `drift`, `pulse` or `still`.
+        motion: String,
+    },
+    /// A moving motif (no text): grid, dots, lines, waves or rings.
+    Pattern {
+        /// One of [`PATTERNS`].
+        pattern: String,
+        /// Motif colour; the accent otherwise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<String>,
+        /// Background colour; the project's otherwise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        background: Option<String>,
+        /// Speed (0: still).
+        speed: f64,
     },
     /// Timeline of dates.
     Dates {

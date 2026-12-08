@@ -1,6 +1,7 @@
 //! Subtitle cues cut from the narration, timed in proportion to their length (the runtime's
 //! `subtitles.ts`). Lengths are counted in UTF-16 code units, as JavaScript does.
 
+use std::fmt::Write as _;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -176,9 +177,53 @@ pub fn split_word_cues(text: &str, voice_start: f64, voice_duration: f64) -> Vec
         .collect()
 }
 
+/// The narration as a SubRip file: the line cues the picture shows (one sentence at a time,
+/// whatever the style burnt in), back to back (a player shows one at a time), for the part of the video from `from` to
+/// `to` seconds of the timeline (the file's times start at `from`).
+pub fn srt(timeline: &chronophone_core::timeline::Timeline, from: f64, to: f64) -> String {
+    let mut out = String::new();
+    let mut n = 0;
+    for s in &timeline.segments {
+        let Some(voice) = s.voice else { continue };
+        if s.spec.text.is_empty() {
+            continue;
+        }
+        for cue in split_subtitles(&s.spec.text, voice, s.dur) {
+            let (start, end) = (cue.start.max(from), cue.end.min(to));
+            if end <= start {
+                continue;
+            }
+            n += 1;
+            let _ = write!(out, "{n}\n{} --> {}\n{}\n\n", srt_time(start - from), srt_time(end - from), cue.text);
+        }
+    }
+    out
+}
+
+/// `00:01:02,345`.
+fn srt_time(t: f64) -> String {
+    let ms = (t.max(0.0) * 1000.0).round() as u64;
+    format!("{:02}:{:02}:{:02},{:03}", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn srt_follows_the_cues() {
+        use chronophone_core::timeline::Timeline;
+        let raw = serde_json::json!({"duration": 70.0, "segments": [
+            {"id": "a", "text": "Un. Deux.", "mood": "calme", "label": "", "key": "", "dur": 2.0, "t0": 0.0, "voice": 1.0, "t1": 4.0},
+            {"id": "b", "text": "", "mood": "calme", "label": "", "key": "", "dur": 0.0, "t0": 4.0, "voice": null, "t1": 70.0}
+        ]});
+        let timeline: Timeline = serde_json::from_value(raw).unwrap();
+        let text = srt(&timeline, 0.0, 70.0);
+        assert_eq!(text, "1\n00:00:01,000 --> 00:00:01,900\nUn.\n\n2\n00:00:01,900 --> 00:00:03,000\nDeux.\n\n");
+        // a part of the video: the times start at its beginning, cues outside are left out
+        assert_eq!(srt(&timeline, 2.0, 70.0).lines().nth(1), Some("00:00:00,000 --> 00:00:01,000"));
+        assert_eq!(srt_time(3725.5), "01:02:05,500");
+    }
 
     #[test]
     fn cuts_at_sentences_and_colons() {

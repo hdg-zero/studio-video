@@ -28,3 +28,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0022 | [Assistant en Rust : vérification des scènes par cargo, contrat partagé](0022-assistant-en-rust.md)         | Acceptée |
 | 0023 | [Le nom : Chronophone](0023-nom-chronophone.md)                                                             | Acceptée |
 | 0024 | [Application de bureau native (egui)](0024-application-de-bureau.md)                                         | Acceptée |
+| 0025 | [Sous-titres hors de l'image et conteneur MKV](0025-sous-titres-et-conteneur.md)                             | Acceptée |

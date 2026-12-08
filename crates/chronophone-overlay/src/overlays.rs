@@ -50,8 +50,12 @@ pub struct OverlaySpec {
     pub dpr: f32,
     /// `look.accent`.
     pub accent: Rgba,
+    /// `look.background`.
+    pub background: Rgba,
     /// Texts.
     pub meta: Meta,
+    /// Subtitles drawn into the picture.
+    pub subtitles: bool,
     /// Word-by-word subtitles (else one line at a time).
     pub words: bool,
     /// Segments whose ready-made shot shows the headline itself.
@@ -69,12 +73,14 @@ impl OverlaySpec {
             height: height as f32,
             dpr: capsule.format.pixel_ratio as f32,
             accent: css::parse(&capsule.look.accent).unwrap_or(ACCENT),
+            background: css::parse(&capsule.look.background).unwrap_or(rgb(0x01, 0x03, 0x0a)),
             meta: Meta {
                 title: capsule.title.clone(),
                 kicker: capsule.kicker.clone(),
                 credits: capsule.credits.clone(),
                 closing_line: capsule.closing_line.clone(),
             },
+            subtitles: capsule.subtitles.burn,
             words: capsule.subtitle_style() == SubtitleStyle::Words,
             own_headline,
             styles: Styles::default(),
@@ -483,7 +489,7 @@ impl Overlays {
                 let b = simple(horizontal, Vertical::Top(top), Align::Left, blocks);
                 add(Content::Box(b.lay_out(fw, fh, d)), s.t0 + 0.7, s.t1 - 0.2, 0.5);
             }
-            let Some(voice) = s.voice else { continue };
+            let Some(voice) = s.voice.filter(|_| spec.subtitles) else { continue };
             if spec_s.text.is_empty() {
                 continue;
             }

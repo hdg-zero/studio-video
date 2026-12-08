@@ -160,7 +160,8 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
         encode: &encode,
         meta: [&capsule.title, &capsule.kicker, &capsule.credits, &capsule.closing_line, &capsule.language],
         look,
-        subtitles: format!("{:?}", capsule.subtitle_style()),
+        // drawn or not changes the pixels; a file or a track beside them does not
+        subtitles: if capsule.subtitles.burn { format!("{:?}", capsule.subtitle_style()) } else { "None".to_owned() },
     };
     let credits_scene = info
         .credits_scene
@@ -240,15 +241,39 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
         if opts.quality == Quality::Draft { "_brouillon" } else { "" },
         if opts.only.is_empty() { String::new() } else { format!("_{}", opts.only.join("-")) }
     );
-    let output = opts
-        .output
-        .clone()
-        .unwrap_or_else(|| project.paths.out.join(format!("{}{suffix}.mp4", output_name(&capsule.title))));
+    let output = opts.output.clone().unwrap_or_else(|| {
+        let ext = capsule.format.container.extension();
+        project.paths.out.join(format!("{}{suffix}.{ext}", output_name(&capsule.title)))
+    });
     if let Some(dir) = output.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| Error::msg(format!("{}: {e}", dir.display())))?;
     }
-    log::step("assemblage et mixage audio");
-    encoder::concat_and_mux(&list_file, audio.as_ref(), &output).map_err(Error::msg)?;
+    // the subtitles of the part rendered, as a file beside the video and/or a track inside it
+    let srt_file = output.with_extension("srt");
+    let track_file = project.paths.work.join(format!("subtitles-{}.srt", opts.quality.name()));
+    // a selection with holes has no single clock to time them on (nor sound)
+    let contiguous = chunks.windows(2).all(|w| w[1].start == w[0].end);
+    let subtitles = (capsule.subtitles.srt || capsule.subtitles.track) && contiguous;
+    if (capsule.subtitles.srt || capsule.subtitles.track) && !contiguous {
+        log::warn("sélection discontinue : pas de fichier ni de piste de sous-titres");
+    }
+    if subtitles {
+        let fps = f64::from(fps);
+        let from = chunks.first().map_or(0.0, |c| c.start as f64 / fps);
+        let to = chunks.last().map_or(timeline.duration, |c| c.end as f64 / fps);
+        let text = chronophone_overlay::subtitles::srt(&timeline, from, to);
+        let file = if capsule.subtitles.srt { &srt_file } else { &track_file };
+        std::fs::write(file, text).map_err(|e| Error::msg(format!("{}: {e}", file.display())))?;
+    }
+    let track = (subtitles && capsule.subtitles.track).then(|| encoder::SubtitleTrack {
+        file: if capsule.subtitles.srt { &srt_file } else { &track_file },
+        language: encoder::iso639_2(&capsule.language),
+    });
+    log::step(if track.is_some() { "assemblage, mixage audio et sous-titres" } else { "assemblage et mixage audio" });
+    encoder::concat_and_mux(&list_file, audio.as_ref(), track.as_ref(), &output).map_err(Error::msg)?;
+    if subtitles && capsule.subtitles.srt {
+        log::info(&format!("sous-titres : {}", chronophone_core::js::path::text(&srt_file)));
+    }
     if opts.only.is_empty() {
         prune_chunks(&chunk_dir, &planned.iter().map(|p| p.file.clone()).collect());
     }

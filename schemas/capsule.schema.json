@@ -51,6 +51,14 @@
           "default": 1.5,
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "container": {
+          "default": "mp4",
+          "type": "string",
+          "enum": [
+            "mp4",
+            "mkv"
+          ]
         }
       }
     },
@@ -200,6 +208,18 @@
             "line",
             "words"
           ]
+        },
+        "burn": {
+          "default": true,
+          "type": "boolean"
+        },
+        "srt": {
+          "default": false,
+          "type": "boolean"
+        },
+        "track": {
+          "default": false,
+          "type": "boolean"
         }
       }
     },
@@ -516,6 +536,77 @@
                 "required": [
                   "type",
                   "data"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "gradient"
+                  },
+                  "colors": {
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  },
+                  "angle": {
+                    "default": 135,
+                    "type": "number"
+                  },
+                  "motion": {
+                    "default": "drift",
+                    "type": "string",
+                    "enum": [
+                      "drift",
+                      "pulse",
+                      "still"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "pattern"
+                  },
+                  "pattern": {
+                    "default": "grid",
+                    "type": "string",
+                    "enum": [
+                      "grid",
+                      "dots",
+                      "lines",
+                      "waves",
+                      "rings"
+                    ]
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "background": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "speed": {
+                    "default": 1,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "type"
                 ]
               },
               {
