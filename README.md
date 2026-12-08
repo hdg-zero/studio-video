@@ -38,7 +38,7 @@ Le binaire trouve son installation (modèle, interface, SDK des scènes) à part
 | `music <projet> [--no-voice]`                                | synthétise la musique et la mixe sous la voix              |
 | `build <projet>`                                             | compile les scènes Rust du projet                          |
 | `stills <projet> [t…] [--layer 3d\|ui\|all]`                 | quelques images et une planche contact                     |
-| `render <projet> [--draft] [--only] [-j] [--gpu] [--codec]`  | vidéo MP4, en parallèle, avec cache par morceaux           |
+| `render <projet> [--draft] [--only] [-j] [--gpu] [--codec]`  | vidéo MP4 ou MKV, sous-titres incrustés, en `.srt` ou en piste |
 | `make <projet> [options de render]`                          | voix (avec une clé), timeline, musique, rendu              |
 | `check <vidéo> t…`, `doctor`                                 | images de la vidéo finale ; vérification de l'installation |
 | `preview <projet> [--port 8124]`                             | aperçu dans le navigateur, rechargé à chaque modification  |
