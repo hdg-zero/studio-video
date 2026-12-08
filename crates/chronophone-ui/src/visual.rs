@@ -1,6 +1,7 @@
 //! The shot of a segment, chosen without code (`VisualEditor.tsx`): a 3D scene (a coded file),
 //! or a ready-made shot the engine draws from a few fields (picture that moves, video clip,
-//! title, quote, key figure, list, chart, dates). Pictures and clips are imported into the
+//! title, quote, key figure, list, chart, dates, and shots without text: animated gradient,
+//! moving pattern). Pictures and clips are imported into the
 //! project's `media/` folder.
 
 use crate::api::{self, file_url};
@@ -15,7 +16,7 @@ use serde_json::{Map, Value, json};
 use wasm_bindgen::JsCast as _;
 
 /// The kinds of shot: type (empty for a 3D scene), label, icon, hint.
-const TYPES: [(&str, &str, &str, &str); 9] = [
+const TYPES: [(&str, &str, &str, &str); 11] = [
     ("", "Scène 3D", "cpu", "Scène programmée (scenes/<id>.rs), écrite par l’assistant"),
     ("image", "Image", "image", "Une photo ou une illustration qui bouge doucement"),
     ("video", "Vidéo", "film", "Un extrait vidéo, sans son"),
@@ -25,6 +26,8 @@ const TYPES: [(&str, &str, &str, &str); 9] = [
     ("list", "Liste", "more", "Des points qui apparaissent avec la voix"),
     ("chart", "Graphique", "timeline", "Barres ou courbe"),
     ("dates", "Frise", "timeline", "Des dates sur une ligne du temps"),
+    ("gradient", "Dégradé", "sparkle", "Un fond de couleurs qui ondule, sans texte"),
+    ("pattern", "Motif", "dot", "Un motif géométrique en mouvement, sans texte"),
 ];
 
 const MOTIONS: [(&str, &str); 7] = [
@@ -72,6 +75,8 @@ fn starter(kind: &str, seg: &Value, media: &[MediaFile]) -> Value {
         "stat" => object(vec![("type", json!(kind)), ("value", json!(0)), ("label", json!(key))]),
         "list" => object(vec![("type", json!(kind)), ("items", json!([]))]),
         "chart" => object(vec![("type", json!(kind)), ("kind", json!("bar")), ("data", json!([]))]),
+        "gradient" => object(vec![("type", json!(kind)), ("motion", json!("drift"))]),
+        "pattern" => object(vec![("type", json!(kind)), ("pattern", json!("grid"))]),
         _ => object(vec![("type", json!(kind)), ("events", json!([]))]),
     }
 }
@@ -264,6 +269,44 @@ pub fn VisualEditor(ctx: Ctx, index: usize) -> impl IntoView {
                 }
                 .into_any()
             }
+            "gradient" => {
+                let lines = get("colors")().and_then(|v| v.as_array().cloned()).unwrap_or_default().iter().map(|x| text(Some(x))).collect();
+                view! {
+                    <Choice
+                        label="Mouvement"
+                        value=Signal::derive(move || {
+                            let m = text(get("motion")().as_ref());
+                            if m.is_empty() { "drift".to_owned() } else { m }
+                        })
+                        options=vec![("drift", "Dérive"), ("pulse", "Respiration"), ("still", "Fixe")]
+                        on_change=move |v| field.run(("motion", Some(json!(v))))
+                    />
+                    <NumberField label="Angle (°)" value=Signal::derive(get("angle")) on_input=move |v| field.run(("angle", v)) />
+                    <Lines
+                        label="Couleurs (#rrggbb, une par ligne, 2 à 4 ; vide : fond et accent du thème)"
+                        lines=lines
+                        on_change=Callback::new(move |colours: Vec<String>| {
+                            field.run(("colors", (!colours.is_empty()).then(|| json!(colours))));
+                        })
+                    />
+                }
+                .into_any()
+            }
+            "pattern" => view! {
+                <Choice
+                    label="Motif"
+                    value=Signal::derive(move || {
+                        let p = text(get("pattern")().as_ref());
+                        if p.is_empty() { "grid".to_owned() } else { p }
+                    })
+                    options=vec![("grid", "Grille"), ("dots", "Points"), ("lines", "Rayures"), ("waves", "Vagues"), ("rings", "Cercles")]
+                    on_change=move |v| field.run(("pattern", Some(json!(v))))
+                />
+                <Text label="Couleur" value=get_text("color") placeholder="accent du thème" on_input=move |v| field.run(("color", Some(json!(v)))) />
+                <Text label="Fond" value=get_text("background") placeholder="fond du thème" on_input=move |v| field.run(("background", Some(json!(v)))) />
+                <NumberField label="Vitesse (0 à 4)" value=Signal::derive(get("speed")) on_input=move |v| field.run(("speed", v)) />
+            }
+            .into_any(),
             _ => ().into_any(),
         };
         view! { <div class="visual-fields">{body}</div> }.into_any()

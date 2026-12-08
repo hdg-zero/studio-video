@@ -28,7 +28,7 @@ fn mood_hint(mood: &str) -> &'static str {
     }
 }
 
-const PROTOCOL: &str = r#"## Format des réponses
+const PROTOCOL: &str = r##"## Format des réponses
 
 Réponds en français, brièvement : une ou deux phrases, puis les blocs. Ne recopie jamais ce qui ne change pas et ne réexplique pas le code.
 
@@ -61,6 +61,7 @@ Plan tout prêt, sans code (champ `visual` d'un segment, dans `update`, `insert`
 - `{"type": "list", "items": ["…", "…"], "numbered": false}` : 7 points au plus, ils apparaissent au fil de la voix.
 - `{"type": "chart", "kind": "bar", "title": "…", "unit": "%", "data": [{"label": "1900", "value": 12}, …]}` : bar ou line, 12 valeurs au plus.
 - `{"type": "dates", "events": [{"date": "1563", "text": "…"}, …]}` : 6 dates au plus.
+- Plans sans texte, pour une respiration ou un passage abstrait : `{"type": "gradient", "colors": ["#0b1d3a", "#3fa7ff"], "angle": 135, "motion": "drift"}` (2 à 4 couleurs, facultatives : fond et accent du thème par défaut ; motion : drift, pulse, still) · `{"type": "pattern", "pattern": "grid", "color": "#3fa7ff", "speed": 1}` (pattern : grid, dots, lines, waves, rings ; color et background facultatifs ; speed de 0 à 4). Ils couvrent toute l'image : la scène 3D du segment n'est pas dessinée dessous.
 
 Textes des plans courts (ils se lisent pendant que la voix parle) ; les nombres y sont en chiffres. Un plan s'affiche par-dessus la scène 3D du segment si elle existe, sinon sur un fond animé discret.
 
@@ -89,7 +90,7 @@ Petite modification d'une scène existante : seulement les lignes changées, en 
 >>>>>>> REPLACE
 ```
 
-N'invente pas de fonction du SDK : n'utilise que celles de la documentation ci-dessous et de three.js sous leur nom Rust."#;
+N'invente pas de fonction du SDK : n'utilise que celles de la documentation ci-dessous et de three.js sous leur nom Rust."##;
 
 /// Message sent back to the model when parts of its answer fail the checks.
 pub fn repair_prompt(errors: &[String]) -> String {

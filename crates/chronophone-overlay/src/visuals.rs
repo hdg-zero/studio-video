@@ -215,6 +215,7 @@ struct Ctx {
     d: f32,
     portrait: bool,
     accent: Rgba,
+    background: Rgba,
     lang: String,
 }
 
@@ -1247,6 +1248,232 @@ fn backdrop(pic: &Pixmap, c: &Ctx) -> Option<Pixmap> {
     Some(out)
 }
 
+// ── colours and motifs (no text) ──
+
+fn skia(c: Rgba) -> tiny_skia::Color {
+    tiny_skia::Color::from_rgba(c.r, c.g, c.b, c.a).unwrap_or(tiny_skia::Color::BLACK)
+}
+
+fn colour_or(css: Option<&str>, fallback: Rgba) -> Rgba {
+    css.and_then(chronophone_canvas2d::css::parse).unwrap_or(fallback)
+}
+
+/// Darkens the edges, as a lens would: the frame reads as a picture, not a flat fill.
+fn vignette(frame: &mut Pixmap, strength: f32) {
+    let (w, h) = (frame.width() as f32, frame.height() as f32);
+    let centre = tiny_skia::Point::from_xy(w / 2.0, h / 2.0);
+    let stops = vec![
+        tiny_skia::GradientStop::new(0.55, tiny_skia::Color::from_rgba(0.0, 0.0, 0.0, 0.0).expect("valid")),
+        tiny_skia::GradientStop::new(1.0, tiny_skia::Color::from_rgba(0.0, 0.0, 0.0, strength).expect("valid")),
+    ];
+    let shader = tiny_skia::RadialGradient::new(
+        centre,
+        0.0,
+        centre,
+        w.hypot(h) / 2.0,
+        stops,
+        tiny_skia::SpreadMode::Pad,
+        Transform::identity(),
+    );
+    if let (Some(shader), Some(rect)) = (shader, tiny_skia::Rect::from_xywh(0.0, 0.0, w, h)) {
+        let paint = tiny_skia::Paint { shader, anti_alias: false, ..tiny_skia::Paint::default() };
+        frame.fill_rect(rect, &paint, Transform::identity(), None);
+    }
+}
+
+fn fill_all(frame: &mut Pixmap, colour: Rgba) {
+    frame.fill(skia(Rgba { a: 1.0, ..colour }));
+}
+
+/// A gradient over the whole frame that drifts (its direction and stops sway slowly), breathes
+/// (its stops open and close), or stays still.
+struct GradientShot {
+    colours: Vec<Rgba>,
+    angle: f32,
+    motion: String,
+}
+
+impl GradientShot {
+    fn new(colours: Option<&[String]>, angle: f64, motion: &str, c: &Ctx) -> Self {
+        let parsed: Vec<Rgba> =
+            colours.unwrap_or_default().iter().filter_map(|s| chronophone_canvas2d::css::parse(s)).collect();
+        let colours = if parsed.len() >= 2 { parsed } else { vec![c.background, c.accent] };
+        Self { colours, angle: angle as f32, motion: motion.to_owned() }
+    }
+
+    /// Direction (degrees) and the spread of the stops around the middle, at `u`.
+    fn at(&self, u: f64) -> (f32, f32) {
+        let tau = std::f64::consts::TAU;
+        match self.motion.as_str() {
+            "drift" => (self.angle + 14.0 * (tau * u / 16.0).sin() as f32, 1.0 + 0.12 * (tau * u / 11.0).sin() as f32),
+            "pulse" => (self.angle, 1.0 + 0.25 * (tau * u / 5.0).sin() as f32),
+            _ => (self.angle, 1.0),
+        }
+    }
+}
+
+impl Shot for GradientShot {
+    fn paint(&mut self, f: &FrameInfo, frame: &mut Pixmap) {
+        let (w, h) = (frame.width() as f32, frame.height() as f32);
+        let (angle, spread) = self.at(f.u);
+        // CSS angles: 0deg points up, 90deg to the right; the line spans the frame's projection
+        let (sin, cos) = angle.to_radians().sin_cos();
+        let (dx, dy) = (sin, -cos);
+        let half = f32::midpoint(w * dx.abs(), h * dy.abs()) * spread;
+        let (cx, cy) = (w / 2.0, h / 2.0);
+        let n = self.colours.len() - 1;
+        let stops = self
+            .colours
+            .iter()
+            .enumerate()
+            .map(|(i, c)| tiny_skia::GradientStop::new(i as f32 / n as f32, skia(Rgba { a: 1.0, ..*c })))
+            .collect();
+        let shader = tiny_skia::LinearGradient::new(
+            tiny_skia::Point::from_xy(cx - dx * half, cy - dy * half),
+            tiny_skia::Point::from_xy(cx + dx * half, cy + dy * half),
+            stops,
+            tiny_skia::SpreadMode::Pad,
+            Transform::identity(),
+        );
+        match (shader, tiny_skia::Rect::from_xywh(0.0, 0.0, w, h)) {
+            (Some(shader), Some(rect)) => {
+                let paint = tiny_skia::Paint { shader, anti_alias: false, ..tiny_skia::Paint::default() };
+                frame.fill_rect(rect, &paint, Transform::identity(), None);
+            }
+            _ => fill_all(frame, self.colours[0]),
+        }
+        vignette(frame, 0.35);
+    }
+}
+
+/// A motif in one colour over a plain background, moving at `speed`.
+struct PatternShot {
+    pattern: String,
+    colour: Rgba,
+    background: Rgba,
+    speed: f32,
+    /// CSS px to device px.
+    d: f32,
+}
+
+impl PatternShot {
+    fn new(pattern: &str, colour: Option<&str>, background: Option<&str>, speed: f64, c: &Ctx) -> Self {
+        Self {
+            pattern: pattern.to_owned(),
+            colour: colour_or(colour, c.accent),
+            background: colour_or(background, c.background),
+            speed: speed as f32,
+            d: c.d,
+        }
+    }
+
+    fn paint_of(&self, alpha: f32) -> tiny_skia::Paint<'static> {
+        let mut p = tiny_skia::Paint::default();
+        p.set_color(skia(Rgba { a: alpha, ..self.colour }));
+        p.anti_alias = true;
+        p
+    }
+}
+
+impl Shot for PatternShot {
+    fn paint(&mut self, f: &FrameInfo, frame: &mut Pixmap) {
+        fill_all(frame, self.background);
+        let (w, h, d) = (frame.width() as f32, frame.height() as f32, self.d);
+        let t = f.u as f32 * self.speed;
+        let id = Transform::identity();
+        let line = |width: f32| tiny_skia::Stroke { width: width * d, ..tiny_skia::Stroke::default() };
+        match self.pattern.as_str() {
+            "dots" => {
+                // a lattice whose dots swell in a wave crossing the frame
+                let step = 44.0 * d;
+                let paint = self.paint_of(0.7);
+                let (cols, rows) = ((w / step) as i32 + 2, (h / step) as i32 + 2);
+                for j in 0..rows {
+                    for i in 0..cols {
+                        let (x, y) = (i as f32 * step + (j % 2) as f32 * step / 2.0, j as f32 * step);
+                        let phase = (x + y) / (w + h) * std::f32::consts::TAU * 2.0 - t * 1.6;
+                        let r = (2.0 + 2.2 * (0.5 + 0.5 * phase.sin())) * d;
+                        if let Some(c) = tiny_skia::PathBuilder::from_circle(x, y, r) {
+                            frame.fill_path(&c, &paint, tiny_skia::FillRule::Winding, id, None);
+                        }
+                    }
+                }
+            }
+            "lines" => {
+                // diagonal stripes sliding sideways
+                let step = 46.0 * d;
+                let shift = (t * 18.0 * d).rem_euclid(step);
+                let mut pb = tiny_skia::PathBuilder::new();
+                let mut x = -h - step + shift;
+                while x < w + step {
+                    pb.move_to(x, h);
+                    pb.line_to(x + h, 0.0);
+                    x += step;
+                }
+                if let Some(path) = pb.finish() {
+                    frame.stroke_path(&path, &self.paint_of(0.32), &line(9.0), id, None);
+                }
+            }
+            "waves" => {
+                // horizontal swells, each a little behind the one above
+                let rows = 9;
+                let mut pb = tiny_skia::PathBuilder::new();
+                for k in 0..rows {
+                    let base = h * (k as f32 + 1.0) / (rows as f32 + 1.0);
+                    let amp = 18.0 * d;
+                    let mut x = 0.0;
+                    pb.move_to(0.0, base + amp * (t * 1.2 + k as f32 * 0.6).sin());
+                    while x <= w {
+                        x += 8.0 * d;
+                        let y = base + amp * (x / (180.0 * d) + t * 1.2 + k as f32 * 0.6).sin();
+                        pb.line_to(x, y);
+                    }
+                }
+                if let Some(path) = pb.finish() {
+                    frame.stroke_path(&path, &self.paint_of(0.55), &line(2.0), id, None);
+                }
+            }
+            "rings" => {
+                // circles opening from the centre and fading at the edges
+                let step = 64.0 * d;
+                let grow = (t * 22.0 * d).rem_euclid(step);
+                let (cx, cy) = (w / 2.0, h / 2.0);
+                let far = cx.hypot(cy);
+                let mut r = grow;
+                while r < far {
+                    if let Some(c) = tiny_skia::PathBuilder::from_circle(cx, cy, r.max(0.5)) {
+                        let fade = 0.65 * (1.0 - r / far);
+                        frame.stroke_path(&c, &self.paint_of(fade), &line(2.0), id, None);
+                    }
+                    r += step;
+                }
+            }
+            _ => {
+                // grid: a square lattice drifting diagonally
+                let step = 64.0 * d;
+                let shift = (t * 12.0 * d).rem_euclid(step);
+                let mut pb = tiny_skia::PathBuilder::new();
+                let mut x = shift - step;
+                while x < w + step {
+                    pb.move_to(x, 0.0);
+                    pb.line_to(x, h);
+                    x += step;
+                }
+                let mut y = shift - step;
+                while y < h + step {
+                    pb.move_to(0.0, y);
+                    pb.line_to(w, y);
+                    y += step;
+                }
+                if let Some(path) = pb.finish() {
+                    frame.stroke_path(&path, &self.paint_of(0.35), &line(1.5), id, None);
+                }
+            }
+        }
+        vignette(frame, 0.45);
+    }
+}
+
 // ── the layer ──
 
 /// The ready-made shots of a video.
@@ -1276,6 +1503,7 @@ impl Visuals {
             d: spec.dpr,
             portrait: spec.portrait(),
             accent: spec.accent,
+            background: spec.background,
             lang: lang.to_owned(),
         };
         let mut shots: HashMap<String, Box<dyn Shot>> = HashMap::new();
@@ -1315,6 +1543,12 @@ impl Visuals {
                 }
                 VisualSpec::Chart { data, unit, title, .. } => Box::new(BarShot::new(data, unit, title, &c)),
                 VisualSpec::Dates { events } => Box::new(DatesShot::new(events, &c)),
+                VisualSpec::Gradient { colors, angle, motion } => {
+                    Box::new(GradientShot::new(colors.as_deref(), *angle, motion, &c))
+                }
+                VisualSpec::Pattern { pattern, color, background, speed } => {
+                    Box::new(PatternShot::new(pattern, color.as_deref(), background.as_deref(), *speed, &c))
+                }
             };
             shots.insert(s.spec.id.clone(), shot);
         }

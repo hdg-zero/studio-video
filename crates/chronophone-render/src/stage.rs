@@ -59,6 +59,11 @@ pub fn config(project: &Project, timeline: &Timeline) -> abi::Config {
                 chronophone_core::capsule::VisualSpec::Image { fit, .. }
                 | chronophone_core::capsule::VisualSpec::Video { fit, .. },
             ) if fit == "cover" => abi::VisualKind::Opaque,
+            // they paint the whole frame: no 3-D scene under them
+            Some(
+                chronophone_core::capsule::VisualSpec::Gradient { .. }
+                | chronophone_core::capsule::VisualSpec::Pattern { .. },
+            ) => abi::VisualKind::Opaque,
             Some(_) => abi::VisualKind::Overlay,
         })
         .collect();

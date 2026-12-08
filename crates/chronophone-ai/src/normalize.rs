@@ -69,6 +69,20 @@ fn shot_type(name: &str) -> Option<&'static str> {
         "list" | "liste" | "bullets" => "list",
         "chart" | "graph" | "graphique" => "chart",
         "dates" | "frise" | "timeline" => "dates",
+        "gradient" | "degrade" | "couleurs" | "colors" => "gradient",
+        "pattern" | "motif" | "texture" => "pattern",
+        _ => return None,
+    })
+}
+
+/// A pattern name in French or English → the engine's name (`PATTERNS` of the capsule).
+fn pattern_name(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "grid" | "grille" | "quadrillage" => "grid",
+        "dots" | "dot" | "points" | "pois" => "dots",
+        "lines" | "stripes" | "rayures" | "lignes" => "lines",
+        "waves" | "wave" | "vagues" | "ondes" => "waves",
+        "rings" | "circles" | "cercles" | "anneaux" => "rings",
         _ => return None,
     })
 }
@@ -171,7 +185,7 @@ fn shot_from(value: Option<&Value>, r#where: &str) -> Result<Option<Obj>, String
     let raw_type = o.get("type").or_else(|| o.get("kind")).cloned();
     let Some(kind) = shot_type(&plain(&str_of(raw_type.as_ref()))) else {
         return Err(format!(
-            "{where} : type de plan « {} » inconnu (image, video, title, quote, stat, list, chart, dates)",
+            "{where} : type de plan « {} » inconnu (image, video, title, quote, stat, list, chart, dates, gradient, pattern)",
             str_of(o.get("type"))
         ));
     };
@@ -185,7 +199,7 @@ fn shot_from(value: Option<&Value>, r#where: &str) -> Result<Option<Obj>, String
         let src = src.strip_prefix("media/").unwrap_or(src).to_owned();
         o.insert("src".to_owned(), Value::from(src));
     }
-    for k in ["value", "decimals", "start", "dim"] {
+    for k in ["value", "decimals", "start", "dim", "angle", "speed"] {
         if let Some(v) = o.get(k).cloned() {
             o.insert(k.to_owned(), to_number(&v));
         }
@@ -218,6 +232,17 @@ fn shot_from(value: Option<&Value>, r#where: &str) -> Result<Option<Obj>, String
     {
         let lines = items.split('\n').filter(|l| !l.trim().is_empty()).map(Value::from).collect();
         o.insert("items".to_owned(), Value::Array(lines));
+    }
+    if kind == "gradient"
+        && let Some(Value::String(colours)) = o.get("colors").cloned()
+    {
+        let list = colours.split([',', ' ']).filter(|c| !c.is_empty()).map(Value::from).collect();
+        o.insert("colors".to_owned(), Value::Array(list));
+    }
+    if kind == "pattern"
+        && let Some(name) = pattern_name(&plain(&str_of(o.get("pattern"))))
+    {
+        o.insert("pattern".to_owned(), Value::from(name));
     }
     if kind == "dates"
         && o.get("events").is_none_or(Value::is_null)
@@ -580,5 +605,18 @@ mod tests {
             serde_json::to_value(&off.edits).unwrap(),
             json!([{"op": "update", "id": "idee", "fields": {"visual": null}}])
         );
+    }
+
+    #[test]
+    fn shots_without_text_are_read() {
+        let raw = vec![json!({"op": "replace", "segments": [
+            {"id": "a", "text": "Un.", "visual": {"type": "Dégradé", "colors": "#000000, #ffffff", "angle": "90"}},
+            {"id": "b", "text": "Deux.", "visual": {"type": "motif", "pattern": "Cercles", "speed": "2"}},
+        ]})];
+        let r = resolve_edits(&capsule(), &raw);
+        assert!(r.errors.is_empty(), "{:?}", r.errors);
+        let StudioEdit::Replace { segments } = &r.edits[0] else { panic!() };
+        assert_eq!(segments[0]["visual"], json!({"type": "gradient", "colors": ["#000000", "#ffffff"], "angle": 90}));
+        assert_eq!(segments[1]["visual"], json!({"type": "pattern", "pattern": "rings", "speed": 2}));
     }
 }
