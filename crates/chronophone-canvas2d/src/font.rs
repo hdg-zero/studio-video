@@ -3,15 +3,88 @@
 //! The faces are the capsules' `@font-face` rules (`@fontsource`, one file per subset), embedded in
 //! declaration order. Like a browser, each character goes to the face declared last whose
 //! `unicode-range` covers it and that has a glyph for it; the text is then cut into runs of one
-//! face and word, each shaped with HarfBuzz (rustybuzz).
+//! face and word, each shaped with HarfBuzz (harfrust). Character map, metrics and outlines
+//! come from skrifa (fontations, like harfrust).
 
 use std::sync::OnceLock;
 
-use rustybuzz::ttf_parser::{GlyphId, OutlineBuilder};
-use rustybuzz::{Face, UnicodeBuffer};
+use harfrust::{Buffer, Feature, ShapeOptions, ShaperFont, Tag};
+use skrifa::instance::{LocationRef, Size};
+use skrifa::outline::{DrawSettings, OutlinePen};
+use skrifa::raw::TableProvider as _;
+use skrifa::{FontRef, GlyphId, MetadataProvider as _};
 
-/// What receives glyph outlines ([`Line::outline`]).
-pub use rustybuzz::ttf_parser::OutlineBuilder as OutlineSink;
+/// What receives glyph outlines ([`Line::outline`]), in the font's units, y up.
+pub trait OutlineSink {
+    /// Starts a contour.
+    fn move_to(&mut self, x: f32, y: f32);
+    /// A straight segment.
+    fn line_to(&mut self, x: f32, y: f32);
+    /// A quadratic curve.
+    fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32);
+    /// A cubic curve.
+    fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32);
+    /// Closes the contour.
+    fn close(&mut self);
+}
+
+/// The vertical metrics a face declares, in font units, as browsers read them: OS/2 typographic
+/// values when `USE_TYPO_METRICS` is set, else `hhea`, else OS/2 (ttf-parser's rules).
+#[derive(Debug, Clone, Copy)]
+struct Metrics {
+    units_per_em: u16,
+    ascender: i16,
+    descender: i16,
+    line_gap: i16,
+    typo_ascender: Option<i16>,
+    typo_descender: Option<i16>,
+}
+
+impl Metrics {
+    fn read(font: &FontRef<'_>) -> Option<Self> {
+        let units_per_em = font.head().ok()?.units_per_em();
+        let hhea = font.hhea().ok()?;
+        let os2 = font.os2().ok();
+        let (h_asc, h_desc, h_gap) = (hhea.ascender().to_i16(), hhea.descender().to_i16(), hhea.line_gap().to_i16());
+        let typo = os2.as_ref().map(|o| (o.s_typo_ascender(), o.s_typo_descender(), o.s_typo_line_gap()));
+        let win = os2.as_ref().map(|o| (o.us_win_ascent() as i16, -(o.us_win_descent() as i16)));
+        // fsSelection bit 7
+        let use_typo = os2.as_ref().is_some_and(|o| o.fs_selection().bits() & (1 << 7) != 0);
+        let (ascender, descender, line_gap) = match typo {
+            Some(t) if use_typo => t,
+            _ => {
+                let pick = |h: i16, t: Option<i16>, w: Option<i16>| match (h, t, w) {
+                    (0, Some(0), Some(w)) => w,
+                    (0, Some(t), _) => t,
+                    (h, ..) => h,
+                };
+                let gap = match typo {
+                    Some((ta, td, tg)) if h_asc == 0 || h_desc == 0 => {
+                        if ta != 0 || td != 0 {
+                            tg
+                        } else {
+                            0
+                        }
+                    }
+                    _ => h_gap,
+                };
+                (
+                    pick(h_asc, typo.map(|t| t.0), win.map(|w| w.0)),
+                    pick(h_desc, typo.map(|t| t.1), win.map(|w| w.1)),
+                    gap,
+                )
+            }
+        };
+        Some(Self {
+            units_per_em,
+            ascender,
+            descender,
+            line_gap,
+            typo_ascender: typo.map(|t| t.0),
+            typo_descender: typo.map(|t| t.1),
+        })
+    }
+}
 
 pub(crate) struct EmbeddedFace {
     family: &'static str,
@@ -29,14 +102,16 @@ pub struct FontFace {
     /// `font-weight`.
     pub weight: u16,
     ranges: Vec<(u32, u32)>,
-    face: Face<'static>,
+    face: FontRef<'static>,
+    metrics: Metrics,
+    shaper: harfrust::Font,
 }
 
 impl FontFace {
     fn covers(&self, c: char) -> bool {
         let c = u32::from(c);
         self.ranges.iter().any(|&(a, b)| (a..=b).contains(&c))
-            && self.face.glyph_index(char::from_u32(c).unwrap_or(' ')).is_some()
+            && self.face.charmap().map(c).is_some_and(|g| g != GlyphId::NOTDEF)
     }
 }
 
@@ -56,11 +131,16 @@ pub fn faces() -> &'static [FontFace] {
     CELL.get_or_init(|| {
         FACES
             .iter()
-            .map(|f| FontFace {
-                family: f.family,
-                weight: f.weight,
-                ranges: parse_ranges(f.unicode_range),
-                face: Face::from_slice(f.data, 0).expect("une police embarquée valide"),
+            .map(|f| {
+                let face = FontRef::new(f.data).expect("une police embarquée valide");
+                FontFace {
+                    family: f.family,
+                    weight: f.weight,
+                    ranges: parse_ranges(f.unicode_range),
+                    metrics: Metrics::read(&face).expect("une police embarquée avec head et hhea"),
+                    face,
+                    shaper: harfrust::Font::new(f.data, 0).expect("une police embarquée valide"),
+                }
             })
             .collect()
     })
@@ -226,21 +306,21 @@ fn shape_with(
     let faces = select(spec);
     let pick = |c: char| faces.iter().rposition(|f| f.covers(c)).unwrap_or(faces.len() - 1);
     // the primary font (the metrics): the face that renders a space
-    let primary = &faces[pick(' ')].face;
+    let primary = &faces[pick(' ')].metrics;
     let size = spec.size;
-    let upem = primary.units_per_em() as f32;
-    let (asc, desc) = (f32::from(primary.ascender()), -f32::from(primary.descender()));
-    let (typo_asc, typo_desc) = primary
-        .tables()
-        .os2
-        .map_or((asc, desc), |os2| (f32::from(os2.typographic_ascender()), -f32::from(os2.typographic_descender())));
+    let upem = f32::from(primary.units_per_em);
+    let (asc, desc) = (f32::from(primary.ascender), -f32::from(primary.descender));
+    let (typo_asc, typo_desc) = match (primary.typo_ascender, primary.typo_descender) {
+        (Some(a), Some(d)) => (f32::from(a), -f32::from(d)),
+        _ => (asc, desc),
+    };
     // Blink: NormalizedTypoAscentAndDescent, in LayoutUnits (1/64 px)
     let em_ascent = (size * typo_asc / (typo_asc + typo_desc) * 64.0).round() / 64.0;
     let em_descent = size - em_ascent;
     // Blink rounds the ascent and descent of a SimpleFontData on Linux
     let ascent = (asc * size / upem).round();
     let descent = (desc * size / upem).round();
-    let line_gap = (f32::from(primary.line_gap()) * size / upem).round();
+    let line_gap = (f32::from(primary.line_gap) * size / upem).round();
 
     let mut glyphs = Vec::new();
     let mut pen = 0.0f32;
@@ -261,16 +341,19 @@ fn shape_with(
         }
         let start = chars[i].0;
         let end = chars.get(j).map_or(text.len(), |c| c.0);
-        let mut buffer = UnicodeBuffer::new();
+        let mut buffer = Buffer::new();
         buffer.push_str(&text[start..end]);
         buffer.guess_segment_properties();
-        let f = &faces[face].face;
-        let scale = size / f.units_per_em() as f32;
+        let scale = size / f32::from(faces[face].metrics.units_per_em);
         let mut features = if letter_spacing == 0.0 { Vec::new() } else { no_ligatures() };
         if tabular {
-            features.push(rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"tnum"), 1, ..));
+            features.push(Feature::new(Tag::new(b"tnum"), 1, ..));
         }
-        let out = rustybuzz::shape(f, &features, buffer);
+        // shaped in font units (no scale set), as rustybuzz did
+        let shaper = ShaperFont::new(&faces[face].shaper);
+        harfrust::shape(&shaper, &mut buffer, ShapeOptions::new().features(&features))
+            .expect("un texte segmenté (direction devinée) se met en forme");
+        let out = buffer;
         let infos = out.glyph_infos();
         for (k, (info, pos)) in infos.iter().zip(out.glyph_positions()).enumerate() {
             let before = pen;
@@ -295,7 +378,7 @@ fn shape_with(
             }
             glyphs.push(Glyph {
                 face,
-                id: GlyphId(id),
+                id: GlyphId::new(u32::from(id)),
                 x: before + pos.x_offset as f32 * scale,
                 y: -(pos.y_offset as f32) * scale,
                 pen: before,
@@ -316,11 +399,8 @@ const NARROW_SPACE_EM: f32 = 19.0625 / 150.0;
 /// A glyph id no face has: drawn as nothing.
 const NO_GLYPH: u16 = u16::MAX;
 
-fn no_ligatures() -> Vec<rustybuzz::Feature> {
-    [b"liga", b"clig", b"dlig", b"hlig", b"calt"]
-        .iter()
-        .map(|t| rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(t), 0, ..))
-        .collect()
+fn no_ligatures() -> Vec<Feature> {
+    [b"liga", b"clig", b"dlig", b"hlig", b"calt"].iter().map(|t| Feature::new(Tag::new(t), 0, ..)).collect()
 }
 
 fn is_mark(c: char) -> bool {
@@ -342,13 +422,17 @@ impl Line {
 
     /// Calls `sink` with each glyph's outline in CSS pixels (y down); `origin` maps a glyph's
     /// position relative to the pen's start on the baseline to where its origin goes.
-    pub fn outline(&self, origin: impl Fn(f32, f32) -> (f32, f32), sink: &mut impl OutlineBuilder) {
+    pub fn outline(&self, origin: impl Fn(f32, f32) -> (f32, f32), sink: &mut impl OutlineSink) {
+        let settings = || DrawSettings::unhinted(Size::unscaled(), LocationRef::default());
         for g in &self.glyphs {
-            let face = &self.faces[g.face].face;
-            let scale = self.size / face.units_per_em() as f32;
+            let face = &self.faces[g.face];
+            let scale = self.size / f32::from(face.metrics.units_per_em);
             let (dx, dy) = origin(g.x, g.y);
             let mut t = Transformed { inner: sink, scale, dx, dy, oblique: self.oblique };
-            face.outline_glyph(g.id, &mut t);
+            // a glyph without outline (space, missing glyph) draws nothing
+            if let Some(outline) = face.face.outline_glyphs().get(g.id) {
+                let _ = outline.draw(settings(), &mut t);
+            }
         }
     }
 }
@@ -361,13 +445,13 @@ struct Transformed<'a, S> {
     oblique: f32,
 }
 
-impl<S: OutlineBuilder> Transformed<'_, S> {
+impl<S: OutlineSink> Transformed<'_, S> {
     fn p(&self, x: f32, y: f32) -> (f32, f32) {
         (self.dx + (x + self.oblique * y) * self.scale, self.dy - y * self.scale)
     }
 }
 
-impl<S: OutlineBuilder> OutlineBuilder for Transformed<'_, S> {
+impl<S: OutlineSink> OutlinePen for Transformed<'_, S> {
     fn move_to(&mut self, x: f32, y: f32) {
         let (x, y) = self.p(x, y);
         self.inner.move_to(x, y);

@@ -480,7 +480,7 @@ fn gradient_stops(stops: &[(f64, String)], alpha: f32) -> Option<Vec<GradientSto
 
 struct Sink(PathBuilder);
 
-impl rustybuzz::ttf_parser::OutlineBuilder for Sink {
+impl font::OutlineSink for Sink {
     fn move_to(&mut self, x: f32, y: f32) {
         self.0.move_to(x, y);
     }

@@ -16,7 +16,7 @@ crates/
                           three.js, canevas 2D, utilitaires de `@studio/runtime`, macro `capsule!`
   chronophone-scenes/     compilation des scènes d'un projet (cargo, diagnostics) et chargement de la
                           bibliothèque (libloading)
-  chronophone-canvas2d/   canevas 2D côté studio : tiny-skia, mise en forme rustybuzz, polices embarquées
+  chronophone-canvas2d/   canevas 2D côté studio : tiny-skia, mise en forme harfrust, polices lues par skrifa, polices embarquées
   chronophone-gfx/        moteur wgpu : matériaux, brouillard, transparence, bloom, sortie ACES de three.js
   chronophone-cli/        binaire `chronophone` : analyse des arguments, commandes, --json, signaux
   chronophone-protocol/   contrat de l'API de l'interface (types partagés avec le front-end)

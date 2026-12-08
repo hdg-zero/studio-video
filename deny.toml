@@ -5,11 +5,6 @@ all-features = false
 [advisories]
 version = 2
 yanked = "deny"
-ignore = [
-    # rustybuzz unmaintained (2026): shaping of canvas texts; moving to harfrust needs the image
-    # parity suites to run again, planned after 2.0.0 (docs/parity-backlog.md)
-    { id = "RUSTSEC-2026-0206", reason = "remplacement par harfrust prévu après 2.0.0, sous contrôle de parité" },
-]
 
 [licenses]
 version = 2
