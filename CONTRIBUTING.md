@@ -25,7 +25,7 @@ Aucune clé n'est nécessaire : les tests n'appellent aucune API, ils utilisent 
 2. Respectez [docs/development.md](docs/development.md) : pas d'`unsafe`, clippy pédantique propre, éléments publics documentés, commentaires en anglais, documentation en français.
 3. Ajoutez ou adaptez les tests. Une commande portée a son cas dans la suite de parité.
 4. Mettez à jour la documentation et `CHANGELOG.md` dans le même changement ; un écart volontaire avec la version TypeScript va dans `docs/parity-backlog.md`.
-5. Vérifiez que `cargo xtask check` passe (et `cargo xtask parity` pour une commande portée), puis ouvrez une _pull request_ qui explique le _pourquoi_ et comment vous l'avez vérifié.
+5. Vérifiez que `cargo xtask check` passe (et `cargo xtask parity` pour une commande portée), puis ouvrez une _pull request_ qui explique le _pourquoi_ et comment vous l'avez vérifié. La CI (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) relance `cargo xtask check` sur chaque _pull request_ ; les suites de parité, qui demandent le studio TypeScript, restent à lancer en local.
 
 ## Points d'attention
 

@@ -48,6 +48,8 @@ cargo xtask ui [--dev]  # construit l'interface web dans ui/dist (servie par `ch
 cargo xtask ui-parity   # avec STUDIO_ORACLE_HOME : les deux interfaces dans les mêmes scénarios
 ```
 
+**Intégration continue.** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) lance `cargo xtask check` (avec `cargo deny` et lavapipe) sur `main` et sur chaque _pull request_. Le dépôt vit sur un compte gratuit : un seul job, aucun artefact téléversé, cache Rust écrit seulement depuis `main`, exécutions obsolètes annulées, documentation seule ignorée, 75 minutes au plus. Garder ces règles en ajoutant une étape. Les actions sont épinglées par empreinte ; Dependabot propose leur mise à jour une fois par mois.
+
 **Version de Rust.** `rust-toolchain.toml` épingle une version exacte (1.100.0) : `cargo xtask check` refuse tout avertissement, et chaque version stable ajoute des lints clippy. On la change volontairement, dans un commit à part : nouvelle version dans `rust-toolchain.toml`, `cargo xtask check` et `cargo xtask ui-parity` verts, lints corrigés (ou écartés avec une raison écrite, comme `manual_midpoint` là où l'arrondi doit rester celui de l'original).
 
 L'interface demande la cible `wasm32-unknown-unknown` (déclarée dans `rust-toolchain.toml`, installée par rustup) et la CLI `wasm-bindgen` de la version du verrou : `cargo install wasm-bindgen-cli --version 0.2.130 --locked`. `wasm-opt` (binaryen), s'il est installé, réduit encore le module. Pendant le développement : `cargo xtask ui --dev` (sans optimisation, paniques localisées dans la console), puis recharger la page.
@@ -109,3 +111,17 @@ Les fichiers lus par les deux outils (et hachés pour le cache) doivent être id
 - **Changement du rendu qui doit refaire les morceaux en cache** : rien à faire si le changement touche les crates de dessin (leur empreinte est calculée par `chronophone-render/build.rs`) ; sinon (encodage, découpage), incrémenter `plan::PIPELINE_VERSION`.
 - **Écran ou contrôle de l'interface** : porter le composant de `packages/ui/src` dans `crates/chronophone-ui/src` en gardant classes et textes ; un brouillon se modifie par `Ctx::set_draft` (ordre des clés) ; un signal lu dans un effet se lit par `.get()` ; une suite après `await` vérifie `is_disposed()`. Étendre un scénario de `e2e/parity.mjs`, puis `cargo xtask ui-parity`.
 - **Nouveau champ de capsule** : la règle dans `capsule_spec`, le champ dans les types (dans l'ordre du schéma), des cas dans `validation.json` produits par l'oracle, `cargo xtask schema`.
+
+## Versions et publication
+
+Le dépôt continue celui du studio TypeScript : son premier commit est la version 1.8.1 (étiquette `v1.8.1`), la réécriture en Rust commence juste après. Les versions suivent [SemVer](https://semver.org/lang/fr/) ; `2.0.0` est la première version de Chronophone, après les préversions `2.0.0-alpha.1` à `2.0.0-alpha.9` (une par phase du [plan](migration-rust.md)).
+
+Une version se publie ainsi, dans un seul commit sur `main` :
+
+1. `version` de `[workspace.package]` dans `Cargo.toml` (et `Cargo.lock`, mis à jour par `cargo build`) ; le `PKGBUILD` la reprend seul ;
+2. dans `CHANGELOG.md`, la section « Non publié » devient `## [X.Y.Z] — AAAA-MM-JJ`, avec son lien de comparaison en bas du fichier ; README et documentation décrivent cette version ;
+3. `cargo xtask check` vert, puis une étiquette annotée : `git tag -a vX.Y.Z -m "X.Y.Z : résumé"` ;
+4. `git push --follow-tags origin main`. Ne pousser ni les branches de phase ni les références locales (`incoming/*`).
+
+Une étiquette publiée ne se déplace jamais : une correction devient `X.Y.Z+1`.
+

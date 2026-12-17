@@ -7,7 +7,7 @@ version = "2.0.0-alpha.9"
 edition = "2024"
 rust-version = "1.90"
 license = "Apache-2.0"
-repository = "https://example.invalid/chronophone"
+repository = "https://github.com/hdg-zero/studio-video"
 authors = ["Les auteurs de Chronophone"]
 # not on crates.io: the scenes and the installation take the crates by path
 publish = false

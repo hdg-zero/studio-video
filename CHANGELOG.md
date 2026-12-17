@@ -1,8 +1,8 @@
 # Historique
 
-Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes.
+Le format suit celui du studio TypeScript : ce qui change pour l'utilisateur d'abord. Chaque préversion a une section « Migration Rust » : périmètre, écarts acceptés, mesures, état du portage des scènes. Versions selon [SemVer](https://semver.org/lang/fr/) ; publication décrite dans [docs/development.md](docs/development.md#versions-et-publication).
 
-## Non publié — bascule (phase P10)
+## [Non publié] — bascule (phase P10)
 
 Préparation de la version 2.0.0 (phase P10 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
@@ -25,9 +25,10 @@ Préparation de la version 2.0.0 (phase P10 du [plan](docs/migration-rust.md)). 
 - Suites de parité : `api_parity` compare aussi le corps du chat sans clé (57 sur 57 identiques) ; seul écart de texte, le nom de la commande, ramené à `studio` avant comparaison (CLI, API) ou traduit dans l'autre sens (`ui-parity`, 25 points de contrôle).
 - **Mise en forme du texte par harfrust** (projet HarfBuzz) au lieu de rustybuzz, et polices lues par skrifa au lieu de ttf-parser : les deux crates ne sont plus maintenus (RUSTSEC-2026-0206, RUSTSEC-2026-0192). Les métriques verticales suivent les mêmes règles qu'avant (OS/2 si `USE_TYPO_METRICS`, sinon `hhea`). Rendu inchangé : les comparaisons d'images aux références Chromium (canevas, incrustations, plans sans code) passent aux mêmes seuils.
 - `cargo deny check` vert : crates marqués non publiables (`publish = false` hérité de l'espace de travail, les chemins entre crates sont permis), licences CC0, BSL, IJG et OFL admises (polices d'egui : licence Ubuntu Font pour ce seul crate), versions retirées de `pin-project-lite` et `sha2` mises à jour.
+- **Publication** : le dépôt prend la suite du studio TypeScript sur GitHub (`hdg-zero/studio-video`) ; son premier commit est la version 1.8.1 (étiquette `v1.8.1`). Intégration continue économe (`cargo xtask check` sur `main` et les _pull requests_, sans artefact, cache écrit depuis `main` seulement), actions épinglées par empreinte et tenues à jour par Dependabot ; procédure de version dans [docs/development.md](docs/development.md#versions-et-publication) ; liens de comparaison entre versions en bas de ce fichier.
 - **Reste, avec l'accord du mainteneur** : étiquette `v2.0.0` après les essais du mainteneur, archivage du dépôt TypeScript, installation sur la machine de référence (P0), capsule de bout en bout produite avec le binaire seul (scène écrite par l'assistant comprise), rendu complet des deux projets comparé une dernière fois.
 
-## 2.0.0-alpha.9 — 2026-12-04
+## [2.0.0-alpha.9] — 2026-12-04
 
 Assistant en Rust (phase P9 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
@@ -44,7 +45,7 @@ Assistant en Rust (phase P9 du [plan](docs/migration-rust.md)). Oracle : studio 
 - **Parité vérifiée, sans appel payant** : cas des tests `ai`, `blocks`, `check` et `chat` de la version TypeScript portés (`studio-ai`, `tests/check.rs`, `studio-cli/tests/assistant.rs` contre un faux OpenRouter et un faux Brave) ; `api_parity` étendue aux routes de l'assistant (57 sur 57) ; `ui-parity` étendue à un scénario de l'assistant contre un faux OpenRouter : 25 points de contrôle (6 pour l’assistant), 20 requêtes de modification identiques, `capsule.json` identique à l’octet, captures à 0,93 % de pixels différents au plus (0,03 % pour l’assistant).
 - **Pas encore fait** : un essai réel court contre OpenRouter (avec l'accord du mainteneur) ; P0 (machine de référence) ; bascule (P10).
 
-## 2.0.0-alpha.8 — 2026-12-03
+## [2.0.0-alpha.8] — 2026-12-03
 
 Interface web en Rust (phase P8 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
@@ -60,7 +61,7 @@ Interface web en Rust (phase P8 du [plan](docs/migration-rust.md)). Oracle : stu
 - **`cargo xtask check`** passe aussi clippy sur le code wasm de l'interface ; la cible `wasm32-unknown-unknown` est déclarée dans `rust-toolchain.toml`.
 - **Pas encore fait** : P0 (machine de référence) ; assistant (P9) ; bascule (P10).
 
-## 2.0.0-alpha.7 — 2026-12-03
+## [2.0.0-alpha.7] — 2026-12-03
 
 Serveur de l'interface et aperçu (phase P7 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
@@ -76,7 +77,7 @@ Serveur de l'interface et aperçu (phase P7 du [plan](docs/migration-rust.md)). 
 - **Aperçu mesuré** (machine de développement à 4 cœurs, rendu logiciel, `tout-est-code`) : 58 ms par image 720p ; rechargement 0,28 à 0,34 s après `capsule.json`, 0,86 à 0,92 s après `scenes/shared.rs`. Sur GPU : à mesurer sur la machine de référence.
 - **Pas encore fait** : P0 (machine de référence) ; front-end Rust (P8) ; assistant (P9).
 
-## 2.0.0-alpha.6 — 2026-11-29
+## [2.0.0-alpha.6] — 2026-11-29
 
 Portage de `tout-est-code` et shaders personnalisés (phase P6 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
@@ -95,7 +96,7 @@ Portage de `tout-est-code` et shaders personnalisés (phase P6 du [plan](docs/mi
 - **Pas encore fait** : P0 (machine de référence, GPU matériel) ; aperçu et interface (P7).
 - **Scènes portées** : modèle, `studio-demo` et `tout-est-code` : tout le périmètre D8.
 
-## 2.0.0-alpha.5 — 2026-11-29
+## [2.0.0-alpha.5] — 2026-11-29
 
 Rendu vidéo natif (phase P5 du [plan](docs/migration-rust.md)) : `render`, `make`, `check` et `doctor` sans navigateur. Oracle : studio TypeScript 1.8.1.
 
@@ -115,7 +116,7 @@ Rendu vidéo natif (phase P5 du [plan](docs/migration-rust.md)) : `render`, `mak
 - **Pas encore fait** : P0 (machine de référence, GPU matériel : les objectifs de vitesse de la section 9 du plan se mesurent là) ; `tout-est-code` et le shader personnalisé (P6) ; aperçu et interface (P7).
 - **Scènes portées** : inchangé (modèle et `studio-demo`).
 
-## 2.0.0-alpha.4 — 2026-11-27
+## [2.0.0-alpha.4] — 2026-11-27
 
 Incrustations et plans sans code natifs (phase P4 du [plan](docs/migration-rust.md)) : `stills` donne l'image complète sans navigateur. Oracle : studio TypeScript 1.8.1.
 
@@ -135,7 +136,7 @@ Incrustations et plans sans code natifs (phase P4 du [plan](docs/migration-rust.
 - **Pas encore fait** : P0 (machine de référence, GPU matériel) ; rendu vidéo, `make`, `check`, `doctor` (P5) ; `tout-est-code` et le shader personnalisé (P6) ; aperçu et interface (P7).
 - **Scènes portées** : inchangé (modèle et `studio-demo`).
 
-## 2.0.0-alpha.3 — 2026-11-27
+## [2.0.0-alpha.3] — 2026-11-27
 
 Rendu natif de la couche 3D (phase P3 du [plan](docs/migration-rust.md)) : plus de Chromium ni de three.js pour les scènes. Oracle : studio TypeScript 1.8.1.
 
@@ -152,7 +153,7 @@ Rendu natif de la couche 3D (phase P3 du [plan](docs/migration-rust.md)) : plus 
 - **Pas encore fait** : P0 (machine de référence, GPU matériel : seul l'adaptateur logiciel a été essayé) ; incrustations (P4) ; rendu vidéo (P5) ; `tout-est-code` et le shader personnalisé (P6).
 - **Scènes portées** : modèle `templates/capsule` (4 fichiers) et `studio-demo` (9 fichiers ; les originaux restent dans `scenes-ts/` jusqu'à la revue du mainteneur).
 
-## 2.0.0-alpha.2 — 2026-11-26
+## [2.0.0-alpha.2] — 2026-11-26
 
 Audio en Rust (phase P2 du [plan](docs/migration-rust.md)) : plus de Python ni de numpy. Oracle : studio TypeScript 1.8.1.
 
@@ -170,7 +171,7 @@ Audio en Rust (phase P2 du [plan](docs/migration-rust.md)) : plus de Python ni d
 - **Pas encore fait** : P0 (machine de référence) ; scènes et rendu (P3 et suivantes).
 - **Scènes portées** : aucune.
 
-## 2.0.0-alpha.1 — 2026-11-26
+## [2.0.0-alpha.1] — 2026-11-26
 
 Première préversion : fondations et commandes sans rendu (phase P1 du [plan](docs/migration-rust.md)). Oracle : studio TypeScript 1.8.1.
 
@@ -188,3 +189,19 @@ Première préversion : fondations et commandes sans rendu (phase P1 du [plan](d
 - **Écarts acceptés** (détail dans [docs/parity-backlog.md](docs/parity-backlog.md)) : texte de la cause des erreurs de lecture JSON et d'entrées-sorties ; `tts --check` refusé avant toute requête jusqu'à la phase P2 (levé en alpha.2) ; `STUDIO_OPENROUTER_URL` et `STUDIO_FISH_URL` pour les tests.
 - **Pas encore fait** : mesures de référence et prototypes S1 à S6 de la phase P0, qui demandent la machine de référence (GPU) ; le modèle de projet copie encore les scènes TypeScript (scènes Rust en P3).
 - **Scènes portées** : aucune (P3 et P6).
+
+## [1.8.1] — 2026-11-10
+
+Dernière version du studio TypeScript (`studio`), premier commit de ce dépôt. Son historique (versions 1.0 à 1.8.1) est dans le `CHANGELOG.md` de l'étiquette `v1.8.1`.
+
+[Non publié]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.9...HEAD
+[2.0.0-alpha.9]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.8...v2.0.0-alpha.9
+[2.0.0-alpha.8]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.7...v2.0.0-alpha.8
+[2.0.0-alpha.7]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.6...v2.0.0-alpha.7
+[2.0.0-alpha.6]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.5...v2.0.0-alpha.6
+[2.0.0-alpha.5]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.4...v2.0.0-alpha.5
+[2.0.0-alpha.4]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.3...v2.0.0-alpha.4
+[2.0.0-alpha.3]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
+[2.0.0-alpha.2]: https://github.com/hdg-zero/studio-video/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
+[2.0.0-alpha.1]: https://github.com/hdg-zero/studio-video/compare/v1.8.1...v2.0.0-alpha.1
+[1.8.1]: https://github.com/hdg-zero/studio-video/releases/tag/v1.8.1
