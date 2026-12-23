@@ -11,6 +11,8 @@
 //! - `render-parity <project|template> [--draft] [--cache] [--resume]`: the videos of both studios,
 //!   their metadata and sampled frames, the cache scenarios and the resumption after Ctrl+C (see
 //!   [`render_parity`]);
+//! - `bench <project> [--gpu auto|gpu|cpu] [--json]`: what a frame costs, stage by stage (see
+//!   `docs/performance.md`);
 //! - `schema`: regenerates `schemas/capsule.schema.json`;
 //! - `ui [--dev]`: builds the web UI into `ui/dist` (see [`ui`]);
 //! - `ui-parity`: both web UIs through the same scenarios, compared request by request, text by
@@ -117,6 +119,12 @@ fn parity() -> bool {
         ])
 }
 
+fn bench(args: &[String]) -> bool {
+    let mut all = vec!["run", "--release", "--locked", "-p", "chronophone-render", "--example", "bench", "--"];
+    all.extend(args.iter().map(String::as_str));
+    cargo(&all)
+}
+
 fn schema() -> bool {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
     eprintln!("▸ chronophone schema");
@@ -132,6 +140,7 @@ fn main() -> ExitCode {
     let ok = match task.as_str() {
         "check" => check(),
         "parity" => parity(),
+        "bench" => bench(&std::env::args().skip(2).collect::<Vec<_>>()),
         "schema" => schema(),
         "scene-parity" => scene_parity::scene_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         "overlay-parity" => overlay_parity::overlay_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
@@ -140,7 +149,7 @@ fn main() -> ExitCode {
         "ui-parity" => ui::ui_parity(&std::env::args().skip(2).collect::<Vec<_>>()),
         _ => {
             eprintln!(
-                "usage : cargo xtask <check|parity|scene-parity|overlay-parity|render-parity|schema|ui|ui-parity>"
+                "usage : cargo xtask <check|parity|scene-parity|overlay-parity|render-parity|bench|schema|ui|ui-parity>"
             );
             false
         }
