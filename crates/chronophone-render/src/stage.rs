@@ -94,6 +94,7 @@ pub fn config(project: &Project, timeline: &Timeline) -> abi::Config {
             bloom: look.bloom,
             exposure: look.exposure,
         },
+        segment_clock: project.capsule.timing.clock == chronophone_core::capsule::Clock::Segment,
     }
 }
 

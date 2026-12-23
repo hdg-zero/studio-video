@@ -79,7 +79,7 @@ Un identifiant de segment avec un tiret (`la-fin`) se déclare `#[path = "la-fin
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `f.u`        | secondes depuis le début du segment                                                                                           |
 | `f.len`      | durée du segment                                                                                                              |
-| `f.t`        | temps global                                                                                                                  |
+| `f.t`        | temps global, pour les dérives lentes ; avec `timing.clock` à `segment`, il repart à chaque segment                          |
 | `f.voice_at` | instant local où la voix commence : synchroniser un événement avec un mot = `smooth(f.voice_at + 2.5, f.voice_at + 3.0, f.u)` |
 | `f.seg`      | le segment (`dur`, `t0`, `t1`, `spec.text`, `spec.key`…)                                                                      |
 
@@ -98,7 +98,7 @@ Sous le générique, la scène de `credits_scene` reçoit un `f.u` qui continue 
 - Tout ce que la mise à jour modifie doit être reposé à chaque image (positions, opacités, couleurs d'instances).
 - Les nombres sont des `f64` (`1.0`, pas `1`) ; les tampons de géométrie des `f32`. Pas de `unsafe`.
 
-**Un fichier par scène**, nommé comme le segment : le cache de rendu suit chaque fichier et les modules qu'il utilise. Le code partagé va dans un module (`scenes/shared.rs`, déclaré `mod shared;` dans `lib.rs`, utilisé par `crate::shared::…`) ; le modifier ne refait que les scènes qui l'utilisent. Reformater une scène ou changer un commentaire ne refait aucun rendu.
+**Un fichier par scène**, nommé comme le segment : le cache de rendu suit chaque fichier et les modules qu'il utilise. Le code partagé va dans un module (`scenes/shared.rs`, déclaré `mod shared;` dans `lib.rs`, utilisé par `crate::shared::…`) ; le modifier ne refait que les scènes qui l'utilisent. Reformater une scène ou changer un commentaire ne refait aucun rendu. Une scène qui lit `ctx.timeline` est refaite dès que la timeline change ([performance.md](performance.md#le-cache)).
 
 ## Briques du SDK (`chronophone_scene::prelude`)
 

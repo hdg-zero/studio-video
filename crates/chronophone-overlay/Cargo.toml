@@ -19,6 +19,7 @@ tiny-skia.workspace = true
 image.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
 png.workspace = true
 serde_json.workspace = true
 

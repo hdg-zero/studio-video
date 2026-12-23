@@ -29,7 +29,8 @@ pub struct Frame<'a> {
     pub u: f64,
     /// Segment length (s).
     pub len: f64,
-    /// Global time (s).
+    /// Global time (s): since the start of the video, or of the segment when the capsule asks for a
+    /// clock per segment (`timing.clock`).
     pub t: f64,
     /// Local time at which the voice starts (`seg.voice - seg.t0`, or 0).
     pub voice_at: f64,
@@ -196,6 +197,8 @@ pub struct Engine {
     world: World,
     renderer: Renderer,
     timeline: Timeline,
+    /// The segments as the scenes see them when their clock is their own: starting at 0.
+    own_clock: Option<Vec<Segment>>,
     look: abi::Look,
     visuals: Vec<abi::VisualKind>,
     mounted: Vec<Mounted>,
@@ -206,6 +209,12 @@ pub struct Engine {
     backdrop: Option<Backdrop>,
     cursor: usize,
     visible: Option<usize>,
+}
+
+/// Rounds to the nanosecond: the same local time wherever the segment starts, without the last
+/// bits a subtraction leaves.
+fn round9(t: f64) -> f64 {
+    (t * 1e9).round() / 1e9
 }
 
 impl Engine {
@@ -303,9 +312,17 @@ impl Engine {
                 })
                 .collect(),
         };
+        let own_clock = config.segment_clock.then(|| {
+            let shifted = |s: &Segment| {
+                let at = |t: f64| round9(t - s.t0);
+                Segment { t0: 0.0, voice: s.voice.map(at), t1: at(s.t1), ..s.clone() }
+            };
+            timeline.segments.iter().map(shifted).collect()
+        });
         let engine = Self {
             world,
             renderer: Renderer::new(),
+            own_clock,
             timeline,
             look,
             visuals: config.visuals.clone(),
@@ -368,21 +385,26 @@ impl Engine {
         self.world.fog.density = self.look.fog_density;
         self.world.fog.color = Color::hex(self.look.background);
         self.world.background = Color::hex(self.look.background);
-        if let Some(f) = self.every_frame.as_mut() {
-            f(t, &mut self.world);
+        let mut u = t - self.timeline.segments[seg_index].t0;
+        if self.own_clock.is_some() {
+            u = round9(u);
         }
-        let seg = &self.timeline.segments[seg_index];
-        let mut u = t - seg.t0;
-        let mut len = seg.t1 - seg.t0;
+        // the scenes' segments and global time
+        let segments = self.own_clock.as_ref().unwrap_or(&self.timeline.segments);
+        let mut len = segments[seg_index].t1 - segments[seg_index].t0;
         let mut frame_index = seg_index;
         if is_credits && let Some(src) = self.credits_source {
             // the credits continue the source scene where it stopped, as if its segment went on
-            let source = &self.timeline.segments[src];
+            let source = &segments[src];
             len = source.t1 - source.t0;
             u += len;
             frame_index = src;
         }
-        let frame_seg = &self.timeline.segments[frame_index];
+        let t = if self.own_clock.is_some() { u } else { t };
+        if let Some(f) = self.every_frame.as_mut() {
+            f(t, &mut self.world);
+        }
+        let frame_seg = &segments[frame_index];
         let frame = Frame { u, len, t, seg: frame_seg, voice_at: frame_seg.voice.map_or(0.0, |v| v - frame_seg.t0) };
         let has_visual = self.visuals.get(frame_index).copied().unwrap_or_default() != abi::VisualKind::None;
         if let Some(b) = &self.backdrop {
@@ -495,4 +517,71 @@ macro_rules! capsule {
             $def
         }
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use super::*;
+
+    fn config(second_starts: f64, segment_clock: bool) -> abi::Config {
+        let segment = |id: &str, t0: f64, voice: Option<f64>, t1: f64| Segment {
+            id: id.into(),
+            dur: 2.0,
+            t0,
+            voice,
+            t1,
+            ..Segment::default()
+        };
+        let s = second_starts;
+        abi::Config {
+            segments: vec![
+                segment("a", 0.0, Some(0.5), s),
+                segment("b", s, Some(s + 0.9), s + 4.0),
+                segment(CREDITS_ID, s + 4.0, None, s + 10.0),
+            ],
+            duration: s + 10.0,
+            width: 1280,
+            height: 720,
+            segment_clock,
+            ..abi::Config::default()
+        }
+    }
+
+    /// What scene `b` and the setup see `local` seconds after `b` starts.
+    fn seen(second_starts: f64, segment_clock: bool, local: f64) -> Vec<f64> {
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let (every, scene) = (Rc::clone(&log), Rc::clone(&log));
+        let def = CapsuleDef::new(vec![define_scene("b", move |_| {
+            let log = Rc::clone(&scene);
+            move |f: &Frame<'_>, _: &mut World| {
+                log.borrow_mut().extend([f.t, f.u, f.len, f.voice_at, f.seg.t0, f.seg.t1]);
+            }
+        })])
+        .setup(move |_| {
+            let log = Rc::clone(&every);
+            move |t: f64, _: &mut World| log.borrow_mut().push(t)
+        });
+        let (mut engine, _) = Engine::new(def, &config(second_starts, segment_clock)).unwrap();
+        engine.pose(second_starts + local);
+        drop(engine);
+        log.take()
+    }
+
+    #[test]
+    fn a_clock_per_segment_makes_its_pictures_independent_of_the_past() {
+        // 130 and 197 frames at 30 fps
+        let (early, late) = (130.0 / 30.0, 197.0 / 30.0);
+        let expected = vec![1.1, 1.1, 1.1, 4.0, 0.9, 0.0, 4.0];
+        assert_eq!(seen(early, true, 1.1), expected);
+        assert_eq!(seen(late, true, 1.1), expected);
+        // the credits go on with the scene
+        assert_eq!(seen(late, true, 4.5)[..3], [4.5, 4.5, 4.5]);
+        // by default, the video's clock
+        let video = seen(4.0, false, 1.0);
+        assert_eq!(video[..2], [5.0, 5.0]);
+        assert_eq!(video[5..], [4.0, 8.0]);
+    }
 }

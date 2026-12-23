@@ -3,7 +3,7 @@
 use crate::error::{Error, Result};
 use crate::js::{math_round, pad_end, pad_start, to_fixed};
 use crate::project::Project;
-use crate::timeline::{Timeline, build_timeline, estimate_duration};
+use crate::timeline::{Timeline, build_frame_timeline, build_timeline, estimate_duration};
 use crate::voice::{clip_hash, read_manifest};
 use crate::{json, log, util};
 
@@ -17,6 +17,8 @@ pub struct ComputedTimeline {
 }
 
 /// Computes the timeline from the capsule and the voice manifest; nothing is written.
+/// Segments last whole frames, unless `CHRONOPHONE_TIMELINE=ms` asks for the TypeScript studio's
+/// milliseconds.
 pub fn compute_timeline(project: &Project) -> Result<ComputedTimeline> {
     let c = &project.capsule;
     let manifest = read_manifest(project)?;
@@ -37,7 +39,13 @@ pub fn compute_timeline(project: &Project) -> Result<ComputedTimeline> {
             }
         })
         .collect();
-    Ok(ComputedTimeline { timeline: build_timeline(&timed, &c.timing), estimated })
+    // the parity suites compare the timeline with the TypeScript studio's, to the byte
+    let timeline = if crate::env::var("TIMELINE").as_deref() == Some("ms") {
+        build_timeline(&timed, &c.timing)
+    } else {
+        build_frame_timeline(&timed, &c.timing, c.format.fps)
+    };
+    Ok(ComputedTimeline { timeline, estimated })
 }
 
 /// Writes `.studio/timeline.json`. Without `estimate`, fails when a voice clip is missing or stale.

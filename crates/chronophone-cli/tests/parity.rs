@@ -148,6 +148,8 @@ fn run(program: &[String], args: &[&str], root: &Path) -> Run {
         .env_remove("STUDIO_DEBUG")
         .env_remove("CHRONOPHONE_DEBUG")
         .env_remove("CHRONOPHONE_HOME")
+        // the TypeScript studio does not align segments on frames (ADR 0026)
+        .env("CHRONOPHONE_TIMELINE", "ms")
         .env_remove("CHRONOPHONE_PROJECTS")
         .output()
         .expect("run studio");
@@ -336,6 +338,8 @@ fn whole_corpus() {
                     .env_remove("OR_KEY")
                     .env_remove("key_or")
                     .env_remove("CHRONOPHONE_HOME")
+                    // the TypeScript studio does not align segments on frames (ADR 0026)
+                    .env("CHRONOPHONE_TIMELINE", "ms")
                     .env_remove("CHRONOPHONE_PROJECTS")
                     .output()
                     .unwrap();

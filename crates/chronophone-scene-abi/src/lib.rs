@@ -17,7 +17,7 @@ pub mod ffi;
 pub use codec::{Decode, Encode, Reader};
 
 /// Version of the boundary. A library built for another version is refused (`chronophone build`).
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 
 /// A segment of the timeline, as the scenes see it.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -84,6 +84,8 @@ pub struct Config {
     pub visuals: Vec<VisualKind>,
     /// The look.
     pub look: Look,
+    /// The scenes' global time starts over with each segment (`timing.clock`).
+    pub segment_clock: bool,
 }
 
 /// What a library tells the studio about its capsule once built.
@@ -464,7 +466,7 @@ macro_rules! codec_unit_enum {
 codec_struct!(Segment { id, mood, label, key, text, dur, t0, voice, t1 });
 codec_unit_enum!(VisualKind { None = 0, Opaque = 1, Overlay = 2 });
 codec_struct!(Look { background, accent, fog_density, bloom, exposure });
-codec_struct!(Config { segments, duration, width, height, visuals, look });
+codec_struct!(Config { segments, duration, width, height, visuals, look, segment_clock });
 codec_struct!(ShaderSource { fragment, uniforms });
 codec_struct!(CapsuleInfo { sdk_version, scenes, fonts, credits_scene, warnings, shaders });
 codec_unit_enum!(Primitive { Triangles = 0, Lines = 1, LineStrip = 2, LineLoop = 3, Points = 4, Sprite = 5 });
@@ -672,6 +674,7 @@ mod tests {
         let config = Config {
             segments: vec![Segment { id: "intro".into(), voice: Some(1.5), ..Segment::default() }],
             visuals: vec![VisualKind::Overlay],
+            segment_clock: true,
             ..Config::default()
         };
         assert_eq!(Config::from_bytes(&config.to_bytes()).unwrap(), config);

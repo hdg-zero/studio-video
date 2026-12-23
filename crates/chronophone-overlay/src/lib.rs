@@ -18,5 +18,5 @@ pub mod ui;
 pub mod visuals;
 
 pub use overlays::{Meta, OverlaySpec, Overlays};
-pub use ui::Ui;
-pub use visuals::{FrameInfo, Media, Visuals, frame_at};
+pub use ui::{Ui, covered_segments};
+pub use visuals::{FrameInfo, Media, Visuals, covers, frame_at};

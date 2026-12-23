@@ -896,6 +896,7 @@ dependencies = [
  "regex",
  "ryu-js",
  "serde_json",
+ "tempfile",
  "tiny-skia",
 ]
 

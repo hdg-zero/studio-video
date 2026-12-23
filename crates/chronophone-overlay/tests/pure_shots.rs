@@ -83,3 +83,39 @@ fn shots_without_text_cover_and_move() {
     assert!(start.blue() > start.red() && start.red() < 0x40, "background: {start:?}");
     assert!(end.red() > 0x90 && end.red() > end.blue(), "accent: {end:?}");
 }
+
+/// [`chronophone_overlay::covers`] lets the renderer skip the 3-D picture: what is behind must not
+/// show, even around a contained picture or through a transparent one.
+#[test]
+fn covering_shots_hide_what_is_behind() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("logo.png");
+    let mut logo = tiny_skia::Pixmap::new(300, 500).unwrap();
+    logo.fill(tiny_skia::Color::from_rgba8(200, 180, 20, 90));
+    logo.save_png(&file).unwrap();
+    let shots = [
+        serde_json::json!({"type": "image", "src": "logo.png", "motion": "pan-left"}),
+        serde_json::json!({"type": "image", "src": "logo.png", "fit": "contain", "motion": "zoom-out"}),
+        serde_json::json!({"type": "gradient"}),
+        serde_json::json!({"type": "pattern", "pattern": "dots"}),
+        serde_json::json!({"type": "title", "text": "T"}),
+    ];
+    let (capsule, timeline) = capsule(&shots);
+    let spec = OverlaySpec::from_capsule(&capsule, HashSet::new());
+    let media: HashMap<_, _> =
+        (0..2).map(|i| (format!("s{i}"), chronophone_overlay::Media::Image(file.clone()))).collect();
+    let mut visuals = Visuals::new(&spec, "fr", &timeline, &media, &mut |w| panic!("{w}"));
+    for (i, s) in timeline.segments.iter().enumerate() {
+        let (id, info, credits) = frame_at(&timeline, i as f64 * 10.0 + 3.0, None).unwrap();
+        let mut over = |color: tiny_skia::Color| {
+            let mut frame = tiny_skia::Pixmap::new(1280, 720).unwrap();
+            frame.fill(color);
+            visuals.paint(&id, &info, credits, &mut frame);
+            frame
+        };
+        let same = over(tiny_skia::Color::BLACK).data() == over(tiny_skia::Color::WHITE).data();
+        assert_eq!(same, s.spec.visual.as_ref().is_some_and(chronophone_overlay::covers), "{}", shots[i]);
+    }
+    let covered = chronophone_overlay::covered_segments(&capsule, &timeline, None);
+    assert_eq!(covered, ["s0", "s1", "s2", "s3"].map(str::to_owned).into());
+}

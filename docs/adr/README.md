@@ -29,3 +29,4 @@ Un fichier par décision. Une décision remplacée est marquée comme telle, jam
 | 0023 | [Le nom : Chronophone](0023-nom-chronophone.md)                                                             | Acceptée |
 | 0024 | [Application de bureau native (egui)](0024-application-de-bureau.md)                                         | Acceptée |
 | 0025 | [Sous-titres hors de l'image et conteneur MKV](0025-sous-titres-et-conteneur.md)                             | Acceptée |
+| 0026 | [Cache de rendu en temps local](0026-cache-en-temps-local.md)                                               | Acceptée |

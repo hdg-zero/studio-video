@@ -25,6 +25,8 @@ pub struct SceneSources {
     pub scenes: HashMap<String, String>,
     /// Every module: for a segment drawn by no known scene (the library's default).
     pub fallback: String,
+    /// A module names `timeline`: what it builds may depend on every segment's timing.
+    pub reads_timeline: bool,
 }
 
 /// One top-level module: its files (relative paths, normalised sources) and the modules it uses.
@@ -41,12 +43,14 @@ pub fn scene_sources(scenes: &Path) -> Result<SceneSources, String> {
     collect(scenes, &mut files)?;
     files.sort();
     let mut entry = String::new();
+    let mut reads_timeline = false;
     let mut modules: BTreeMap<String, Module> = BTreeMap::new();
     for file in &files {
         let rel = file.strip_prefix(scenes).unwrap_or(file);
         let rel_text = rel.to_string_lossy().replace('\\', "/");
         let source = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
         let tokens: TokenStream = source.parse().map_err(|e| format!("{rel_text}: {e}"))?;
+        reads_timeline |= names(tokens.clone(), "timeline");
         let normal = normalise(tokens.clone());
         if rel_text == "lib.rs" {
             entry = sha256(["lib.rs", normal.as_str()]);
@@ -89,7 +93,16 @@ pub fn scene_sources(scenes: &Path) -> Result<SceneSources, String> {
         }
     }
     let all: Vec<String> = modules.keys().cloned().collect();
-    Ok(SceneSources { global: entry, scenes: scenes_out, fallback: hash_of(&all) })
+    Ok(SceneSources { global: entry, scenes: scenes_out, fallback: hash_of(&all), reads_timeline })
+}
+
+/// Whether `ident` appears in a token stream.
+fn names(tokens: TokenStream, ident: &str) -> bool {
+    tokens.into_iter().any(|t| match t {
+        TokenTree::Group(g) => names(g.stream(), ident),
+        TokenTree::Ident(i) => i == ident,
+        _ => false,
+    })
 }
 
 fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
@@ -388,6 +401,9 @@ mod tests {
         assert_eq!(after.scenes["intro"], part.scenes["intro"]);
         std::fs::write(s.join("lib.rs"), "mod a; mod b; mod shared; mod c; // the list").unwrap();
         assert_eq!(scene_sources(s).unwrap(), part);
+        assert!(!part.reads_timeline);
+        std::fs::write(s.join("b.rs"), "fn f(c: &C) -> f64 { g(c.timeline.duration) } // timeline").unwrap();
+        assert!(scene_sources(s).unwrap().reads_timeline);
         std::fs::write(s.join("lib.rs"), "mod a; mod b; mod shared; mod c; fn setup() {}").unwrap();
         assert_ne!(scene_sources(s).unwrap().global, part.global);
     }

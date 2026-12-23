@@ -20,7 +20,7 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use chronophone_core::capsule::CREDITS_ID;
+use chronophone_core::capsule::{CREDITS_ID, Clock};
 use chronophone_core::log::{self, Progress, color};
 use chronophone_core::project::{Project, load_timeline, output_name};
 use chronophone_core::timeline::Timeline;
@@ -124,14 +124,8 @@ struct Settings<'a> {
     meta: [&'a str; 5],
     look: serde_json::Value,
     subtitles: String,
-    /// `timing.dips`; left out of the key when on, so existing caches stay valid.
-    #[serde(skip_serializing_if = "is_true")]
+    /// `timing.dips`.
     dips: bool,
-}
-
-#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
-const fn is_true(b: &bool) -> bool {
-    *b
 }
 
 /// Renders `project`; finished chunks stay cached when `cancel` stops it.
@@ -157,6 +151,9 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
     let styles = stage::project_styles(project)?;
     let sources = fingerprint::scene_sources(&project.paths.scenes).map_err(Error::msg)?;
     let global_hash = sha256([PIPELINE_HASH, sources.global.as_str(), styles.as_str()]);
+    // under a shot that covers the frame, the 3-D picture is neither drawn nor part of the key
+    let covered = Arc::new(chronophone_overlay::covered_segments(capsule, &timeline, info.credits_scene.clone()));
+    let covered_hash = sha256([PIPELINE_HASH, "", styles.as_str()]);
 
     let encode = EncodeSettings { codec: opts.codec, fps, quality, preset, width: target.width, height: target.height };
     let mut look = serde_json::to_value(&capsule.look).map_err(|e| Error::msg(e.to_string()))?;
@@ -184,26 +181,28 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
         .into_iter()
         .filter(|c| selected.contains(&c.segment))
         .map(|chunk| {
-            let seg = timeline.segments.iter().find(|s| s.spec.id == chunk.segment).expect("planned from the timeline");
             let scene_id = if chunk.segment == CREDITS_ID {
                 credits_scene.clone().unwrap_or_else(|| chunk.segment.clone())
             } else {
                 chunk.segment.clone()
             };
             let shot = resolved.fingerprints.get(&scene_id);
+            let hidden = covered.contains(&chunk.segment);
             // a segment no scene draws shows the library's default (any module), unless a shot covers it
             let code = sources
                 .scenes
                 .get(&scene_id)
-                .filter(|_| info.scenes.contains(&scene_id))
+                .filter(|_| info.scenes.contains(&scene_id) && !hidden)
                 .map_or_else(|| if shot.is_some() { "" } else { sources.fallback.as_str() }, String::as_str);
             let scene_hash = format!("{code}{}", shot.map_or("", String::as_str));
-            let data = plan::segment_fingerprint(&timeline, seg, credits_scene.as_deref());
-            let key = plan::chunk_key(
-                &chunk,
-                &data,
-                &KeyInputs { global_hash: &global_hash, scene_hash: &scene_hash, settings: &settings },
-            );
+            let inputs = KeyInputs {
+                global_hash: if hidden { &covered_hash } else { &global_hash },
+                scene_hash: &scene_hash,
+                settings: &settings,
+                video_clock: !hidden && capsule.timing.clock == Clock::Video,
+                whole_timeline: !hidden && sources.reads_timeline,
+            };
+            let key = plan::chunk_key(&timeline, &chunk, fps, credits_scene.as_deref(), &inputs);
             Planned { file: chunk_dir.join(format!("{key}.mp4")), chunk }
         })
         .collect();
@@ -230,6 +229,7 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
             styles,
             resolved,
             credits_source: info.credits_scene.clone(),
+            covered,
         };
         render_chunks(&Arc::new(job), &missing, opts.workers, &renderer, cancel)?;
     }
@@ -328,6 +328,8 @@ struct Job {
     styles: String,
     resolved: chronophone_overlay::media::Resolved,
     credits_source: Option<String>,
+    /// Segments whose shot hides the 3-D picture.
+    covered: Arc<HashSet<String>>,
 }
 
 /// State shared by the workers and the supervisor.
@@ -459,10 +461,17 @@ fn render_chunks(
     Ok(())
 }
 
+/// What a shot that covers the frame is painted over.
+fn black(target: &chronophone_gfx::Target) -> chronophone_gfx::Image {
+    let (width, height) = (target.width, target.height);
+    let data = [0, 0, 0, 255].repeat(width as usize * height as usize);
+    chronophone_gfx::Image { width, height, data }
+}
+
 /// One worker: a drawing thread (this one) and an encoding thread.
 fn worker(index: usize, job: &Arc<Job>, shared: &Arc<Shared>, threads: usize) -> Result<()> {
-    shared.beat(index, "construction des scènes".into());
-    let mut stage = Stage::new(Arc::clone(&job.library), &job.config, Arc::clone(&job.gpu), job.target)?;
+    // the scenes, built when a chunk first needs them (none when shots cover the whole selection)
+    let mut stage: Option<Stage> = None;
     let (tx, rx) = mpsc::sync_channel::<Msg>(2);
     let encoding = {
         let (job, shared) = (Arc::clone(job), Arc::clone(shared));
@@ -480,6 +489,11 @@ fn worker(index: usize, job: &Arc<Job>, shared: &Arc<Shared>, threads: usize) ->
             let next = shared.queue.lock().expect("queue lock").pop_front();
             let Some(p) = next else { return Ok(()) };
             let (segment, range) = (p.chunk.segment.clone(), p.chunk.start..p.chunk.end);
+            let covered = job.covered.contains(&segment);
+            if stage.is_none() && !covered {
+                shared.beat(index, "construction des scènes".into());
+                stage = Some(Stage::new(Arc::clone(&job.library), &job.config, Arc::clone(&job.gpu), job.target)?);
+            }
             if tx.send(Msg::Begin(p)).is_err() {
                 return Ok(());
             }
@@ -489,7 +503,10 @@ fn worker(index: usize, job: &Arc<Job>, shared: &Arc<Shared>, threads: usize) ->
                 }
                 let t = i as f64 / fps;
                 shared.beat(index, format!("segment « {segment} », t={}", js_number(t)));
-                let image = stage.render(t).map_err(|e| Error::msg(format!("[{segment}] {e}")))?;
+                let image = match &mut stage {
+                    Some(stage) if !covered => stage.render(t).map_err(|e| Error::msg(format!("[{segment}] {e}")))?,
+                    _ => black(&job.target),
+                };
                 if tx.send(Msg::Frame(i, image)).is_err() {
                     return Ok(());
                 }

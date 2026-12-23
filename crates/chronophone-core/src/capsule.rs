@@ -222,6 +222,7 @@ fn capsule_spec() -> Schema {
                 def("credits", min0(), 6),
                 def("readingSpeed", number(excl(0.0), None), 15),
                 def("dips", Schema::Bool, true),
+                def("clock", Schema::Enum(&["video", "segment"]), "video"),
             ]),
         ),
         block(
@@ -448,6 +449,29 @@ pub struct TimingSpec {
     /// Left out of the normalised capsule when on (version 1's behaviour).
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub dips: bool,
+    /// The clock of the scenes' slow motions (`f.t`, the capsule's setup).
+    /// Left out of the normalised capsule at its default (version 1's behaviour).
+    #[serde(default, skip_serializing_if = "Clock::is_video")]
+    pub clock: Clock,
+}
+
+/// What the scenes' global time counts from (`timing.clock`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Clock {
+    /// The start of the video: slow motions go on from one segment to the next, and a segment that
+    /// moves in time is drawn again.
+    #[default]
+    Video,
+    /// The start of each segment: a segment's pictures do not depend on what comes before it.
+    Segment,
+}
+
+impl Clock {
+    #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
+    const fn is_video(&self) -> bool {
+        matches!(self, Self::Video)
+    }
 }
 
 /// Generated music.

@@ -1486,6 +1486,15 @@ pub fn own_headline(spec: &VisualSpec) -> bool {
     matches!(spec, VisualSpec::Title { .. } | VisualSpec::Quote { .. })
 }
 
+/// Whether the shot paints every pixel of the frame, whatever is behind it: no 3-D picture is
+/// needed under it.
+pub fn covers(spec: &VisualSpec) -> bool {
+    matches!(
+        spec,
+        VisualSpec::Image { .. } | VisualSpec::Video { .. } | VisualSpec::Gradient { .. } | VisualSpec::Pattern { .. }
+    )
+}
+
 impl Visuals {
     /// The shots of `timeline`'s segments; `media` gives the picture or clip of each image or
     /// video shot by segment id (a shot without one is left out, with a warning).
@@ -1590,18 +1599,21 @@ pub fn frame_at(timeline: &Timeline, t: f64, credits_source: Option<&str>) -> Op
     let seg = segs.iter().find(|s| t >= s.t0 && t < s.t1).or_else(|| segs.last())?;
     let credits = seg.spec.id == chronophone_core::capsule::CREDITS_ID;
     let source = if credits { credits_source.and_then(|id| segs.iter().find(|s| s.spec.id == id)) } else { None };
-    let mut u = t - seg.t0;
-    let mut len = seg.t1 - seg.t0;
+    // to the nanosecond: the same local time wherever the segment starts, without the last bits a
+    // subtraction leaves
+    let local = |x: f64| (x * 1e9).round() / 1e9;
+    let mut u = local(t - seg.t0);
+    let mut len = local(seg.t1 - seg.t0);
     let mut shown = seg;
     if let Some(src) = source {
-        len = src.t1 - src.t0;
+        len = local(src.t1 - src.t0);
         u += len;
         shown = src;
     }
     let info = FrameInfo {
         u,
         len,
-        voice_at: shown.voice.map_or(0.0, |v| v - shown.t0),
+        voice_at: shown.voice.map_or(0.0, |v| local(v - shown.t0)),
         spoken: shown.voice.is_some(),
         dur: shown.dur,
     };

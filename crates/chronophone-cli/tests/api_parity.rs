@@ -84,6 +84,8 @@ fn start(program: &[String], root: &Path, oracle: &Path) -> Server {
         .env("STUDIO_PROJECTS", root.join("projects"))
         .env("STUDIO_UI_DIST", oracle.join("packages/ui/dist"))
         .env("NO_COLOR", "1")
+        // the TypeScript studio does not align segments on frames (ADR 0026)
+        .env("CHRONOPHONE_TIMELINE", "ms")
         .env_remove("OPENROUTER_API_KEY")
         .env_remove("OR_KEY")
         .env_remove("key_or")

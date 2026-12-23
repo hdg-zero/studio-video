@@ -39,6 +39,7 @@ pub fn template_config(width: u32, height: u32) -> Config {
         width,
         height,
         look: Look { background: 0x01030a, accent: 0xffb35c, fog_density: 0.015, bloom: 0.9, exposure: 1.1 },
+        segment_clock: false,
     }
 }
 

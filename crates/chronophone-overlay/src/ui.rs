@@ -10,8 +10,31 @@ use chronophone_core::timeline::Timeline;
 use tiny_skia::{IntSize, Pixmap};
 
 use crate::styles::Styles;
-use crate::visuals::own_headline;
+use crate::visuals::{covers, own_headline};
 use crate::{OverlaySpec, Overlays, Visuals, frame_at, media};
+
+/// The segment replayed under the credits: `asked` (the scene library's choice), else the last
+/// spoken one.
+fn credits_source_of(timeline: &Timeline, asked: Option<String>) -> Option<String> {
+    asked.or_else(|| timeline.segments.iter().rev().find(|s| s.spec.id != CREDITS_ID).map(|s| s.spec.id.clone()))
+}
+
+/// The segments whose shot hides the 3-D picture from start to end (see [`covers`]), the credits
+/// included when they go on with such a shot; a vertical layout fades it out under them. Every
+/// picture and clip must resolve ([`media::resolve`] with `strict`).
+pub fn covered_segments(capsule: &Capsule, timeline: &Timeline, credits_source: Option<String>) -> HashSet<String> {
+    let mut covered: HashSet<String> = timeline
+        .segments
+        .iter()
+        .filter(|s| s.spec.visual.as_ref().is_some_and(covers))
+        .map(|s| s.spec.id.clone())
+        .collect();
+    let portrait = OverlaySpec::from_capsule(capsule, HashSet::new()).portrait();
+    if !portrait && credits_source_of(timeline, credits_source).is_some_and(|id| covered.contains(&id)) {
+        covered.insert(CREDITS_ID.to_owned());
+    }
+    covered
+}
 
 /// The 2-D layer of a capsule, ready to paint any frame.
 pub struct Ui {
@@ -70,8 +93,7 @@ impl Ui {
         spec.styles = Styles::new(styles_css, warn);
         let overlays = Overlays::new(&spec, timeline, warn);
         let visuals = Visuals::new(&spec, &capsule.language, timeline, &resolved.media, warn);
-        let credits_source = credits_source
-            .or_else(|| timeline.segments.iter().rev().find(|s| s.spec.id != CREDITS_ID).map(|s| s.spec.id.clone()));
+        let credits_source = credits_source_of(timeline, credits_source);
         Self { timeline: timeline.clone(), overlays, visuals, credits_source }
     }
 

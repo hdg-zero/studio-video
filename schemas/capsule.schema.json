@@ -159,6 +159,14 @@
         "dips": {
           "default": true,
           "type": "boolean"
+        },
+        "clock": {
+          "default": "video",
+          "type": "string",
+          "enum": [
+            "video",
+            "segment"
+          ]
         }
       }
     },

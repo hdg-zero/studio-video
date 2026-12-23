@@ -2,11 +2,13 @@
 //! (the TypeScript studio's `plan.ts`).
 //!
 //! Chunks never cross a segment boundary. A chunk therefore depends on one segment only, and
-//! editing one scene re-renders that scene's chunks and nothing else.
+//! editing one scene re-renders that scene's chunks and nothing else. Its key is in the segment's own
+//! time (ADR 0026): a segment moved by an edit before it keeps its chunks, unless its scene follows
+//! the video's clock.
 
 use std::collections::BTreeSet;
 
-use chronophone_core::capsule::CREDITS_ID;
+use chronophone_core::capsule::{CREDITS_ID, SegmentSpec};
 use chronophone_core::js::math_round;
 use chronophone_core::timeline::{Segment, Timeline};
 use chronophone_core::util::sha256;
@@ -75,7 +77,7 @@ pub fn plan_chunks(timeline: &Timeline, fps: u32, max_frames: usize) -> Vec<Chun
     chunks
 }
 
-/// What a chunk's pixels depend on besides its frames.
+/// What a chunk's pixels depend on besides its segment and frames.
 #[derive(Debug, Clone, Copy)]
 pub struct KeyInputs<'a, S: Serialize> {
     /// Fingerprint of what every frame shares (studio, world setup, styles).
@@ -84,47 +86,115 @@ pub struct KeyInputs<'a, S: Serialize> {
     pub scene_hash: &'a str,
     /// Texts and settings that change pixels everywhere (titles, credits, format, encoder).
     pub settings: &'a S,
+    /// The scene sees the video's clock (`f.t`): the same segment elsewhere in the video is another
+    /// picture.
+    pub video_clock: bool,
+    /// The scenes read the whole timeline when they are built.
+    pub whole_timeline: bool,
 }
 
-/// Segment data a chunk's pixels depend on (the credits also show the source scene).
+/// A time in microseconds: equal wherever the segment starts, whatever the subtraction's last bits.
+fn micros(t: f64) -> i64 {
+    (t * 1e6).round() as i64
+}
+
+/// A segment in its own time.
 #[derive(Debug, Serialize)]
-#[serde(untagged)]
-pub enum SegmentData<'a> {
-    /// A spoken segment.
-    Plain(&'a Segment),
-    /// The credits and the segment they replay.
-    Credits {
-        /// The credits.
-        seg: &'a Segment,
-        /// The replayed segment.
-        source: Option<&'a Segment>,
-    },
+struct LocalSegment<'a> {
+    spec: &'a SegmentSpec,
+    dur: i64,
+    voice: Option<i64>,
+    len: i64,
 }
 
-/// What `seg`'s chunks depend on in the timeline.
-pub fn segment_fingerprint<'a>(
-    timeline: &'a Timeline,
-    seg: &'a Segment,
-    credits_scene: Option<&str>,
-) -> SegmentData<'a> {
-    if seg.spec.id != CREDITS_ID {
-        return SegmentData::Plain(seg);
+impl<'a> LocalSegment<'a> {
+    fn new(s: &'a Segment) -> Self {
+        Self { spec: &s.spec, dur: micros(s.dur), voice: s.voice.map(|v| micros(v - s.t0)), len: micros(s.t1 - s.t0) }
     }
-    let source = timeline.segments.iter().find(|s| Some(s.spec.id.as_str()) == credits_scene);
-    SegmentData::Credits { seg, source }
+}
+
+/// What a chunk shows of the timeline, in its segment's own time: a segment that only moved in the
+/// video keeps its chunks.
+#[derive(Debug, Serialize)]
+struct Shown<'a> {
+    segment: LocalSegment<'a>,
+    /// Time of the chunk's first frame since the segment's start, and number of frames.
+    from: i64,
+    frames: usize,
+    /// The title card and the longer opening fade.
+    first: bool,
+    /// The scene the credits go on with.
+    source: Option<LocalSegment<'a>>,
+    /// End of the last voice since the segment's start, when the closing line shows here.
+    closing: Option<i64>,
+    /// Subtitles of the neighbours that overlap this segment (timings without silence): the text,
+    /// when its voice starts since this segment's start, its length.
+    overlaps: Vec<(&'a str, i64, i64)>,
+    /// The segment's start, when its pictures depend on it.
+    start: Option<i64>,
+    timeline: Option<&'a Timeline>,
+}
+
+/// How far a cue shows beyond its voice, at most (`chronophone-overlay`: 0.12 s before, 0.05 s after).
+const CUE_MARGIN: f64 = 0.15;
+
+fn shown<'a>(
+    timeline: &'a Timeline,
+    chunk: &Chunk,
+    fps: u32,
+    credits_scene: Option<&str>,
+    (video_clock, whole_timeline): (bool, bool),
+) -> Shown<'a> {
+    let segments = &timeline.segments;
+    let index = segments.iter().position(|s| s.spec.id == chunk.segment).expect("planned from the timeline");
+    let seg = &segments[index];
+    let credits = seg.spec.id == CREDITS_ID;
+    let last_spoken = segments.iter().rposition(|s| s.voice.is_some());
+    let closing = last_spoken
+        .filter(|&i| i == index || credits)
+        .and_then(|i| Some(micros(segments[i].voice? + segments[i].dur - seg.t0)));
+    let overlaps = segments
+        .iter()
+        .enumerate()
+        .filter(|&(i, _)| i != index)
+        .filter_map(|(_, s)| {
+            let v = s.voice?;
+            let seen = v - CUE_MARGIN < seg.t1 && v + s.dur + CUE_MARGIN > seg.t0;
+            seen.then(|| (s.spec.text.as_str(), micros(v - seg.t0), micros(s.dur)))
+        })
+        .collect();
+    Shown {
+        segment: LocalSegment::new(seg),
+        from: micros(chunk.start as f64 / f64::from(fps) - seg.t0),
+        frames: chunk.len(),
+        first: index == 0,
+        source: segments.iter().find(|s| credits && Some(s.spec.id.as_str()) == credits_scene).map(LocalSegment::new),
+        closing,
+        overlaps,
+        start: video_clock.then(|| micros(seg.t0)),
+        timeline: whole_timeline.then_some(timeline),
+    }
 }
 
 /// The cache key of `chunk` (32 hexadecimal digits).
-pub fn chunk_key<S: Serialize>(chunk: &Chunk, segment: &SegmentData<'_>, k: &KeyInputs<'_, S>) -> String {
+///
+/// # Panics
+/// If the chunk was not planned from `timeline`.
+pub fn chunk_key<S: Serialize>(
+    timeline: &Timeline,
+    chunk: &Chunk,
+    fps: u32,
+    credits_scene: Option<&str>,
+    k: &KeyInputs<'_, S>,
+) -> String {
     #[derive(Serialize)]
     struct Key<'a, S: Serialize> {
         v: u32,
-        chunk: &'a Chunk,
-        #[serde(rename = "segmentData")]
-        segment: &'a SegmentData<'a>,
+        shown: Shown<'a>,
         settings: &'a S,
     }
-    let json = serde_json::to_string(&Key { v: PIPELINE_VERSION, chunk, segment, settings: k.settings })
+    let shown = shown(timeline, chunk, fps, credits_scene, (k.video_clock, k.whole_timeline));
+    let json = serde_json::to_string(&Key { v: PIPELINE_VERSION, shown, settings: k.settings })
         .expect("a key always serialises");
     sha256([json.as_str(), k.global_hash, k.scene_hash])[..32].to_owned()
 }
@@ -187,7 +257,7 @@ mod tests {
         let spec: SegmentSpec =
             serde_json::from_value(serde_json::json!({ "id": id, "mood": "calm", "label": "", "key": "", "text": "" }))
                 .unwrap();
-        Segment { spec, dur: 1.0, t0, voice: Some(t0), t1 }
+        Segment { spec, dur: 1.0, t0, voice: Some(t0 + 0.5), t1 }
     }
 
     fn timeline() -> Timeline {
@@ -223,31 +293,85 @@ mod tests {
         );
     }
 
+    const SETTINGS: &str = "1920x1080";
+
+    fn inputs() -> KeyInputs<'static, &'static str> {
+        KeyInputs { global_hash: "g", scene_hash: "s", settings: &SETTINGS, video_clock: false, whole_timeline: false }
+    }
+
+    /// The keys of segment `id`'s chunks.
+    fn keys(tl: &Timeline, id: &str, k: &KeyInputs<'_, &str>) -> Vec<String> {
+        plan_chunks(tl, 30, 90).iter().filter(|c| c.segment == id).map(|c| chunk_key(tl, c, 30, Some("b"), k)).collect()
+    }
+
+    /// `timeline()` with everything after the first segment `by` seconds later.
+    fn moved(by: f64) -> Timeline {
+        let mut tl = timeline();
+        tl.segments[0].t1 += by;
+        for s in &mut tl.segments[1..] {
+            s.t0 += by;
+            s.t1 += by;
+            s.voice = s.voice.map(|v| v + by);
+        }
+        tl.duration += by;
+        tl
+    }
+
     #[test]
     fn keys_change_with_what_the_pixels_depend_on() {
         let tl = timeline();
-        let chunk = Chunk { segment: "b".into(), start: 100, end: 190 };
-        let data = segment_fingerprint(&tl, &tl.segments[1], None);
-        let settings = serde_json::json!({ "w": 1920 });
-        let base = KeyInputs { global_hash: "g", scene_hash: "s", settings: &settings };
-        let key = chunk_key(&chunk, &data, &base);
-        assert_eq!(key.len(), 32);
-        assert_eq!(chunk_key(&chunk, &data, &base), key);
-        assert_ne!(chunk_key(&chunk, &data, &KeyInputs { scene_hash: "s2", ..base }), key);
-        assert_ne!(chunk_key(&chunk, &data, &KeyInputs { global_hash: "g2", ..base }), key);
-        let other = serde_json::json!({ "w": 1280 });
-        assert_ne!(chunk_key(&chunk, &data, &KeyInputs { settings: &other, ..base }), key);
-        let moved = {
-            let mut s = tl.segments[1].clone();
-            s.t0 = 3.5;
-            s
-        };
-        assert_ne!(chunk_key(&chunk, &SegmentData::Plain(&moved), &base), key);
+        let base = inputs();
+        let b = keys(&tl, "b", &base);
+        assert!(b.iter().all(|k| k.len() == 32));
+        assert_eq!(b.iter().collect::<BTreeSet<_>>().len(), 3, "one key per chunk");
+        assert_eq!(keys(&tl, "b", &base), b);
+        assert_ne!(keys(&tl, "b", &KeyInputs { scene_hash: "s2", ..base }), b);
+        assert_ne!(keys(&tl, "b", &KeyInputs { global_hash: "g2", ..base }), b);
+        assert_ne!(keys(&tl, "b", &KeyInputs { settings: &"1280x720", ..base }), b);
         // the credits depend on the scene they replay
-        match segment_fingerprint(&tl, &tl.segments[2], Some("b")) {
-            SegmentData::Credits { source: Some(s), .. } => assert_eq!(s.spec.id, "b"),
-            other => panic!("{other:?}"),
+        let mut longer = tl.clone();
+        longer.segments[1].spec.text = "autre".into();
+        assert_ne!(keys(&longer, "b", &base), b);
+        assert_ne!(keys(&longer, "credits", &base), keys(&tl, "credits", &base));
+        assert_eq!(keys(&longer, "a", &base), keys(&tl, "a", &base));
+    }
+
+    #[test]
+    fn a_segment_moved_by_whole_frames_keeps_its_chunks() {
+        let (tl, base) = (timeline(), inputs());
+        for by in [1.0 / 30.0, 0.5, 7.0] {
+            let later = moved(by);
+            assert_ne!(keys(&later, "a", &base), keys(&tl, "a", &base), "the edited one");
+            for id in ["b", "credits"] {
+                assert_eq!(keys(&later, id, &base), keys(&tl, id, &base), "{id}, {by} s later");
+                let clock = KeyInputs { video_clock: true, ..base };
+                assert_ne!(keys(&later, id, &clock), keys(&tl, id, &clock), "{id}: the video's clock");
+                let whole = KeyInputs { whole_timeline: true, ..base };
+                assert_ne!(keys(&later, id, &whole), keys(&tl, id, &whole), "{id}: the whole timeline");
+            }
         }
+        // part of a frame: the pictures fall at other times of the segment
+        assert_ne!(keys(&moved(0.01), "b", &base), keys(&tl, "b", &base));
+    }
+
+    #[test]
+    fn the_place_in_the_video_counts_where_it_shows() {
+        let base = inputs();
+        // the first segment has the title, the last spoken one the closing line
+        let tl = timeline();
+        let mut without_first = tl.clone();
+        without_first.segments.remove(0);
+        assert_ne!(keys(&without_first, "b", &base), keys(&tl, "b", &base));
+        let mut one_more = tl.clone();
+        one_more.segments.insert(2, seg("c", 10.0, 10.0));
+        assert_ne!(keys(&one_more, "b", &base), keys(&tl, "b", &base));
+        // a neighbour's subtitle that overlaps the segment
+        let mut close = tl.clone();
+        close.segments[0].dur = 3.2;
+        let before = keys(&close, "b", &base);
+        assert_ne!(before, keys(&tl, "b", &base));
+        close.segments[0].spec.text = "autre".into();
+        assert_ne!(before, keys(&close, "b", &base));
     }
 
     #[test]

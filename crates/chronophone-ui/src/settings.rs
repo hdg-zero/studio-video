@@ -151,6 +151,15 @@ fn sections() -> Vec<Section> {
                 def("timing.credits", "Générique (s)", num(Some(0.5), Some(0.0), None)).hint("0 : pas de générique"),
                 def("timing.readingSpeed", "Lecture estimée (car./s)", num(Some(0.5), Some(1.0), None)),
                 def("timing.dips", "Fondus au noir (ouverture, entre segments)", Kind::Bool),
+                def(
+                    "timing.clock",
+                    "Horloge des mouvements lents (3D)",
+                    Kind::Select(vec![
+                        (json!("video"), "continue sur la vidéo".into()),
+                        (json!("segment"), "propre à chaque segment".into()),
+                    ]),
+                )
+                .hint("par segment : retoucher une phrase ne refait que son segment"),
             ],
         },
         Section {
