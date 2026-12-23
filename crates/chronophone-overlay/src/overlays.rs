@@ -382,7 +382,7 @@ pub struct Overlays {
     segments: Vec<(f64, f64)>,
     credits: Option<usize>,
     dips: bool,
-    vignette: Layer,
+    vignette: Vec<u8>,
     width: u32,
     height: u32,
 }
@@ -652,7 +652,7 @@ impl Overlays {
     /// Paints the vignette, the texts and the dip at `t` over `frame` (the 3-D picture and the
     /// ready-made shots).
     pub fn paint(&mut self, t: f64, frame: &mut Pixmap) {
-        paint::compose(frame, &self.vignette, 1.0);
+        paint::darken(frame, &self.vignette);
         for o in &mut self.timed {
             let opacity = rounded(window(t, o.start, o.end, o.fade));
             if opacity <= 0.0 {
@@ -741,18 +741,17 @@ fn html_blocks(
 /// `radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .7) 100%)` over the frame
 /// (`farthest-corner`: the ellipse of the frame's proportions through its corners).
 #[allow(clippy::many_single_char_names)]
-fn vignette(width: u32, height: u32) -> Layer {
-    let mut pixmap = Pixmap::new(width.max(1), height.max(1)).expect("a non-empty frame");
+fn vignette(width: u32, height: u32) -> Vec<u8> {
+    let (width, height) = (width.max(1), height.max(1));
     let (cx, cy) = (width as f32 / 2.0, height as f32 / 2.0);
     let (rx, ry) = (cx * std::f32::consts::SQRT_2, cy * std::f32::consts::SQRT_2);
-    let w = pixmap.width() as usize;
-    for (i, p) in pixmap.pixels_mut().iter_mut().enumerate() {
-        let (x, y) = ((i % w) as f32 + 0.5, (i / w) as f32 + 0.5);
-        let r = (((x - cx) / rx).powi(2) + ((y - cy) / ry).powi(2)).sqrt();
-        let a = 0.7 * ((r - 0.55) / 0.45).clamp(0.0, 1.0);
-        let a = (a * 255.0 + 0.5) as u8;
-        *p = tiny_skia::PremultipliedColorU8::from_rgba(0, 0, 0, a)
-            .unwrap_or(tiny_skia::PremultipliedColorU8::TRANSPARENT);
-    }
-    Layer { pixmap, x: 0, y: 0 }
+    let w = width as usize;
+    (0..w * height as usize)
+        .map(|i| {
+            let (x, y) = ((i % w) as f32 + 0.5, (i / w) as f32 + 0.5);
+            let r = (((x - cx) / rx).powi(2) + ((y - cy) / ry).powi(2)).sqrt();
+            let a = 0.7 * ((r - 0.55) / 0.45).clamp(0.0, 1.0);
+            (a * 255.0 + 0.5) as u8
+        })
+        .collect()
 }

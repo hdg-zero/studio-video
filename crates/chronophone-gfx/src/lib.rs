@@ -728,11 +728,11 @@ impl Renderer {
             },
             wgpu::Extent3d { width: t.width, height: t.height, depth_or_array_layers: 1 },
         );
-        self.gpu.queue.submit([encoder.finish()]);
+        let submission = self.gpu.queue.submit([encoder.finish()]);
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(GfxError::Render(e.to_string()));
         }
-        read_back(&self.gpu, t)
+        read_back(&self.gpu, t, submission)
     }
 
     fn write_frame_uniforms(&mut self, frame: &Frame, target: &Target) {
@@ -898,13 +898,15 @@ impl Renderer {
     }
 }
 
-fn read_back(gpu: &Gpu, t: &Targets) -> Result<Image, GfxError> {
+fn read_back(gpu: &Gpu, t: &Targets, submission: wgpu::SubmissionIndex) -> Result<Image, GfxError> {
     let slice = t.readback.slice(..);
     let (tx, rx) = std::sync::mpsc::channel();
     slice.map_async(wgpu::MapMode::Read, move |r| {
         let _ = tx.send(r);
     });
-    gpu.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| GfxError::Render(e.to_string()))?;
+    gpu.device
+        .poll(wgpu::PollType::Wait { submission_index: Some(submission), timeout: None })
+        .map_err(|e| GfxError::Render(e.to_string()))?;
     rx.recv().map_err(|e| GfxError::Render(e.to_string()))?.map_err(|e| GfxError::Render(e.to_string()))?;
     let mut data = Vec::with_capacity((t.width * t.height * 4) as usize);
     {

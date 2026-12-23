@@ -292,6 +292,88 @@ fn box_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, left: usize, right
     }
 }
 
+/// Darkens `frame` by a black veil of per-pixel coverage `alpha` (the frame's size), rounded to
+/// nearest as tiny-skia's float pipeline does for a black source over an opaque picture.
+pub fn darken(frame: &mut Pixmap, alpha: &[u8]) {
+    for (p, &a) in frame.data_mut().as_chunks_mut::<4>().0.iter_mut().zip(alpha) {
+        let k = 255 - u16::from(a);
+        for c in &mut p[..3] {
+            let v = u16::from(*c) * k + 128;
+            *c = ((v + (v >> 8)) >> 8) as u8;
+        }
+    }
+}
+
+/// The four source pixels around `centre` (a position in source pixels) and their weights: the
+/// cubic of tiny-skia's `FilterQuality::Bicubic` (Mitchell, B = C = 1/3), clamped at the edges.
+fn cubic_taps(centre: f32, len: usize) -> ([usize; 4], [f32; 4]) {
+    let near = |t: f32| (((27.0 - 21.0 * t) * t + 9.0) * t + 1.0) / 18.0;
+    let far = |t: f32| t * t * (7.0 * t - 6.0) / 18.0;
+    let first = (centre + 0.5).floor();
+    let f = centre + 0.5 - first;
+    let at = |k: f32| (first + k).clamp(0.0, (len - 1) as f32) as usize;
+    ([at(-2.0), at(-1.0), at(0.0), at(1.0)], [far(1.0 - f), near(1.0 - f), near(f), far(f)])
+}
+
+/// Draws `pic` over `frame` scaled by `(sx, sy)` then moved by `(tx, ty)`, with tiny-skia's bicubic
+/// filter done in two passes (rows, then columns): four samples per pixel and direction instead of
+/// sixteen per pixel, for the same picture within a level of rounding.
+pub fn draw_bicubic(frame: &mut Pixmap, pic: &Pixmap, (sx, sy): (f32, f32), (tx, ty): (f32, f32)) {
+    if sx == 1.0 && sy == 1.0 {
+        // nothing to filter: tiny-skia copies the nearest pixels
+        let t = Transform::from_translate(tx, ty);
+        frame.draw_pixmap(0, 0, pic.as_ref(), &PixmapPaint::default(), t, None);
+        return;
+    }
+    let (pw, ph) = (pic.width() as usize, pic.height() as usize);
+    let (fw, fh) = (frame.width() as usize, frame.height() as usize);
+    // destination pixels whose centre falls inside the picture
+    let span = |scale: f32, offset: f32, src: usize, dst: usize| {
+        let edge = |x: f32| (x - 0.5).ceil().clamp(0.0, dst as f32) as usize;
+        edge(offset)..edge(src as f32 * scale + offset)
+    };
+    let (columns, lines) = (span(sx, tx, pw, fw), span(sy, ty, ph, fh));
+    if columns.is_empty() || lines.is_empty() {
+        return;
+    }
+    let taps: Vec<([usize; 4], [f32; 4])> =
+        columns.clone().map(|x| cubic_taps((x as f32 + 0.5 - tx) / sx, pw)).collect();
+    let source = pic.data().as_chunks::<4>().0;
+    // the last four source rows scaled horizontally, by index modulo 4
+    let mut rows: [(usize, Vec<[f32; 4]>); 4] = std::array::from_fn(|_| (usize::MAX, vec![[0.0; 4]; taps.len()]));
+    let target = frame.data_mut().as_chunks_mut::<4>().0;
+    for y in lines {
+        let (at, weights) = cubic_taps((y as f32 + 0.5 - ty) / sy, ph);
+        for r in at {
+            let (index, row) = &mut rows[r % 4];
+            if *index == r {
+                continue;
+            }
+            *index = r;
+            let line = &source[r * pw..(r + 1) * pw];
+            for (out, (xs, ws)) in row.iter_mut().zip(&taps) {
+                let (a, b, c, d) = (line[xs[0]], line[xs[1]], line[xs[2]], line[xs[3]]);
+                *out = std::array::from_fn(|i| {
+                    f32::from(a[i]) * ws[0]
+                        + f32::from(b[i]) * ws[1]
+                        + f32::from(c[i]) * ws[2]
+                        + f32::from(d[i]) * ws[3]
+                });
+            }
+        }
+        let [a, b, c, d] = at.map(|r| &rows[r % 4].1);
+        let out = &mut target[y * fw + columns.start..y * fw + columns.end];
+        for (x, p) in out.iter_mut().enumerate() {
+            let v: [f32; 4] = std::array::from_fn(|i| {
+                a[x][i] * weights[0] + b[x][i] * weights[1] + c[x][i] * weights[2] + d[x][i] * weights[3]
+            });
+            // the filter overshoots on both sides
+            let behind = 1.0 - v[3].clamp(0.0, 255.0) / 255.0;
+            *p = std::array::from_fn(|i| (f32::from(p[i]) * behind + v[i].clamp(0.0, 255.0) + 0.5) as u8);
+        }
+    }
+}
+
 /// Composes `layer` onto `frame` with `opacity`.
 pub fn compose(frame: &mut Pixmap, layer: &Layer, opacity: f32) {
     let paint = PixmapPaint { opacity, blend_mode: BlendMode::SourceOver, ..PixmapPaint::default() };
@@ -355,4 +437,64 @@ pub fn render(ops: &[Op]) -> Option<Layer> {
         }
     }
     Some(surface.into_layer())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A picture with gradients, hard edges and transparency.
+    fn picture(w: u32, h: u32) -> Pixmap {
+        let mut p = Pixmap::new(w, h).unwrap();
+        for (i, px) in p.pixels_mut().iter_mut().enumerate() {
+            let (x, y) = (i as u32 % w, i as u32 / w);
+            let edge = if (x / 7 + y / 5) % 2 == 0 { 255 } else { 20 };
+            let a = if x > w / 2 && y > h / 2 { (x * 3 + y) as u8 } else { 255 };
+            *px = tiny_skia::ColorU8::from_rgba((x * 255 / w) as u8, edge, (y * 255 / h) as u8, a).premultiply();
+        }
+        p
+    }
+
+    fn background(w: u32, h: u32) -> Pixmap {
+        let mut p = Pixmap::new(w, h).unwrap();
+        p.fill(tiny_skia::Color::from_rgba8(40, 90, 160, 255));
+        p
+    }
+
+    #[test]
+    fn bicubic_matches_tiny_skia() {
+        let pic = picture(301, 203);
+        for (scale, tx, ty) in
+            [(0.61, -3.3, -7.9), (1.37, -80.25, -31.5), (0.4, 40.0, 60.7), (1.0, 0.0, 0.0), (1.0, -2.5, 3.0)]
+        {
+            let (mut fast, mut reference) = (background(320, 180), background(320, 180));
+            draw_bicubic(&mut fast, &pic, (scale, scale), (tx, ty));
+            let paint = PixmapPaint { quality: tiny_skia::FilterQuality::Bicubic, ..PixmapPaint::default() };
+            let t = Transform::from_row(scale, 0.0, 0.0, scale, tx, ty);
+            reference.draw_pixmap(0, 0, pic.as_ref(), &paint, t, None);
+            let worst = fast.data().iter().zip(reference.data()).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+            assert!(worst <= 1, "scale {scale}: {worst} levels apart");
+        }
+    }
+
+    #[test]
+    fn darken_matches_a_black_layer() {
+        // every coverage over every level
+        let (mut fast, mut reference) = (Pixmap::new(256, 256).unwrap(), Pixmap::new(256, 256).unwrap());
+        for p in [&mut fast, &mut reference] {
+            for (i, px) in p.pixels_mut().iter_mut().enumerate() {
+                let v = (i % 256) as u8;
+                *px = tiny_skia::ColorU8::from_rgba(v, 255 - v, v / 2, 255).premultiply();
+            }
+        }
+        let alpha: Vec<u8> = (0..256 * 256).map(|i| (i / 256) as u8).collect();
+        let mut veil = Pixmap::new(256, 256).unwrap();
+        for (px, &a) in veil.pixels_mut().iter_mut().zip(&alpha) {
+            *px = tiny_skia::ColorU8::from_rgba(0, 0, 0, a).premultiply();
+        }
+        darken(&mut fast, &alpha);
+        compose(&mut reference, &Layer { pixmap: veil, x: 0, y: 0 }, 1.0);
+        let worst = fast.data().iter().zip(reference.data()).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+        assert_eq!(worst, 0);
+    }
 }

@@ -1156,14 +1156,14 @@ impl Shot for MediaShot {
         };
         if contain
             && self.blurred.as_ref().is_none_or(|(i, _)| *i != index)
-            && let Some(pic) = self.picture(index).cloned()
+            && let Some(b) = self.picture(index).map(|pic| backdrop(pic, &c))
         {
-            self.blurred = backdrop(&pic, &c).map(|b| (index, b));
+            self.blurred = b.map(|b| (index, b));
         }
         if contain && let Some((_, b)) = &self.blurred {
             frame.draw_pixmap(0, 0, b.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
         }
-        let Some(pic) = self.picture(index).cloned() else { return };
+        let Some(pic) = self.picture(index) else { return };
         let (iw, ih) = (pic.width() as f32, pic.height() as f32);
         let (s, ox, oy) = object_fit(iw, ih, c.w, c.h, contain);
         let mut t = Transform::from_row(s, 0.0, 0.0, s, ox, oy);
@@ -1184,8 +1184,7 @@ impl Shot for MediaShot {
             t = t.post_concat(m);
         }
         let t = t.post_scale(d, d);
-        let paint = PixmapPaint { quality: FilterQuality::Bicubic, ..PixmapPaint::default() };
-        frame.draw_pixmap(0, 0, pic.as_ref(), &paint, t, None);
+        paint::draw_bicubic(frame, pic, (t.sx, t.sy), (t.tx, t.ty));
         if self.dim > 0.0
             && let Some(l) = &self.dim_layer
         {
