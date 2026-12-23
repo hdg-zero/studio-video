@@ -152,6 +152,18 @@ fn check_rules(scenes: &Path) -> Result<(), Error> {
     }
 }
 
+/// Gives a generated package the studio's dependency versions. Cargo then edits its `Cargo.lock`
+/// (it adds the package itself), so the copy it started from is kept beside it: another studio
+/// version starts the lock file again.
+fn sync_lock(crate_dir: &Path, lock: &str) -> std::io::Result<()> {
+    let (file, origin) = (crate_dir.join("Cargo.lock"), crate_dir.join("studio.lock"));
+    if file.exists() && std::fs::read_to_string(&origin).is_ok_and(|o| o == lock) {
+        return Ok(());
+    }
+    std::fs::write(file, lock)?;
+    std::fs::write(origin, lock)
+}
+
 /// Compiles `<project>/scenes` and returns the library to load.
 pub fn build(project: &Path, on_line: &mut dyn FnMut(&str)) -> Result<Built, Error> {
     let project = project.canonicalize().map_err(|e| Error::Io(format!("{}: {e}", project.display())))?;
@@ -175,9 +187,7 @@ pub fn build(project: &Path, on_line: &mut dyn FnMut(&str)) -> Result<Built, Err
     // the package is named after the folder too: cargo names a cdylib's outputs without a hash,
     // so two projects called alike would otherwise share one library and its freshness data
     write_if_changed(crate_dir.join("Cargo.toml"), &manifest(&format!("{name}-{project_key}"), &lib, &sdk))?;
-    if !crate_dir.join("Cargo.lock").exists() {
-        write_if_changed(crate_dir.join("Cargo.lock"), LOCK_FILE)?;
-    }
+    sync_lock(&crate_dir, LOCK_FILE).map_err(|e| Error::Io(format!("{}: {e}", crate_dir.display())))?;
     let target = cache_dir().join("target");
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let mut child = Command::new(cargo)
@@ -332,9 +342,7 @@ pub fn check(project: &Path, files: &std::collections::BTreeMap<String, String>)
     if std::fs::read_to_string(&manifest_file).ok().as_deref() != Some(text.as_str()) {
         std::fs::write(&manifest_file, text).map_err(|e| io(&manifest_file, e))?;
     }
-    if !crate_dir.join("Cargo.lock").exists() {
-        std::fs::write(crate_dir.join("Cargo.lock"), LOCK_FILE).map_err(|e| io(&crate_dir, e))?;
-    }
+    sync_lock(&crate_dir, LOCK_FILE).map_err(|e| io(&crate_dir, e))?;
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let out = Command::new(cargo)
         .args(["check", "--release", "--message-format=json", "--manifest-path"])
@@ -468,6 +476,23 @@ mod tests {
         assert_eq!(slug("Tout-est-code"), "tout_est_code");
         assert_eq!(slug("--"), "capsule");
         assert_eq!(strip_ansi("\u{1b}[1m\u{1b}[31merror\u{1b}[0m: x"), "error: x");
+    }
+
+    #[test]
+    fn a_new_studio_lock_replaces_the_packages() {
+        let dir = tempfile::tempdir().unwrap();
+        let lock = dir.path().join("Cargo.lock");
+        sync_lock(dir.path(), "v1").unwrap();
+        // cargo adds the package: the file is its own until the studio's changes
+        std::fs::write(&lock, "v1 + package").unwrap();
+        sync_lock(dir.path(), "v1").unwrap();
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), "v1 + package");
+        sync_lock(dir.path(), "v2").unwrap();
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), "v2");
+        // a package made before the copy was kept
+        std::fs::remove_file(dir.path().join("studio.lock")).unwrap();
+        sync_lock(dir.path(), "v2").unwrap();
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), "v2");
     }
 
     #[test]
