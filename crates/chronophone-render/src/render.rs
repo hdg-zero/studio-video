@@ -124,6 +124,14 @@ struct Settings<'a> {
     meta: [&'a str; 5],
     look: serde_json::Value,
     subtitles: String,
+    /// `timing.dips`; left out of the key when on, so existing caches stay valid.
+    #[serde(skip_serializing_if = "is_true")]
+    dips: bool,
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
+const fn is_true(b: &bool) -> bool {
+    *b
 }
 
 /// Renders `project`; finished chunks stay cached when `cancel` stops it.
@@ -162,6 +170,7 @@ pub fn render(project: &Project, opts: &RenderOptions, cancel: &CancellationToke
         look,
         // drawn or not changes the pixels; a file or a track beside them does not
         subtitles: if capsule.subtitles.burn { format!("{:?}", capsule.subtitle_style()) } else { "None".to_owned() },
+        dips: capsule.timing.dips,
     };
     let credits_scene = info
         .credits_scene

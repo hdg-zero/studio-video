@@ -29,8 +29,8 @@ fn every_oracle_case_matches() {
 }
 
 /// Fields of version 2 that the TypeScript studio does not know (ADR 0025, `docs/parity-backlog.md`).
-const ADDED_FIELDS: [(&str, &str); 4] =
-    [("format", "container"), ("subtitles", "burn"), ("subtitles", "srt"), ("subtitles", "track")];
+const ADDED_FIELDS: [(&str, &str); 5] =
+    [("format", "container"), ("timing", "dips"), ("subtitles", "burn"), ("subtitles", "srt"), ("subtitles", "track")];
 /// Kinds of shot of version 2 that the TypeScript studio does not know.
 const ADDED_SHOTS: [&str; 2] = ["gradient", "pattern"];
 

@@ -62,6 +62,8 @@ pub struct OverlaySpec {
     pub own_headline: HashSet<String>,
     /// The rules of the headlines and subtitles (the runtime's, then the project's).
     pub styles: Styles,
+    /// Opening fade-in and black dip between segments (`timing.dips`).
+    pub dips: bool,
 }
 
 impl OverlaySpec {
@@ -84,6 +86,7 @@ impl OverlaySpec {
             words: capsule.subtitle_style() == SubtitleStyle::Words,
             own_headline,
             styles: Styles::default(),
+            dips: capsule.timing.dips,
         }
     }
 
@@ -378,6 +381,7 @@ pub struct Overlays {
     timed: Vec<Timed>,
     segments: Vec<(f64, f64)>,
     credits: Option<usize>,
+    dips: bool,
     vignette: Layer,
     width: u32,
     height: u32,
@@ -610,6 +614,7 @@ impl Overlays {
             timed,
             segments: segments.iter().map(|s| (s.t0, s.t1)).collect(),
             credits,
+            dips: spec.dips,
             vignette: vignette(width, height),
             width,
             height,
@@ -633,6 +638,9 @@ impl Overlays {
         let (u, len) = (t - t0, t1 - t0);
         let dip = if Some(i) == self.credits {
             (0.65 * smooth(0.0, 0.8, u)).max(smooth(len - 1.5, len - 0.1, u))
+        } else if !self.dips {
+            // no dip at all: the video opens on its first picture (only the credits fade)
+            0.0
         } else if i == 0 {
             (1.0 - smooth(0.0, 1.6, u)).max(smooth(len - 0.35, len, u))
         } else {

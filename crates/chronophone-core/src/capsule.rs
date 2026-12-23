@@ -221,6 +221,7 @@ fn capsule_spec() -> Schema {
                 def("outroTail", min0(), 1.8),
                 def("credits", min0(), 6),
                 def("readingSpeed", number(excl(0.0), None), 15),
+                def("dips", Schema::Bool, true),
             ]),
         ),
         block(
@@ -442,6 +443,11 @@ pub struct TimingSpec {
     pub credits: f64,
     /// Characters per second used to estimate durations without a voice.
     pub reading_speed: f64,
+    /// Black dips: the opening fade-in and the dip between segments; `false` keeps only the
+    /// credits fade.
+    /// Left out of the normalised capsule when on (version 1's behaviour).
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub dips: bool,
 }
 
 /// Generated music.

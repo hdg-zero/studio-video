@@ -155,6 +155,10 @@
           "default": 15,
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "dips": {
+          "default": true,
+          "type": "boolean"
         }
       }
     },

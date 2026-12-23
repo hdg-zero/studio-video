@@ -150,6 +150,7 @@ fn sections() -> Vec<Section> {
                 def("timing.outroTail", "Respiration finale (s)", num(Some(0.1), Some(0.0), None)),
                 def("timing.credits", "Générique (s)", num(Some(0.5), Some(0.0), None)).hint("0 : pas de générique"),
                 def("timing.readingSpeed", "Lecture estimée (car./s)", num(Some(0.5), Some(1.0), None)),
+                def("timing.dips", "Fondus au noir (ouverture, entre segments)", Kind::Bool),
             ],
         },
         Section {
