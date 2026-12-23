@@ -57,10 +57,14 @@ fn renders_a_segment_then_reuses_its_chunks() {
     assert!(video.ends_with("out/demo_brouillon_idee.mp4"), "{}", video.display());
     let chunks: Vec<_> = std::fs::read_dir(project.join(".studio/chunks/draft")).unwrap().flatten().collect();
     assert_eq!(chunks.len(), 4, "one file per chunk, no partial file left");
-    let probe = ffprobe(&video, "stream=codec_name,width,height,pix_fmt,color_space,r_frame_rate,nb_read_frames");
+    let probe = ffprobe(
+        &video,
+        "stream=codec_name,width,height,pix_fmt,color_range,color_space,color_transfer,color_primaries,r_frame_rate,nb_read_frames",
+    );
     assert_eq!(
         probe,
-        "codec_name=h264\nwidth=1280\nheight=720\npix_fmt=yuv420p\ncolor_space=bt709\nr_frame_rate=30/1\nnb_read_frames=226\n"
+        "codec_name=h264\nwidth=1280\nheight=720\npix_fmt=yuv420p\ncolor_range=tv\ncolor_space=bt709\n\
+         color_transfer=bt709\ncolor_primaries=bt709\nr_frame_rate=30/1\nnb_read_frames=226\n"
     );
 
     let second = studio(&args, &project);

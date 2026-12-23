@@ -62,10 +62,16 @@ pub struct EncodeSettings {
     pub height: u32,
 }
 
-/// BT.709 tagging so players show the colours that were rendered.
+/// BT.709 tagging so players show the colours that were rendered. Since FFmpeg 7.1 the primaries
+/// and the transfer curve given here are overridden by the (untagged) frames: the filter chains
+/// tag the frames too.
 const BT709: [&str; 6] = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"];
-/// RGB to limited-range BT.709 4:2:0.
-const TO_YUV: &str = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
+/// RGB to limited-range BT.709 4:2:0, in system memory.
+const TO_YUV: &str =
+    "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709";
+/// The same as NV12 on the GPU.
+const TO_VAAPI: &str = "scale=out_color_matrix=bt709:out_range=tv,format=nv12,\
+     setparams=color_primaries=bt709:color_trc=bt709,hwupload";
 
 /// The ffmpeg arguments of one chunk encoder (`threads`: ffmpeg threads, several encoders run at
 /// once; `vaapi_device`: the render node).
@@ -93,14 +99,7 @@ pub fn encoder_args(s: &EncodeSettings, threads: usize, vaapi_device: &str, outp
     let codec: Vec<&str> = match s.codec {
         Codec::X264 => vec!["-vf", TO_YUV, "-c:v", "libx264", "-preset", s.preset, "-crf", &quality, "-tune", "film"],
         Codec::Vaapi => {
-            vec![
-                "-vf",
-                "scale=out_color_matrix=bt709:out_range=tv,format=nv12,hwupload",
-                "-c:v",
-                "h264_vaapi",
-                "-qp",
-                &quality,
-            ]
+            vec!["-vf", TO_VAAPI, "-c:v", "h264_vaapi", "-qp", &quality]
         }
         Codec::Nvenc => {
             vec!["-vf", TO_YUV, "-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", &quality, "-b:v", "0"]
@@ -429,11 +428,16 @@ mod tests {
         assert_eq!(
             args,
             "-hide_banner -loglevel error -y -f rawvideo -pix_fmt rgba -s 1920x1080 -framerate 30 -i - \
-             -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -preset medium -crf 16 \
+             -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709 \
+             -c:v libx264 -preset medium -crf 16 \
              -tune film -threads 4 -color_primaries bt709 -color_trc bt709 -colorspace bt709 out.mp4"
         );
         let v = encoder_args(&EncodeSettings { codec: Codec::Vaapi, ..s }, 4, "/dev/dri/renderD129", Path::new("o"));
         assert_eq!(&v[4..6], ["-vaapi_device", "/dev/dri/renderD129"]);
+        assert!(v.contains(
+            &"scale=out_color_matrix=bt709:out_range=tv,format=nv12,setparams=color_primaries=bt709:color_trc=bt709,hwupload"
+                .to_owned()
+        ));
         assert!(Codec::parse(Some("h265")).is_err());
     }
 }

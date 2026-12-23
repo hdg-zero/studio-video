@@ -12,9 +12,9 @@ use chronophone_core::timeline::{Segment, Timeline};
 use chronophone_core::util::sha256;
 use serde::Serialize;
 
-/// Bump to invalidate every cached chunk after a change in the render pipeline itself (3: the
-/// native renderer).
-pub const PIPELINE_VERSION: u32 = 3;
+/// Bump to invalidate every cached chunk after a change in the render pipeline itself (4: colour
+/// tags the players read).
+pub const PIPELINE_VERSION: u32 = 4;
 
 /// Consecutive frames of one segment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
